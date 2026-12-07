@@ -1,6 +1,7 @@
 package premisecheck_test
 
 import (
+	"bytes"
 	"context"
 	"crypto/x509"
 	"encoding/json"
@@ -10,6 +11,7 @@ import (
 	"reflect"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/ipsofacto-io/ipso/internal/premise"
 	"github.com/ipsofacto-io/ipso/internal/premise/premisetest"
@@ -268,7 +270,7 @@ func TestFetchRefusesWhatCheckRefuses(t *testing.T) {
 		case "/gone":
 			http.NotFound(w, r)
 		case "/huge":
-			_, _ = w.Write(make([]byte, premise.BodyLimit+1))
+			http.ServeContent(w, r, "", time.Time{}, bytes.NewReader(make([]byte, premise.BodyLimit+1)))
 		}
 	}))
 	client := pinned(srv, pool, nil)
