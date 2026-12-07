@@ -192,3 +192,57 @@ func hasProblem(problems []string, want string) bool {
 	}
 	return false
 }
+
+func TestPromptPremiseRecord(t *testing.T) {
+	doc := withPremises(t, `
+premises:
+  - id: runtime-line-is-patched
+    statement: The vendor still publishes security fixes for the 22 release line.
+    every: 7
+    probe:
+      kind: prompt
+      url: https://example.com/runtime/end-of-life
+`)
+	if problems := Validate(doc); len(problems) != 0 {
+		t.Fatalf("problems: %s", strings.Join(problems, "; "))
+	}
+	rec, err := RecordFrom(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := rec.Premises[0]
+	if got.Kind != KindPrompt || got.URL != "https://example.com/runtime/end-of-life" {
+		t.Fatalf("premise = %+v", got)
+	}
+	if got.Pointer != "" || got.HasEquals || got.Semver != "" {
+		t.Fatalf("a prompt probe holds no comparison: %+v", got)
+	}
+}
+
+func TestPromptPremiseRefusesAComparisonAndAnotherKind(t *testing.T) {
+	for name, probe := range map[string]string{
+		"pointer":      "kind: prompt\n      pointer: /major",
+		"equals":       "kind: prompt\n      equals: 22",
+		"semver":       "kind: prompt\n      semver: \">=22.0.0\"",
+		"another kind": "kind: question",
+		"kind json":    "kind: json\n      pointer: /major\n      equals: 22",
+	} {
+		t.Run(name, func(t *testing.T) {
+			doc := withPremises(t, `
+premises:
+  - id: runtime-line-is-patched
+    statement: The vendor still publishes security fixes for the 22 release line.
+    every: 7
+    probe:
+      url: https://example.com/runtime/end-of-life
+      `+probe+`
+`)
+			if problems := Validate(doc); len(problems) == 0 {
+				t.Fatal("the schema accepted the probe")
+			}
+			if _, err := RecordFrom(doc); err == nil {
+				t.Fatal("the record accepted the probe")
+			}
+		})
+	}
+}

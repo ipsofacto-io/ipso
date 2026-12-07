@@ -6,9 +6,11 @@ import (
 	"crypto/x509"
 	"errors"
 	"io"
+	"mime"
 	"net"
 	"net/http"
 	"net/url"
+	"strings"
 	"time"
 )
 
@@ -73,42 +75,66 @@ type Client struct {
 	Roots  *x509.CertPool
 }
 
+// Document is one fetched response. Body is set only when Reason is empty. BodySHA256 is set when response
+// bytes were read. MediaType is the lowercase media type of Content-Type without parameters, and Charset its
+// lowercase charset parameter; both are empty when the header is absent or cannot be parsed.
+type Document struct {
+	Body       []byte
+	BodySHA256 string
+	MediaType  string
+	Charset    string
+	Reason     string
+}
+
 // Check runs one probe. It does not follow redirects and it does not send credentials.
 func (c Client) Check(ctx context.Context, spec Spec) Result {
-	res := Result{Result: ResultError, Expected: expectedOf(spec)}
-	target, err := parseProbeURL(spec.URL)
-	if err != nil {
-		res.Reason = ReasonURL
+	doc := c.Fetch(ctx, spec.URL)
+	res := Result{Result: ResultError, Expected: expectedOf(spec), BodySHA256: doc.BodySHA256, Reason: doc.Reason}
+	if doc.Reason != "" {
 		return res
+	}
+	judged := judge(spec, doc.Body)
+	judged.BodySHA256 = doc.BodySHA256
+	return judged
+}
+
+// Fetch performs the GET of a probe and judges nothing: the URL rules, the public-address rule, no redirect,
+// no credentials, the timeout and the body limit are those of Check, which is built on it.
+func (c Client) Fetch(ctx context.Context, rawURL string) Document {
+	target, err := parseProbeURL(rawURL)
+	if err != nil {
+		return Document{Reason: ReasonURL}
 	}
 	ctx, cancel := context.WithTimeout(ctx, Timeout)
 	defer cancel()
 	ips, err := c.lookup(ctx, target.Hostname())
 	if err != nil || len(ips) == 0 {
-		res.Reason = ReasonLookup
-		return res
+		return Document{Reason: ReasonLookup}
 	}
 	for _, ip := range ips {
 		if !allowedAddr(ip) {
-			res.Reason = ReasonPrivate
-			return res
+			return Document{Reason: ReasonPrivate}
 		}
 	}
 	fetched, reason := c.get(ctx, target, ips[0])
+	var doc Document
 	if fetched.read {
 		body := fetched.body
 		if fetched.tooLarge && len(body) > BodyLimit {
 			body = body[:BodyLimit]
 		}
-		res.BodySHA256 = hashBytes(body)
+		doc.BodySHA256 = hashBytes(body)
 	}
 	if reason != "" {
-		res.Reason = reason
-		return res
+		doc.Reason = reason
+		return doc
 	}
-	judged := judge(spec, fetched.body)
-	judged.BodySHA256 = res.BodySHA256
-	return judged
+	doc.Body = fetched.body
+	if mediaType, params, err := mime.ParseMediaType(fetched.contentType); err == nil {
+		doc.MediaType = mediaType
+		doc.Charset = strings.ToLower(params["charset"])
+	}
+	return doc
 }
 
 func (c Client) lookup(ctx context.Context, host string) ([]net.IP, error) {
@@ -127,9 +153,10 @@ func (c Client) lookup(ctx context.Context, host string) ([]net.IP, error) {
 }
 
 type fetchResult struct {
-	body     []byte
-	read     bool
-	tooLarge bool
+	body        []byte
+	read        bool
+	tooLarge    bool
+	contentType string
 }
 
 func (c Client) get(ctx context.Context, target *url.URL, ip net.IP) (fetchResult, string) {
@@ -177,7 +204,7 @@ func (c Client) get(ctx context.Context, target *url.URL, ip net.IP) (fetchResul
 	}
 	defer func() { _ = resp.Body.Close() }()
 	buf, err := io.ReadAll(io.LimitReader(resp.Body, BodyLimit+1))
-	got := fetchResult{body: buf, read: true}
+	got := fetchResult{body: buf, read: true, contentType: resp.Header.Get("Content-Type")}
 	if err != nil {
 		return got, netReason(err)
 	}

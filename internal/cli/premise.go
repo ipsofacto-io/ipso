@@ -101,6 +101,12 @@ func premiseCheckCmd(root string, args []string, stdout, stderr io.Writer, d dep
 			continue
 		}
 		for _, itemPremise := range item.rec.Premises {
+			// A prompt probe needs a model and the tenant host allowlist, which only the registry has. It is
+			// skipped like a decision that is not in force: a line, no report row and no exit code (ADR-0179).
+			if itemPremise.Kind == edr.KindPrompt {
+				lines = append(lines, fmt.Sprintf("%s: %s: skipped, prompt probe", item.shown, itemPremise.ID))
+				continue
+			}
 			result := d.probeClient.Check(ctx, premiseSpec(itemPremise))
 			lines = append(lines, premiseLine(item.shown, itemPremise.ID, result))
 			rows = append(rows, premiseRowFrom(item.shown, item.rec.ID, itemPremise.ID, result))

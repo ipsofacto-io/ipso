@@ -8,15 +8,15 @@ import (
 	"testing"
 )
 
-// publishedSchemaSHA256 is the sha256 of schema/edr-v1.1.schema.json in
-// ipsofacto-io/edr-spec (ADR-0159). A published 1.x schema file never changes,
+// publishedSchemaSHA256 is the sha256 of schema/edr-v1.2.schema.json in
+// ipsofacto-io/edr-spec (ADR-0179). A published 1.x schema file never changes,
 // so the embedded copy must keep this digest.
-const publishedSchemaSHA256 = "6d2e938e3b4241c13e3f8805f1f1aaf77bb13184b7400b47b566928f91899ecf"
+const publishedSchemaSHA256 = "a27669f83f799a6156cd259536fb0c5cba333702365ba2442443a9f0e6584096"
 
-func TestEmbeddedSchemaIsTheEDR11File(t *testing.T) {
+func TestEmbeddedSchemaIsTheEDR12File(t *testing.T) {
 	sum := sha256.Sum256(SchemaJSON)
 	if got := hex.EncodeToString(sum[:]); got != publishedSchemaSHA256 {
-		t.Fatalf("embedded schema sha256 = %s, want the EDR 1.1.0 file %s", got, publishedSchemaSHA256)
+		t.Fatalf("embedded schema sha256 = %s, want the EDR 1.2.0 file %s", got, publishedSchemaSHA256)
 	}
 }
 
@@ -103,7 +103,7 @@ Verification.
 			t.Fatalf("Parse(%s): %v", badRef, parseErr)
 		}
 		if problems := Validate(badDoc); len(problems) == 0 {
-			t.Fatalf("expected ref %s to be rejected by EDR 1.1 schema", badRef)
+			t.Fatalf("expected ref %s to be rejected by the embedded schema", badRef)
 		}
 	}
 }

@@ -5,7 +5,7 @@
 
 CLI, check compilers, AI agent hooks, and local MCP server that turn **Engineering Decision Records (EDRs)** into deterministic, enforced checks.
 
-`ipso` is the Apache-2.0 adoption surface for the ipso ecosystem. It validates EDR files offline against the embedded EDR 1.1.0 schema, compiles in-force decisions into checks for policy and static analysis engines you already run, and enforces them in CI, on infrastructure plans, and before AI coding agents edit code.
+`ipso` is the Apache-2.0 adoption surface for the ipso ecosystem. It validates EDR files offline against the embedded EDR 1.2.0 schema, compiles in-force decisions into checks for policy and static analysis engines you already run, and enforces them in CI, on infrastructure plans, and before AI coding agents edit code.
 
 ## Install
 
@@ -149,7 +149,7 @@ Read [docs/security.md](docs/security.md) for the complete per-engine isolation 
 
 This module never depends on `ipso-server`. Public packages under `pkg/` keep CLI and control-plane evaluation aligned while everything else stays under `internal/`:
 
-- `pkg/edrcheck` and `pkg/edrrender`: validate and render EDR files using the embedded EDR 1.1.0 schema.
+- `pkg/edrcheck` and `pkg/edrrender`: validate and render EDR files using the embedded EDR 1.2.0 schema.
 - `pkg/plancheck`: evaluate a Terraform/OpenTofu plan against a signed policy bundle.
 - `pkg/rulecheck`: vet and evaluate `agent-edit` Rego rules.
 - `pkg/llmcheck`: vet `.llm.json` specs, redact inputs, and verify verbatim quotes for `engine: llm` checks.

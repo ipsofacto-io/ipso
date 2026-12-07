@@ -36,6 +36,9 @@ type Waiver struct {
 	ValidTo   time.Time
 }
 
+// KindPrompt is the one value of probe.kind: the document at the URL is prose, judged against the statement.
+const KindPrompt = "prompt"
+
 // Premise is one object from the premises array.
 // HasEquals is set when the probe uses equals, including when that value is null.
 // Semver is set when the probe uses a semver constraint. Exactly one is set.
@@ -43,6 +46,9 @@ type Premise struct {
 	ID        string
 	Statement string
 	Every     int
+	// Kind is empty for a JSON probe, and KindPrompt for a probe of a document of prose, which has a URL and no
+	// pointer and no comparison.
+	Kind      string
 	URL       string
 	Pointer   string
 	Equals    any
@@ -356,6 +362,19 @@ func premisesFrom(raw any) ([]Premise, error) {
 		}
 		if premise.URL, err = requireString(probe, "url"); err != nil {
 			return nil, fmt.Errorf("premises[%d]: probe: %w", i, err)
+		}
+		if kind, set := probe["kind"]; set {
+			if kind != KindPrompt {
+				return nil, fmt.Errorf("premises[%d]: probe: kind", i)
+			}
+			for _, key := range []string{"pointer", "equals", "semver"} {
+				if _, has := probe[key]; has {
+					return nil, fmt.Errorf("premises[%d]: probe: %s with kind", i, key)
+				}
+			}
+			premise.Kind = KindPrompt
+			out = append(out, premise)
+			continue
 		}
 		pointer, ok := probe["pointer"]
 		if !ok || pointer == nil {
