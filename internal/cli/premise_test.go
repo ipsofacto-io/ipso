@@ -378,3 +378,61 @@ func premiseHook(t *testing.T, handler http.Handler, ips []net.IP, dialed *int) 
 	}
 	return client, srv
 }
+
+// A prompt premise is judged by the registry only: the command says so, fetches nothing for it, leaves it out
+// of the report, and its exit code is what the other premises make it (ADR-0179).
+func TestPremiseCheckSkipsAPromptPremise(t *testing.T) {
+	requested := []string{}
+	mux := http.NewServeMux()
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		requested = append(requested, r.URL.Path)
+		_, _ = w.Write([]byte(`{"major":15}`))
+	})
+	client, _ := premiseHook(t, mux, []net.IP{net.ParseIP("1.1.1.1")}, nil)
+	now := time.Date(2026, 6, 1, 12, 0, 0, 0, time.UTC)
+	root := t.TempDir()
+	withDir(t, root)
+	writeRepoFile(t, root, "docs/decisions/mixed.md", premiseFixture(idA, "runtime-line", "accepted", "2026-01-01", `
+premises:
+  - id: runtime-line-is-patched
+    statement: The vendor still publishes security fixes for the 22 release line.
+    every: 7
+    probe:
+      kind: prompt
+      url: https://example.com/prose
+  - id: postgres-major-is-16
+    statement: The platform still runs PostgreSQL 16.
+    every: 1
+    probe:
+      url: https://example.com/json
+      pointer: /major
+      equals: 16
+`))
+	report := filepath.Join(root, "out.json")
+	stdout, stderr, code := premiseAt(t, now, client, []string{"--report", report})
+	if code != 0 {
+		t.Fatalf("code %d\n%s\n%s", code, stdout, stderr)
+	}
+	for _, line := range []string{
+		"docs/decisions/mixed.md: runtime-line-is-patched: skipped, prompt probe",
+		"docs/decisions/mixed.md: postgres-major-is-16: fail",
+	} {
+		if !strings.Contains(stdout, line) {
+			t.Fatalf("stdout lacks %q: %s", line, stdout)
+		}
+	}
+	if len(requested) != 1 || requested[0] != "/json" {
+		t.Fatalf("requested %v, want the JSON probe only", requested)
+	}
+	raw, err := os.ReadFile(report)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got premiseReport
+	if err := json.Unmarshal(raw, &got); err != nil {
+		t.Fatal(err)
+	}
+	if got.ReportVersion != 1 || len(got.Premises) != 1 || got.Premises[0].ID != "postgres-major-is-16" {
+		t.Fatalf("report %s", raw)
+	}
+}

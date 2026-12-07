@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://ipsoplatform.io/schema/edr/v1.1.json",
-  "title": "EDR 1.1 frontmatter",
+  "$id": "https://ipsoplatform.io/schema/edr/v1.2.json",
+  "title": "EDR 1.2 frontmatter",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -373,8 +373,11 @@
     "probe": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["url", "pointer"],
+      "required": ["url"],
       "properties": {
+        "kind": {
+          "const": "prompt"
+        },
         "url": {
           "type": "string",
           "pattern": "^https://\\S+$"
@@ -391,15 +394,21 @@
       },
       "oneOf": [
         {
-          "required": ["equals"],
+          "required": ["pointer", "equals"],
           "not": {
-            "required": ["semver"]
+            "anyOf": [{ "required": ["semver"] }, { "required": ["kind"] }]
           }
         },
         {
-          "required": ["semver"],
+          "required": ["pointer", "semver"],
           "not": {
-            "required": ["equals"]
+            "anyOf": [{ "required": ["equals"] }, { "required": ["kind"] }]
+          }
+        },
+        {
+          "required": ["kind"],
+          "not": {
+            "anyOf": [{ "required": ["pointer"] }, { "required": ["equals"] }, { "required": ["semver"] }]
           }
         }
       ]

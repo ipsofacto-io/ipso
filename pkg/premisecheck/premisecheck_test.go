@@ -243,3 +243,60 @@ func dialTo(srv *httptest.Server, dialed *string) func(context.Context, string, 
 func pinned(srv *httptest.Server, pool *x509.CertPool, dialed *string) premisecheck.Client {
 	return premisecheck.Client{Roots: pool, Lookup: publicLookup, Dial: dialTo(srv, dialed)}
 }
+
+func TestFetchReturnsTheDocumentAndItsType(t *testing.T) {
+	const body = "<html><body>The 22 line ends in April.</body></html>"
+	srv, pool := premisetest.Server(t, host, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "Text/HTML; Charset=UTF-8")
+		_, _ = w.Write([]byte(body))
+	}))
+	got := pinned(srv, pool, nil).Fetch(t.Context(), "https://"+host+"/eol")
+	if got.Reason != "" || string(got.Body) != body || len(got.BodySHA256) != 64 {
+		t.Fatalf("document %+v", got)
+	}
+	if got.MediaType != "text/html" || got.Charset != "utf-8" {
+		t.Fatalf("media type %q charset %q", got.MediaType, got.Charset)
+	}
+}
+
+// Fetch is the GET of Check, so what one refuses the other refuses with the same reason and no body.
+func TestFetchRefusesWhatCheckRefuses(t *testing.T) {
+	srv, pool := premisetest.Server(t, host, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/moved":
+			http.Redirect(w, r, "/elsewhere", http.StatusFound)
+		case "/gone":
+			http.NotFound(w, r)
+		case "/huge":
+			_, _ = w.Write(make([]byte, premise.BodyLimit+1))
+		}
+	}))
+	client := pinned(srv, pool, nil)
+	private := premisecheck.Client{Lookup: func(context.Context, string) ([]net.IP, error) {
+		return []net.IP{net.ParseIP("10.0.0.1")}, nil
+	}}
+	cases := []struct {
+		name   string
+		client premisecheck.Client
+		url    string
+		reason string
+	}{
+		{"redirect", client, "https://" + host + "/moved", premise.ReasonRedirect},
+		{"status", client, "https://" + host + "/gone", premise.ReasonStatus},
+		{"body over the limit", client, "https://" + host + "/huge", premise.ReasonBody},
+		{"scheme", client, "http://" + host + "/a", premise.ReasonURL},
+		{"private address", private, "https://" + host + "/a", premise.ReasonPrivate},
+	}
+	for _, test := range cases {
+		t.Run(test.name, func(t *testing.T) {
+			doc := test.client.Fetch(t.Context(), test.url)
+			if doc.Reason != test.reason || doc.Body != nil {
+				t.Fatalf("reason %q with %d bytes, want %q and none", doc.Reason, len(doc.Body), test.reason)
+			}
+			checked := test.client.Check(t.Context(), premisecheck.Spec{URL: test.url, Pointer: "/major", HasEquals: true})
+			if checked.Reason != doc.Reason || checked.BodySHA256 != doc.BodySHA256 {
+				t.Fatalf("check %+v, fetch %+v", checked, doc)
+			}
+		})
+	}
+}
