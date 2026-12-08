@@ -166,6 +166,10 @@ Apache License, Version 2.0. See [LICENSE](LICENSE).
 
 Copyright 2026 Luca Bertelli.
 
+## Trademarks
+
+The ipso name and logo are not licensed under this repository's license. The [trademark and conformance policy](https://github.com/ipsofacto-io/.github/blob/main/TRADEMARKS.md) says how to use them and when software may be called EDR conformant.
+
 ## Contributing
 
 Follow the contributor guidelines in [ipsofacto-io/.github](https://github.com/ipsofacto-io/.github/blob/main/CONTRIBUTING.md). All commits require a `Signed-off-by` trailer (`git commit -s`).
