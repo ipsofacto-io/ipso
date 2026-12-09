@@ -149,12 +149,13 @@ export function DocsCode({ source, lang = "text" }: { source: string; lang?: str
   const lines = source.replace(/\n$/, "").split("\n");
   const label = labelOf(lang);
   const shell = isShell(lang);
-  const session = shell && !/^\s*(\$|#)/.test(lines[0] ?? "");
+  const scriptFile = /^\s*#!/.test(lines[0] ?? "");
   const promptOn = (index: number) => {
-    if (!session) return false;
+    if (!shell || scriptFile) return false;
     const line = lines[index] ?? "";
     if (line.trim() === "" || /^\s*(\$|#)/.test(line)) return false;
-    return index === 0 || !/\\\s*$/.test(lines[index - 1] ?? "");
+    const previous = index > 0 ? (lines[index - 1] ?? "") : "";
+    return !/(?:\\|\|)\s*$/.test(previous);
   };
   const copyButton = (
     <button
