@@ -149,7 +149,13 @@ export function DocsCode({ source, lang = "text" }: { source: string; lang?: str
   const lines = source.replace(/\n$/, "").split("\n");
   const label = labelOf(lang);
   const shell = isShell(lang);
-  const prompt = shell && !/^\s*(\$|#)/.test(lines[0] ?? "");
+  const session = shell && !/^\s*(\$|#)/.test(lines[0] ?? "");
+  const promptOn = (index: number) => {
+    if (!session) return false;
+    const line = lines[index] ?? "";
+    if (line.trim() === "" || /^\s*(\$|#)/.test(line)) return false;
+    return index === 0 || !/\\\s*$/.test(lines[index - 1] ?? "");
+  };
   const copyButton = (
     <button
       type="button"
@@ -178,7 +184,7 @@ export function DocsCode({ source, lang = "text" }: { source: string; lang?: str
         <code>
           {lines.map((line, index) => (
             <span className="docs-code-line" key={`${index}-${line}`}>
-              {index === 0 && prompt ? <span className="docs-term-prompt">$ </span> : null}
+              {promptOn(index) ? <span className="docs-term-prompt">$ </span> : null}
               {line.length === 0
                 ? null
                 : highlightLine(line, lang).map((piece, pieceIndex) =>
