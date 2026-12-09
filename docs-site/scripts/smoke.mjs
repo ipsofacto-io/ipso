@@ -1,9 +1,10 @@
 import { spawn } from "node:child_process";
 import { existsSync, writeFileSync } from "node:fs";
+import http from "node:http";
 import { setTimeout as delay } from "node:timers/promises";
 
 const port = 8787;
-const base = `http://127.0.0.1:${port}`;
+const host = "127.0.0.1";
 
 if (!existsSync(new URL("../build", import.meta.url))) {
   console.error("smoke: build/ is missing. Run npm run build first.");
@@ -27,7 +28,7 @@ writeFileSync(
   ),
 );
 
-const child = spawn("npx", ["wrangler", "dev", "--config", "build/smoke.wrangler.json", "--local", "--port", String(port), "--ip", "127.0.0.1"], {
+const child = spawn("npx", ["wrangler", "dev", "--config", "build/smoke.wrangler.json", "--local", "--port", String(port), "--ip", host], {
   cwd: root,
   stdio: ["ignore", "pipe", "pipe"],
   detached: true,
@@ -42,19 +43,44 @@ child.stderr.on("data", (chunk) => {
   log += chunk.toString();
 });
 
+function request(path, headers = {}) {
+  return new Promise((resolve, reject) => {
+    const req = http.request({ host, port, path, method: "GET", headers }, (res) => {
+      const chunks = [];
+      res.on("data", (chunk) => chunks.push(chunk));
+      res.on("end", () => {
+        resolve({
+          ok: (res.statusCode ?? 500) >= 200 && (res.statusCode ?? 500) < 300,
+          status: res.statusCode ?? 500,
+          headers: {
+            get(name) {
+              const value = res.headers[name.toLowerCase()];
+              return Array.isArray(value) ? value.join(", ") : (value ?? null);
+            },
+          },
+          async text() {
+            return Buffer.concat(chunks).toString("utf8");
+          },
+        });
+      });
+    });
+    req.on("error", reject);
+    req.end();
+  });
+}
+
 async function ready() {
   const started = Date.now();
   while (Date.now() - started < 30000) {
     try {
-      // nosemgrep: typescript.react.security.react-insecure-request.react-insecure-request -- local wrangler smoke over loopback
-      await fetch(base);
+      await request("/");
       return;
     } catch {
       // The dev server is still starting.
     }
     await delay(250);
   }
-  throw new Error(`wrangler did not listen on ${base}\n${log.slice(-2000)}`);
+  throw new Error(`wrangler did not listen on ${host}:${port}\n${log.slice(-2000)}`);
 }
 
 function stop() {
@@ -89,8 +115,7 @@ try {
     ["/llms.txt", "text/plain"],
   ];
   for (const [path, type] of paths) {
-    // nosemgrep: typescript.react.security.react-insecure-request.react-insecure-request -- local wrangler smoke over loopback
-    const response = await fetch(`${base}${path}`);
+    const response = await request(path);
     if (!response.ok) throw new Error(`${path} returned ${response.status}`);
     const contentType = response.headers.get("content-type") ?? "";
     if (!contentType.includes(type)) throw new Error(`${path} content-type ${contentType}`);
@@ -103,8 +128,7 @@ try {
       if (!html.includes("<title>") || html.includes("Not found | ipso docs")) throw new Error(`${path} title`);
     }
   }
-  // nosemgrep: typescript.react.security.react-insecure-request.react-insecure-request -- local wrangler smoke over loopback
-  const markdown = await fetch(`${base}/tutorials/quickstart`, { headers: { accept: "text/markdown" } });
+  const markdown = await request("/tutorials/quickstart", { accept: "text/markdown" });
   if (!markdown.ok) throw new Error(`markdown returned ${markdown.status}`);
   if (!(markdown.headers.get("content-type") ?? "").includes("text/markdown")) throw new Error("markdown content-type");
   const markdownPolicy = markdown.headers.get("content-security-policy") ?? "";

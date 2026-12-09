@@ -42,12 +42,13 @@ function text(value: unknown): string {
 
 function resolveRef(root: Json, node: unknown): unknown {
   if (!isRecord(node) || typeof node.$ref !== "string" || !node.$ref.startsWith("#/")) return node;
+  const parts = node.$ref.slice(2).split("/").map(decodeURIComponent);
   let current: unknown = root;
-  for (const part of node.$ref.slice(2).split("/").map(decodeURIComponent)) {
+  for (const part of parts) {
     if (!isRecord(current)) return node;
     if (part === "__proto__" || part === "constructor" || part === "prototype") return node;
     if (!Object.hasOwn(current, part)) return node;
-    current = current[part];
+    current = Object.getOwnPropertyDescriptor(current, part)?.value;
   }
   return current ?? node;
 }
