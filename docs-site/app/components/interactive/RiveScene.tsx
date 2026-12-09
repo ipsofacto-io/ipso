@@ -81,7 +81,8 @@ export function RiveScene({ file, artboard, stateMachine, label, children }: Riv
   const showCanvas = Boolean(file) && !reduced && available && visible && Mount && !failed;
 
   return (
-    <figure className="docs-scene" ref={host} aria-label={label} data-artboard={artboard} data-state-machine={stateMachine}>
+    <figure className="docs-scene" ref={host} data-artboard={artboard} data-state-machine={stateMachine}>
+      <figcaption className="docs-scene-caption">{label}</figcaption>
       {showCanvas && Mount ? (
         <Mount src={file ?? ""} artboard={artboard} stateMachine={stateMachine} label={label} fallback={children} onFail={() => setFailed(true)} />
       ) : (

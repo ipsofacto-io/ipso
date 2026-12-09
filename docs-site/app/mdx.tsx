@@ -1,5 +1,7 @@
-import type { AnchorHTMLAttributes, ReactNode } from "react";
+import type { AnchorHTMLAttributes, ReactNode, TableHTMLAttributes } from "react";
 import { Link } from "react-router";
+
+import { DocsPre } from "./blocks/code-block";
 
 import { BitemporalScrubber } from "./components/interactive/BitemporalScrubber";
 import { EdrGateSimulator } from "./components/interactive/EdrGateSimulator";
@@ -35,8 +37,18 @@ function DocsAnchor({ href, children, ...rest }: AnchorHTMLAttributes<HTMLAnchor
   return <span>{children}</span>;
 }
 
+function DocsTable(props: TableHTMLAttributes<HTMLTableElement>) {
+  return (
+    <div className="docs-table">
+      <table {...props} />
+    </div>
+  );
+}
+
 export const mdxComponents = {
   a: DocsAnchor,
+  pre: DocsPre,
+  table: DocsTable,
   QuickstartTerminal,
   EdrGateSimulator,
   BitemporalScrubber,

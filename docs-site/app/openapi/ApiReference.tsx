@@ -1,3 +1,4 @@
+import { DocsCode } from "../blocks/code-block";
 import type { ApiOperation } from "./model";
 
 export function ApiReference({ operations = [], operation }: { operations?: ApiOperation[]; operation?: ApiOperation }) {
@@ -98,9 +99,7 @@ export function ApiReference({ operations = [], operation }: { operations?: ApiO
         </tbody>
       </table>
       <h2 id="curl">curl</h2>
-      <pre>
-        <code>{operation.curl}</code>
-      </pre>
+      <DocsCode lang="sh" source={operation.curl} />
     </div>
   );
 }

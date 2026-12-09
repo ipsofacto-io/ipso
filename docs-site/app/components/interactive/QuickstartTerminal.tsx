@@ -1,3 +1,4 @@
+import { Check, Copy } from "@phosphor-icons/react";
 import { useState } from "react";
 
 import { QUICKSTART_STEPS } from "./quickstart";
@@ -15,42 +16,57 @@ export function QuickstartTerminal() {
   const [step, setStep] = useState(0);
   const [copied, setCopied] = useState(false);
   const current = QUICKSTART_STEPS[step] ?? QUICKSTART_STEPS[0]!;
+  const labels = ["Install", "Init", "Check"];
 
   return (
     <section className="docs-terminal" aria-label="Quickstart terminal">
-      <ol className="docs-terminal-steps">
+      <div className="docs-terminal-steps" aria-label="Steps">
         {QUICKSTART_STEPS.map((item, index) => (
-          <li key={item.command}>
-            <button
-              type="button"
-              aria-current={index === step ? "step" : undefined}
-              onClick={() => {
-                setStep(index);
-                setCopied(false);
-              }}
-            >
-              {index + 1}. {item.command}
-            </button>
-          </li>
-        ))}
-      </ol>
-      <div className="docs-terminal-panel">
-        <div className="docs-terminal-bar">
-          <code>{current.command}</code>
           <button
             type="button"
+            key={item.command}
+            aria-current={index === step ? "step" : undefined}
+            aria-label={`${index + 1}. ${item.command}`}
+            onClick={() => {
+              setStep(index);
+              setCopied(false);
+            }}
+          >
+            {labels[index] ?? item.command}
+          </button>
+        ))}
+      </div>
+      <div className="docs-code docs-term">
+        <div className="docs-code-bar">
+          <span className="docs-term-dots" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+          </span>
+          <span className="docs-code-title">Shell</span>
+          <button
+            type="button"
+            className="docs-code-copy"
+            aria-label={copied ? "Copied" : "Copy command"}
             onClick={() => {
               void copyText(current.command).then((ok) => setCopied(ok));
             }}
           >
-            {copied ? "Copied" : "Copy command"}
+            {copied ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
           </button>
         </div>
-        <pre>
-          <code>{current.output}</code>
+        <pre className="docs-term-screen">
+          <code>
+            <span className="docs-term-prompt">$ </span>
+            {current.command}
+            <span className="docs-term-caret" aria-hidden="true" />
+            {"\n"}
+            <span className="docs-term-stdout">{current.output}</span>
+          </code>
         </pre>
-        <p>{current.note}</p>
-        <div className="docs-terminal-nav">
+      </div>
+      <p className="docs-terminal-note">{current.note}</p>
+      <div className="docs-terminal-nav">
           <button
             type="button"
             onClick={() => {
@@ -71,7 +87,6 @@ export function QuickstartTerminal() {
           >
             Next step
           </button>
-        </div>
       </div>
     </section>
   );

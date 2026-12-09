@@ -148,14 +148,16 @@ export function DocsShell({ title, description, url, tree, toc = [], previous, n
           <nav className="docs-pager" aria-label="Pages">
             {previous ? (
               <Link to={previous.url} rel="prev">
-                Previous: {previous.name}
+                <span className="docs-pager-kicker">Previous</span>
+                <span>{previous.name}</span>
               </Link>
             ) : (
               <span />
             )}
             {next ? (
               <Link to={next.url} rel="next">
-                Next: {next.name}
+                <span className="docs-pager-kicker">Next</span>
+                <span>{next.name}</span>
               </Link>
             ) : (
               <span />
@@ -163,6 +165,7 @@ export function DocsShell({ title, description, url, tree, toc = [], previous, n
           </nav>
         </article>
         <aside className="docs-toc" aria-label="On this page">
+          <p className="docs-toc-label">On this page</p>
           {toc.length > 0 ? (
             <ol>
               {toc.map((item) => (

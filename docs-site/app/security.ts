@@ -1,14 +1,20 @@
 const POLICY =
-  "default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'nonce-NONCE'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+  "default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'nonce-NONCE'; style-src STYLE; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 
-export function contentSecurityPolicy(nonce: string): string {
-  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(nonce) || nonce.length < 16) throw new Error("script nonce");
-  return POLICY.replace("NONCE", nonce);
+export interface SecurityPolicyOptions {
+  /** Vite injects CSS as inline style tags in `react-router dev`; production keeps linked stylesheets only. */
+  development?: boolean;
 }
 
-export function applySecurityHeaders(response: Response, nonce: string): Response {
+export function contentSecurityPolicy(nonce: string, options: SecurityPolicyOptions = {}): string {
+  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(nonce) || nonce.length < 16) throw new Error("script nonce");
+  const styleSrc = options.development ? "style-src 'self' 'unsafe-inline'" : "style-src 'self'";
+  return POLICY.replace("NONCE", nonce).replace("style-src STYLE", styleSrc);
+}
+
+export function applySecurityHeaders(response: Response, nonce: string, options: SecurityPolicyOptions = {}): Response {
   const headers = new Headers(response.headers);
-  headers.set("Content-Security-Policy", contentSecurityPolicy(nonce));
+  headers.set("Content-Security-Policy", contentSecurityPolicy(nonce, options));
   headers.set("Strict-Transport-Security", "max-age=31536000");
   headers.set("X-Content-Type-Options", "nosniff");
   headers.set("Referrer-Policy", "no-referrer");
