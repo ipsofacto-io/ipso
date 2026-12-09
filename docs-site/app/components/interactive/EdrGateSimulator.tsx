@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { DocsCode } from "../../blocks/code-block";
 import { DecisionReceipt } from "../../brand";
 import { GATE_FINGERPRINT, GATE_FIXTURES, GATE_SIGNATURE, gateFixture } from "./gate";
 
@@ -16,9 +17,7 @@ export function EdrGateSimulator() {
           </button>
         ))}
       </div>
-      <pre>
-        <code>{fixture.snippet}</code>
-      </pre>
+      <DocsCode lang="hcl" source={fixture.snippet} />
       <DecisionReceipt
         id="01J0DEMO000000000000000000"
         question={fixture.question}

@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { MagnifyingGlass } from "@phosphor-icons/react";
 
 import type { SearchHit } from "../search";
@@ -62,11 +63,12 @@ export function SearchDialog() {
   return (
     <>
       <button type="button" className="docs-search-open" onClick={() => setOpen(true)}>
-        <MagnifyingGlass size={18} aria-hidden="true" />
-        Search
+        <MagnifyingGlass size={16} aria-hidden="true" />
+        <span>Search</span>
         <kbd>Cmd K</kbd>
       </button>
-      {open ? (
+      {open
+        ? createPortal(
         <div className="docs-search-backdrop" onClick={() => setOpen(false)}>
           <div
             className="docs-search"
@@ -75,10 +77,13 @@ export function SearchDialog() {
             aria-labelledby={titleId}
             onClick={(event) => event.stopPropagation()}
           >
-            <h2 id={titleId}>Search the docs</h2>
-            <label>
-              Query
-              <input ref={input} value={term} onChange={(event) => setTerm(event.target.value)} placeholder="Type at least two letters" />
+            <h2 id={titleId} className="docs-sr">
+              Search the docs
+            </h2>
+            <label className="docs-search-field">
+              <MagnifyingGlass size={18} aria-hidden="true" />
+              <span className="docs-sr">Query</span>
+              <input ref={input} value={term} onChange={(event) => setTerm(event.target.value)} placeholder="Search the docs" />
             </label>
             <ul>
               {hits.map((hit) => (
@@ -92,12 +97,14 @@ export function SearchDialog() {
             </ul>
             {status === "done" && hits.length === 0 ? <p>No matches.</p> : null}
             {status === "error" ? <p>Search is unavailable.</p> : null}
-            <button type="button" onClick={() => setOpen(false)}>
+            <button type="button" className="docs-search-close" onClick={() => setOpen(false)}>
               Close
             </button>
           </div>
-        </div>
-      ) : null}
+        </div>,
+        document.body,
+      )
+        : null}
     </>
   );
 }

@@ -32,12 +32,13 @@ export default {
     const https = httpsRedirectUrl(request.url);
     if (https) return Response.redirect(https, 301);
     const nonce = scriptNonce();
+    const security = { development: import.meta.env.DEV === true };
     const markdown = markdownResponse(contentIndex.pages, request);
-    if (markdown) return applySecurityHeaders(markdown, nonce);
+    if (markdown) return applySecurityHeaders(markdown, nonce, security);
     const loadContext = new RouterContextProvider();
     loadContext.set(cloudflareContext, { env, ctx });
     loadContext.set(scriptNonceContext, nonce);
     const response = await requestHandler(request, loadContext);
-    return applySecurityHeaders(response, nonce);
+    return applySecurityHeaders(response, nonce, security);
   },
 };
