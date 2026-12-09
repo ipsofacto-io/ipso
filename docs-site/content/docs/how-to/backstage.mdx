@@ -1,0 +1,12 @@
+---
+title: "Backstage"
+description: "Show the decisions in force for a catalog entity from a read-only token."
+---
+
+The package is `@ipsofacto/backstage-plugin` in `packaging/backstage` of the ipso repository. Its CI tests the handler and the card renderer. It has not yet been loaded inside a running Backstage app, and npm publishing is manual.
+
+The backend holds a read-only person token in `IPSO_TOKEN`. Do not put that token in `app-config.yaml`. `IPSO_BASE_URL` must be an `https` URL with no userinfo, query, or fragment.
+
+Annotate the catalog entity with `ipsofacto.io/env`. Add `ipsofacto.io/repo` as `owner/name` when the GitHub project slug is not enough. The card calls `POST /v1/resolve` and `GET /v1/verdicts`. A decision counts as passing only when every mapped repo has a latest pass verdict for every check in that environment.
+
+The full annotation table is in the package README: [packaging/backstage](https://github.com/ipsofacto-io/ipso/blob/main/packaging/backstage/README.md).

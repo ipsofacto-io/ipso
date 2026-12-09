@@ -1,0 +1,15 @@
+---
+title: "Adopt a decision with a baseline"
+description: "Record the violations that already exist so only new ones fail."
+---
+
+A baseline lets a team adopt a decision without fixing every current violation first. Violations present at creation are waived later. New ones still fail.
+
+```bash
+ipso compile
+ipso baseline create semgrep .
+ipso compile
+ipso check semgrep .
+```
+
+`create` adds fingerprints. `update` only removes fingerprints that no longer occur. Commit `.ipso/baseline.json`, then compile again so the build copies the baseline. The details, including what cannot be baselined, are in [Baselines](/how-to/cli/baseline).

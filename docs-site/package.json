@@ -1,0 +1,54 @@
+{
+  "name": "ipso-docs",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Public documentation site for ipso, served at docs.ipsoplatform.io.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "react-router dev",
+    "build": "node --experimental-strip-types scripts/sync-sources.ts --check && node --experimental-strip-types scripts/build-openapi.ts && node --experimental-strip-types scripts/build-content-index.ts && react-router build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "licenses": "node --experimental-strip-types scripts/check-licenses.ts",
+    "sync": "node --experimental-strip-types scripts/sync-sources.ts",
+    "sync:check": "node --experimental-strip-types scripts/sync-sources.ts --check",
+    "openapi": "node --experimental-strip-types scripts/build-openapi.ts",
+    "content-index": "node --experimental-strip-types scripts/build-content-index.ts",
+    "smoke": "node scripts/smoke.mjs"
+  },
+  "dependencies": {
+    "@fontsource/instrument-sans": "5.3.0",
+    "@fontsource/jetbrains-mono": "5.3.0",
+    "@orama/orama": "3.1.18",
+    "@phosphor-icons/react": "2.1.10",
+    "@rive-app/canvas": "2.54.0",
+    "@rive-app/react-canvas": "4.41.0",
+    "fumadocs-core": "16.19.8",
+    "fumadocs-mdx": "15.6.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-router": "8.5.3",
+    "yaml": "2.9.1"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "1.70.2",
+    "@react-router/dev": "8.5.3",
+    "@testing-library/jest-dom": "7.0.1",
+    "@testing-library/react": "16.3.3",
+    "@testing-library/user-event": "14.6.8",
+    "@types/mdx": "2.0.13",
+    "@types/node": "26.6.6",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "axe-core": "4.14.0",
+    "jsdom": "31.0.0",
+    "typescript": "5.9.3",
+    "vite": "8.3.6",
+    "vitest": "5.1.0",
+    "wrangler": "4.170.0"
+  }
+}

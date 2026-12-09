@@ -1,0 +1,11 @@
+{
+  "title": "CLI reference",
+  "pages": [
+    "cli-reference",
+    "mcp",
+    "sarif",
+    "security"
+  ],
+  "collapsible": true,
+  "defaultOpen": true
+}

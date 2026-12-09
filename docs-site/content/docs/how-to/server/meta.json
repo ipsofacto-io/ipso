@@ -1,0 +1,12 @@
+{
+  "title": "Control plane guides",
+  "pages": [
+    "install",
+    "local-stack",
+    "login",
+    "github-app",
+    "hcp-terraform-run-task"
+  ],
+  "collapsible": true,
+  "defaultOpen": true
+}

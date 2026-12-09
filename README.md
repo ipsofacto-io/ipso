@@ -136,6 +136,7 @@ Read [docs/security.md](docs/security.md) for the complete per-engine isolation 
 
 ## Documentation
 
+- Site source for docs.ipsoplatform.io: [docs-site](docs-site/README.md)
 - [CLI reference and compiler rules](docs/cli-reference.md)
 - [Security and engine isolation details](docs/security.md)
 - [Built-in Terraform OPA templates](docs/templates.md) and [Semgrep templates](docs/semgrep-templates.md)

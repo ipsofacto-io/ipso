@@ -1,0 +1,215 @@
+---
+title: "HCP Terraform run task"
+description: "ipso-server runtasks is a run task for HCP Terraform and Terraform Enterprise. It reads the plan of a run, evaluates it against a signed policy bundle with the rules of ipso check"
+---
+
+This page is a pinned copy of a public file from ipsofacto-io/ipso-server at `a3edd9e51f42f5dd8c1178a7211260ae9ea232af`.
+
+Copyright 2026 Luca Bertelli.
+
+It is licensed under the Functional Source License, Version 1.1, ALv2 Future License. It is not covered by the Apache-2.0 license of ipso. The terms are:
+
+# Functional Source License, Version 1.1, ALv2 Future License
+
+## Abbreviation
+
+FSL-1.1-ALv2
+
+## Notice
+
+Copyright 2026 Luca Bertelli
+
+## Terms and Conditions
+
+### Licensor ("We")
+
+The party offering the Software under these Terms and Conditions.
+
+### The Software
+
+The "Software" is each version of the software that we make available under
+these Terms and Conditions, as indicated by our inclusion of these Terms and
+Conditions with the Software.
+
+### License Grant
+
+Subject to your compliance with this License Grant and the Patents,
+Redistribution and Trademark clauses below, we hereby grant you the right to
+use, copy, modify, create derivative works, publicly perform, publicly display
+and redistribute the Software for any Permitted Purpose identified below.
+
+### Permitted Purpose
+
+A Permitted Purpose is any purpose other than a Competing Use. A Competing Use
+means making the Software available to others in a commercial product or
+service that:
+
+1. substitutes for the Software;
+
+2. substitutes for any other product or service we offer using the Software
+   that exists as of the date we make the Software available; or
+
+3. offers the same or substantially similar functionality as the Software.
+
+Permitted Purposes specifically include using the Software:
+
+1. for your internal use and access;
+
+2. for non-commercial education;
+
+3. for non-commercial research; and
+
+4. in connection with professional services that you provide to a licensee
+   using the Software in accordance with these Terms and Conditions.
+
+### Patents
+
+To the extent your use for a Permitted Purpose would necessarily infringe our
+patents, the license grant above includes a license under our patents. If you
+make a claim against any party that the Software infringes or contributes to
+the infringement of any patent, then your patent license to the Software ends
+immediately.
+
+### Redistribution
+
+The Terms and Conditions apply to all copies, modifications and derivatives of
+the Software.
+
+If you redistribute any copies, modifications or derivatives of the Software,
+you must include a copy of or a link to these Terms and Conditions and not
+remove any copyright notices provided in or with the Software.
+
+### Disclaimer
+
+THE SOFTWARE IS PROVIDED "AS IS" AND WITHOUT WARRANTIES OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING WITHOUT LIMITATION WARRANTIES OF FITNESS FOR A PARTICULAR
+PURPOSE, MERCHANTABILITY, TITLE OR NON-INFRINGEMENT.
+
+IN NO EVENT WILL WE HAVE ANY LIABILITY TO YOU ARISING OUT OF OR RELATED TO THE
+SOFTWARE, INCLUDING INDIRECT, SPECIAL, INCIDENTAL OR CONSEQUENTIAL DAMAGES,
+EVEN IF WE HAVE BEEN INFORMED OF THEIR POSSIBILITY IN ADVANCE.
+
+### Trademarks
+
+Except for displaying the License Details and identifying us as the origin of
+the Software, you have no right under these Terms and Conditions to use our
+trademarks, trade names, service marks or product names.
+
+## Grant of Future License
+
+We hereby irrevocably grant you an additional license to use the Software under
+the Apache License, Version 2.0 that is effective on the second anniversary of
+the date we make the Software available. On or after that date, you may use the
+Software under the Apache License, Version 2.0, in which case the following
+will apply:
+
+Licensed under the Apache License, Version 2.0 (the "License"); you may not use
+this file except in compliance with the License.
+
+You may obtain a copy of the License at
+
+http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software distributed
+under the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR
+CONDITIONS OF ANY KIND, either express or implied. See the License for the
+specific language governing permissions and limitations under the License.
+
+`ipso-server runtasks` is a run task for HCP Terraform and Terraform Enterprise. It reads the plan of a run, evaluates it against a signed policy bundle with the rules of `ipso check plan`, and reports the result to the run. The contract is ADR-0065 in `ipsofacto-io/ipso-spec`. The service has no database and no tenant data, and one service holds one bundle.
+
+## Build the bundle
+
+Compile and sign your decisions in a job you trust, with the [`ipso` CLI](https://github.com/ipsofacto-io/ipso):
+
+```sh
+ipso compile
+ipso bundle pack --layout bundle
+ipso bundle sign --layout bundle --key private.pem
+```
+
+`pack` prints the digest. Give the service the layout, that digest, and the public key. The service verifies them at start and refuses to run on an unsigned layout, another digest, or a bad signature. Restart it to move to a new bundle.
+
+## Run the service
+
+```sh
+IPSO_RUNTASK_HMAC_KEY=<key> \
+IPSO_RUNTASK_BUNDLE=/etc/ipso/bundle \
+IPSO_RUNTASK_BUNDLE_DIGEST=sha256:<digest> \
+IPSO_RUNTASK_BUNDLE_PUBLIC_KEY=/etc/ipso/bundle.pub \
+ipso-server runtasks
+```
+
+| Variable | Meaning |
+| --- | --- |
+| `IPSO_RUNTASK_HMAC_KEY` | The HMAC key of the run task, at least 32 bytes |
+| `IPSO_RUNTASK_BUNDLE` | The signed OCI layout |
+| `IPSO_RUNTASK_BUNDLE_DIGEST` | The pinned manifest digest, <code>{"sha256:<hex>"}</code> |
+| `IPSO_RUNTASK_BUNDLE_PUBLIC_KEY` | The public key that verifies the bundle |
+| `IPSO_RUNTASK_ENV` | Optional. Limits the checks to one environment, as `--env` does |
+| `IPSO_RUNTASK_HOST` | Optional. The API host, `app.terraform.io` by default. Set it for Terraform Enterprise or another HCP region |
+| `IPSO_RUNTASK_PLAN_HOSTS` | Optional. Comma-separated hosts a plan download may redirect to, `archivist.terraform.io` by default. Set it with `IPSO_RUNTASK_HOST` |
+| `IPSO_LISTEN_ADDR` | Listen address, `:8080` by default |
+
+For a customer who keeps plans inside their own network, the enterprise binary splits this service in two: a gateway in the control plane that checks the signature and queues the task, and an agent in the customer cluster that downloads the plan, evaluates it with its own bundle, and reports to the run (ADR-0144). The package `runtask` holds both halves. The control plane never reads the plan.
+
+The listener speaks plain HTTP, so put TLS and a rate limit in front of it. HCP Terraform has to reach the host over HTTPS. `GET /healthz` answers 204. It says nothing about HCP Terraform.
+
+## Create the run task
+
+In the organization's **Settings > Run tasks**, create a task:
+
+| Setting | Value |
+| --- | --- |
+| Endpoint URL | <code>{"https://<host>/runtasks/hcp-terraform"}</code> |
+| HMAC key | The value of `IPSO_RUNTASK_HMAC_KEY` |
+
+When you save, HCP Terraform sends a signed request that belongs to no run. The service answers it 200 and does nothing else, and the save succeeds. Then attach the task to a workspace:
+
+| Setting | Value |
+| --- | --- |
+| Run stage | Post-plan, or pre-apply |
+| Enforcement level | **Mandatory** |
+
+The enforcement level decides whether the run stops. With **Advisory**, HCP Terraform shows a failed result as a warning and lets the apply go on. On any other stage the service reports a failure that asks you to move the task.
+
+## What the run shows
+
+| Result | Run task status | What the run does |
+| --- | --- | --- |
+| A block-mode check has a violation that nothing covers | `failed` | A mandatory task stops the apply |
+| A check fails to evaluate, or the plan cannot be read | `failed` | The same. The service fails closed |
+| A warn-mode or advise-mode check has a violation | `passed` | The apply can go on, and the outcome shows the warning |
+| A waiver or a baseline covers a violation | `passed` | The apply can go on, and the outcome shows `Waived` |
+| No check applies | `passed` | The message says `no checks selected` |
+
+An outcome names the check and lists up to 50 resource addresses. It carries no violation message, because a message can quote an attribute. Sensitive values stay out of the plan output readers of the run can see, and the JSON plan this service reads holds them in the clear. To read the messages, run `ipso check plan` on the plan where you are allowed to see it.
+
+If the service cannot reach the callback, it tries three times. After that it reports nothing, and HCP Terraform times the task out after 10 minutes. A mandatory task then stops the apply.
+
+## What the service holds
+
+- The access token of a run stays in memory for that job. It goes only to `IPSO_RUNTASK_HOST`, and a redirect is never followed with it.
+- The plan stays in memory for that job, and it is never written to disk or logged. The log holds the plan hash, the number of checks, and the number that failed. A plan is at most 256 MiB, and four jobs run at a time, so size the memory for that.
+- The HMAC key and the access token are not logged. Neither are plan URLs, because a download URL is a credential.
+- A request without a valid signature is answered 401 before anything reads it.
+
+## Validation on HCP Terraform
+
+The tests run against a fake API that follows the published contract. On 2026-11-02 the service also ran against HCP Terraform, with Terraform 1.16.4, a mandatory post-plan task, a public HTTPS tunnel in front of the listener, and the decisions of the `ipsofacto-io/examples` Atlantis sample in a signed bundle:
+
+| Case | What HCP Terraform did |
+| --- | --- |
+| A plan that breaks a blocking decision | The task reported `failed` with "1 blocking, 0 could not be evaluated, 1 warnings, 0 waived, 0 passed". The run ended with `Task Stage failed`, and no apply was offered |
+| A plan that breaks only a warning decision | The task reported `passed` with "0 blocking, 0 could not be evaluated, 1 warnings, 0 waived, 1 passed", and the apply was offered |
+| A request with a wrong `X-TFC-Task-Signature` | The service answered 401 |
+| Saving the task | HCP Terraform sent a signed request that belongs to no run, and the save succeeded on the 200. The service then also reported a result for it, which HCP Terraform refused with 401. A request outside the four run stages now does no work (ADR-0080) |
+
+The service logged the plan hash and the check counts of each run, and nothing from the plan.
+
+To validate your own deployment:
+
+1. Run it on a public host and create the task. The save succeeds once the service answers HCP Terraform's request with 200.
+2. Attach it to a workspace at post-plan with mandatory enforcement.
+3. Start a run with a plan that breaks a blocking decision. The task should show `failed`, the outcome should list the resource, and the apply should not be available.
+4. Start a run that breaks only a warning decision. The task should show `passed`, the outcome should show the warning, and the apply should be available.
+5. Send a request with a wrong `X-TFC-Task-Signature`. The answer should be 401.

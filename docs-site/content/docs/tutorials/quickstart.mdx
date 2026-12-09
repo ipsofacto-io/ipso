@@ -1,0 +1,21 @@
+---
+title: "Five-minute quickstart"
+description: "Install ipso, create the config, and validate the decision files in a repository."
+---
+
+This tutorial installs the CLI, creates `.ipso/config.yaml`, and checks the Engineering Decision Records already in the repository. It does not call a control plane.
+
+<RiveScene file="/rive/terminal.riv" artboard="Terminal" stateMachine="Steps" label="Install, init, and check">
+  <TerminalScene />
+</RiveScene>
+
+<QuickstartTerminal />
+
+## What you do
+
+1. Install the CLI with `brew install ipsofacto-io/tap/ipso`. A Go install or a release binary works too.
+2. From the repository root, run `ipso init`. The first run prints `wrote .ipso/config.yaml`. A later run prints `.ipso/config.yaml already exists`.
+3. Put EDR files under `docs/decisions/`, which is the default glob.
+4. Run `ipso check`. A valid file prints `<path>: ok`.
+
+`ipso check` validates the files. It does not run the check engines. `ipso compile` is the next command when you want those engines.

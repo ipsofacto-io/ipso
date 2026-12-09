@@ -1,0 +1,10 @@
+---
+title: "Agent hooks"
+description: "Where hook files live, and what a block or a warn does for each agent."
+---
+
+Run `ipso init` first. The hook only acts in a repository that has an `.ipso` directory, and it makes no network call.
+
+Install steps for Claude Code are in the [first agent hook](/tutorials/first-hook) tutorial. The per-agent matrix, `PreToolUse`, `Stop`, and `SessionStart` are in [Agent hooks](/how-to/cli/hooks).
+
+`ipso hook <agent>` is the command the hook files invoke. It is not a sandbox. CI remains the gate.

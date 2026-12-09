@@ -13,6 +13,49 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  docs-site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: docs-site
+    env:
+      IPSO_EDR_SPEC_DIR: ${{ github.workspace }}/.sources/edr-spec
+      IPSO_SERVER_DIR: ${{ github.workspace }}/.sources/ipso-server
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: docs-site/package-lock.json
+      - id: pins
+        run: node --experimental-strip-types docs-site/scripts/print-pins.ts
+        working-directory: .
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ipsofacto-io/edr-spec
+          ref: ${{ steps.pins.outputs.edr }}
+          path: .sources/edr-spec
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ipsofacto-io/ipso-server
+          ref: ${{ steps.pins.outputs.server }}
+          path: .sources/ipso-server
+          persist-credentials: false
+      - run: npm ci
+      - run: npm run sync:check
+      - run: npm run openapi
+      - run: npm run content-index
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run licenses
+      - run: npm run build
+      - run: npm run smoke
+
   markdownlint:
     runs-on: ubuntu-latest
     timeout-minutes: 10

@@ -21,3 +21,12 @@ coverage.html
 bin/
 dist/
 vendor/
+
+# Docs site
+docs-site/node_modules/
+docs-site/build/
+docs-site/.react-router/
+docs-site/.wrangler/
+docs-site/.vite/
+docs-site/.source/
+.sources/

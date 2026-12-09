@@ -1,0 +1,6 @@
+{
+  "title": "How-to guides",
+  "pages": ["index", "terraform-plan", "hooks", "backstage", "ci", "baseline", "compilers", "cli", "server"],
+  "collapsible": true,
+  "defaultOpen": true
+}

@@ -1,0 +1,29 @@
+---
+title: "First agent hook"
+description: "Stop a violating edit before an agent writes it, then keep the pull request check as the gate."
+---
+
+A hook answers one agent on one machine. The pull request check is still the gate for everyone else.
+
+<RiveScene file="/rive/hook.riv" artboard="Hook" stateMachine="Guard" label="An edit is checked before the tool runs">
+  <HookScene />
+</RiveScene>
+
+## Claude Code
+
+The plugin files live in `ipsofacto-io/agent-plugins`. With `ipso` on `PATH` and `ipso init` already run:
+
+```bash
+claude plugin marketplace add ipsofacto-io/agent-plugins
+claude plugin install ipso@ipso
+```
+
+`SessionStart` compiles the decisions into `.ipso/build`. `PreToolUse` checks an edit. A `block` violation is denied. A `warn` violation asks a person, where the agent can ask.
+
+## Other agents
+
+Codex, Copilot, Cursor, and Kiro each have a hook file under `agents/` in that same repository. Copy the file into the path that agent expects. The enforcement matrix is in [Agent hooks](/how-to/cli/hooks).
+
+## The pull request
+
+A hook does not replace CI. The required check is still `ipso check`, `ipso compile`, and the engine checks the repository uses.

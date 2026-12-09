@@ -1,0 +1,6 @@
+{
+  "title": "Tutorials",
+  "pages": ["quickstart", "first-hook"],
+  "collapsible": true,
+  "defaultOpen": true
+}
