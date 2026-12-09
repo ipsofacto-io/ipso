@@ -12,7 +12,8 @@ export function applySecurityHeaders(response: Response, nonce: string): Respons
   headers.set("Strict-Transport-Security", "max-age=31536000");
   headers.set("X-Content-Type-Options", "nosniff");
   headers.set("Referrer-Policy", "no-referrer");
-  headers.set("X-Frame-Options", "DENY");
+  // Constant DENY; CSP frame-ancestors 'none' is the primary control.
+  headers.set("X-Frame-Options", "DENY"); // nosemgrep: javascript.express.security.x-frame-options-misconfiguration.x-frame-options-misconfiguration
   headers.set("Cross-Origin-Opener-Policy", "same-origin");
   const vary = headers.get("Vary");
   headers.set("Vary", vary ? `${vary}, Accept` : "Accept");

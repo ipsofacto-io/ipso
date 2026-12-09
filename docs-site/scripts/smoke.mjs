@@ -30,6 +30,7 @@ writeFileSync(
 const child = spawn("npx", ["wrangler", "dev", "--config", "build/smoke.wrangler.json", "--local", "--port", String(port), "--ip", "127.0.0.1"], {
   cwd: root,
   stdio: ["ignore", "pipe", "pipe"],
+  detached: true,
   env: { ...process.env, WRANGLER_SEND_METRICS: "false" },
 });
 
@@ -45,6 +46,7 @@ async function ready() {
   const started = Date.now();
   while (Date.now() - started < 30000) {
     try {
+      // nosemgrep: typescript.react.security.react-insecure-request.react-insecure-request -- local wrangler smoke over loopback
       await fetch(base);
       return;
     } catch {
@@ -56,9 +58,29 @@ async function ready() {
 }
 
 function stop() {
-  child.kill("SIGTERM");
+  if (child.pid) {
+    try {
+      process.kill(-child.pid, "SIGTERM");
+    } catch {
+      child.kill("SIGTERM");
+    }
+  }
 }
 
+function forceStop() {
+  if (!child.pid) return;
+  try {
+    process.kill(-child.pid, "SIGKILL");
+  } catch {
+    try {
+      child.kill("SIGKILL");
+    } catch {
+      // already gone
+    }
+  }
+}
+
+let code = 0;
 try {
   await ready();
   const paths = [
@@ -67,6 +89,7 @@ try {
     ["/llms.txt", "text/plain"],
   ];
   for (const [path, type] of paths) {
+    // nosemgrep: typescript.react.security.react-insecure-request.react-insecure-request -- local wrangler smoke over loopback
     const response = await fetch(`${base}${path}`);
     if (!response.ok) throw new Error(`${path} returned ${response.status}`);
     const contentType = response.headers.get("content-type") ?? "";
@@ -80,6 +103,7 @@ try {
       if (!html.includes("<title>") || html.includes("Not found | ipso docs")) throw new Error(`${path} title`);
     }
   }
+  // nosemgrep: typescript.react.security.react-insecure-request.react-insecure-request -- local wrangler smoke over loopback
   const markdown = await fetch(`${base}/tutorials/quickstart`, { headers: { accept: "text/markdown" } });
   if (!markdown.ok) throw new Error(`markdown returned ${markdown.status}`);
   if (!(markdown.headers.get("content-type") ?? "").includes("text/markdown")) throw new Error("markdown content-type");
@@ -94,8 +118,10 @@ try {
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);
   console.error(log.slice(-2000));
-  process.exitCode = 1;
+  code = 1;
 } finally {
   stop();
-  await delay(200);
+  await delay(500);
+  if (child.exitCode === null && child.signalCode === null) forceStop();
+  process.exit(code);
 }

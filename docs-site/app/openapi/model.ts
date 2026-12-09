@@ -45,6 +45,8 @@ function resolveRef(root: Json, node: unknown): unknown {
   let current: unknown = root;
   for (const part of node.$ref.slice(2).split("/").map(decodeURIComponent)) {
     if (!isRecord(current)) return node;
+    if (part === "__proto__" || part === "constructor" || part === "prototype") return node;
+    if (!Object.hasOwn(current, part)) return node;
     current = current[part];
   }
   return current ?? node;
@@ -249,8 +251,11 @@ function exampleValue(root: Json, name: string, schema: unknown, depth: number, 
     const required = Array.isArray(node.required) ? node.required.filter((item): item is string => typeof item === "string") : [];
     const optional = Object.keys(properties).filter((key) => !required.includes(key));
     const keys = [...required, ...optional].slice(0, Math.max(required.length, 6));
-    const value: Json = {};
-    for (const key of keys) value[key] = exampleValue(root, key, properties[key], depth + 1, state);
+    const value: Json = Object.create(null) as Json;
+    for (const key of keys) {
+      if (key === "__proto__" || key === "constructor" || key === "prototype") continue;
+      value[key] = exampleValue(root, key, properties[key], depth + 1, state);
+    }
     if (value.check === "plan" && isRecord(value.report)) value.report.plan_sha256 = "0".repeat(64);
     if (value.outcome === "approved" && isRecord(properties.decision)) {
       const draft = exampleValue(root, "decision", properties.decision, depth + 1, state);
