@@ -1,0 +1,4370 @@
+[
+  {
+    "operationId": "list_accepted_checks",
+    "method": "get",
+    "path": "/v1/accepted-checks",
+    "summary": "List the approved agent-edit checks of the decisions in force for a repository (ADR-0120).",
+    "description": "Resolves the decisions in force for the repository now, as a check request does, and returns the drafted checks that a person approved for them, newest first. A rejected check and one nobody answered are never listed. A check approved for a version of its decision that is not the version in force is listed with a null rego and a null rego_sha256, so a client can say that it was held and the server serves no rule that no person accepted for the decision as it stands. The answer reads the present and writes nothing. ipso deliver writes the checks into a repository.",
+    "tags": [
+      "review"
+    ],
+    "auth": "Bearer token or session cookie. The tenant is the one the credential speaks for.",
+    "role": "a role that allows this route",
+    "parameters": [
+      {
+        "name": "repo",
+        "in": "query",
+        "required": true,
+        "description": "A lowercase owner/name.",
+        "schema": "string",
+        "example": "acme/payments"
+      },
+      {
+        "name": "limit",
+        "in": "query",
+        "required": false,
+        "description": "",
+        "schema": "integer",
+        "example": "1"
+      },
+      {
+        "name": "before",
+        "in": "query",
+        "required": false,
+        "description": "The last id of the previous page.",
+        "schema": "string",
+        "example": "00000000-0000-4000-8000-000000000001"
+      }
+    ],
+    "body": "",
+    "responses": [
+      {
+        "status": "200",
+        "description": "One page of accepted checks, newest first.",
+        "schema": "object"
+      },
+      {
+        "status": "400",
+        "description": "The query, the path, or the body is not usable.",
+        "schema": "Error"
+      },
+      {
+        "status": "401",
+        "description": "No bearer token or session cookie, or one that is not valid. A session cookie that is repeated, malformed, unknown, or expired is cleared in the answer.",
+        "schema": "Error"
+      },
+      {
+        "status": "403",
+        "description": "The token speaks for no principal of a tenant here, no role of the principal allows this operation, or a request that could change state came from another origin with a session cookie. The answer says nothing more about the resource.",
+        "schema": "Error"
+      },
+      {
+        "status": "429",
+        "description": "This tenant has no calls left for now.",
+        "schema": "Error"
+      },
+      {
+        "status": "500",
+        "description": "The answer could not be read, or it was over the response cap and was refused whole.",
+        "schema": "Error"
+      },
+      {
+        "status": "503",
+        "description": "The request ran past its deadline.",
+        "schema": "Error"
+      }
+    ],
+    "curl": "curl -sS -X GET \"https://api.ipsoplatform.io/v1/accepted-checks?repo=acme%2Fpayments\" \\\n  -H \"Authorization: Bearer $IPSO_TOKEN\""
+  },
+  {
+    "operationId": "list_advisory_verdicts",
+    "method": "get",
+    "path": "/v1/advisory-verdicts",
+    "summary": "List stored llm-advisory verdicts, newest first.",
+    "description": "Each item is one AI-generated advisory verdict stored from an `llm-advisory` pull request check (ADR-0174, ADR-0175, IPSO-162). `mode` is always `advise` and `result` is always `advisory`. Advisory verdicts never block a merge or count toward compliance health, and no field or filter names a person.",
+    "tags": [
+      "verification"
+    ],
+    "auth": "Bearer token or session cookie. The tenant is the one the credential speaks for.",
+    "role": "a role that allows this route",
+    "parameters": [
+      {
+        "name": "repo",
+        "in": "query",
+        "required": false,
+        "description": "An owner/name, compared in lowercase. Absent matches every repository.",
+        "schema": "string",
+        "example": "acme/payments"
+      },
+      {
+        "name": "decision",
+        "in": "query",
+        "required": false,
+        "description": "A registry decision UUID. Absent matches every decision.",
+        "schema": "string",
+        "example": "00000000-0000-4000-8000-000000000001"
+      },
+      {
+        "name": "pull_number",
+        "in": "query",
+        "required": false,
+        "description": "A positive pull request number. Absent matches every pull request.",
+        "schema": "integer",
+        "example": "1"
+      },
+      {
+        "name": "assessment",
+        "in": "query",
+        "required": false,
+        "description": "Filter by advisory assessment word. Absent matches every assessment.",
+        "schema": "string",
+        "example": "complies"
+      },
+      {
+        "name": "limit",
+        "in": "query",
+        "required": false,
+        "description": "",
+        "schema": "integer",
+        "example": "1"
+      },
+      {
+        "name": "before",
+        "in": "query",
+        "required": false,
+        "description": "The last id of the previous page.",
+        "schema": "string",
+        "example": "00000000-0000-4000-8000-000000000002"
+      }
+    ],
+    "body": "",
+    "responses": [
+      {
+        "status": "200",
+        "description": "One page of advisory verdicts, newest first. Pass the last `id` as `before` for the next page.",
+        "schema": "object"
+      },
+      {
+        "status": "400",
+        "description": "The query, the path, or the body is not usable.",
+        "schema": "Error"
+      },
+      {
+        "status": "401",
+        "description": "No bearer token or session cookie, or one that is not valid. A session cookie that is repeated, malformed, unknown, or expired is cleared in the answer.",
+        "schema": "Error"
+      },
+      {
+        "status": "403",
+        "description": "The token speaks for no principal of a tenant here, no role of the principal allows this operation, or a request that could change state came from another origin with a session cookie. The answer says nothing more about the resource.",
+        "schema": "Error"
+      },
+      {
+        "status": "429",
+        "description": "This tenant has no calls left for now.",
+        "schema": "Error"
+      },
+      {
+        "status": "500",
+        "description": "The answer could not be read, or it was over the response cap and was refused whole.",
+        "schema": "Error"
+      },
+      {
+        "status": "503",
+        "description": "The request ran past its deadline.",
+        "schema": "Error"
+      }
+    ],
+    "curl": "curl -sS -X GET \"https://api.ipsoplatform.io/v1/advisory-verdicts\" \\\n  -H \"Authorization: Bearer $IPSO_TOKEN\""
+  },
+  {
+    "operationId": "list_agent_pins",
+    "method": "get",
+    "path": "/v1/agent-pins",
+    "summary": "List SPKI public key pins registered for ipso-agent live verdict uploads (ADR-0162).",
+    "description": "",
+    "tags": [
+      "verification"
+    ],
+    "auth": "Bearer token or session cookie. The tenant is the one the credential speaks for.",
+    "role": "a role that allows this route",
+    "parameters": [],
+    "body": "",
+    "responses": [
+      {
+        "status": "200",
+        "description": "Registered agent pins of the tenant.",
+        "schema": "object"
+      },
+      {
+        "status": "400",
+        "description": "The query, the path, or the body is not usable.",
+        "schema": "Error"
+      },
+      {
+        "status": "401",
+        "description": "No bearer token or session cookie, or one that is not valid. A session cookie that is repeated, malformed, unknown, or expired is cleared in the answer.",
+        "schema": "Error"
+      },
+      {
+        "status": "403",
+        "description": "The token speaks for no principal of a tenant here, no role of the principal allows this operation, or a request that could change state came from another origin with a session cookie. The answer says nothing more about the resource.",
+        "schema": "Error"
+      },
+      {
+        "status": "429",
+        "description": "This tenant has no calls left for now.",
+        "schema": "Error"
+      },
+      {
+        "status": "500",
+        "description": "The answer could not be read, or it was over the response cap and was refused whole.",
+        "schema": "Error"
+      },
+      {
+        "status": "503",
+        "description": "The request ran past its deadline.",
+        "schema": "Error"
+      }
+    ],
+    "curl": "curl -sS -X GET \"https://api.ipsoplatform.io/v1/agent-pins\" \\\n  -H \"Authorization: Bearer $IPSO_TOKEN\""
+  },
+  {
+    "operationId": "register_agent_pin",
+    "method": "post",
+    "path": "/v1/agent-pins",
+    "summary": "Register an Ed25519 or ECDSA P-256 SPKI pin for ipso-agent live verdict uploads (ADR-0162).",
+    "description": "",
+    "tags": [
+      "verification"
+    ],
+    "auth": "Bearer token or session cookie. The tenant is the one the credential speaks for.",
+    "role": "a role that allows this route",
+    "parameters": [],
+    "body": "AgentPinRequest",
+    "responses": [
+      {
+        "status": "201",
+        "description": "The registered agent pin.",
+        "schema": "AgentPin"
+      },
+      {
+        "status": "400",
+        "description": "The query, the path, or the body is not usable.",
+        "schema": "Error"
+      },
+      {
+        "status": "401",
+        "description": "No bearer token or session cookie, or one that is not valid. A session cookie that is repeated, malformed, unknown, or expired is cleared in the answer.",
+        "schema": "Error"
+      },
+      {
+        "status": "403",
+        "description": "The token speaks for no principal of a tenant here, no role of the principal allows this operation, or a request that could change state came from another origin with a session cookie. The answer says nothing more about the resource.",
+        "schema": "Error"
+      },
+      {
+        "status": "409",
+        "description": "The registry refuses the change because of what it already holds, such as a repeat, a scope that still has a child or a role binding, a supersession the decisions do not span, or a waiver outside its decision. The answer does not say which.",
+        "schema": "Error"
+      },
+      {
+        "status": "413",
+        "description": "The request body is over the cap.",
+        "schema": "Error"
+      },
+      {
+        "status": "415",
+        "description": "The request body is not application/json.",
+        "schema": "Error"
+      },
+      {
+        "status": "429",
+        "description": "This tenant has no calls left for now.",
+        "schema": "Error"
+      },
+      {
+        "status": "500",
+        "description": "The answer could not be read, or it was over the response cap and was refused whole.",
+        "schema": "Error"
+      },
+      {
+        "status": "503",
+        "description": "The request ran past its deadline.",
+        "schema": "Error"
+      }
+    ],
+    "curl": "curl -sS -X POST \"https://api.ipsoplatform.io/v1/agent-pins\" \\\n  -H \"Authorization: Bearer $IPSO_TOKEN\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"name\":\"example\",\"repo\":\"acme/payments\",\"env\":\"example\",\"public_key\":\"MCowBQYDK2VwAyEAs/0bJU880UD4sQZSRhHLUfIALULw9N3wDf2wKf+gW0U=\"}'"
+  },
+  {
+    "operationId": "revoke_agent_pin",
+    "method": "delete",
+    "path": "/v1/agent-pins/{id}",
+    "summary": "Revoke an ipso-agent SPKI pin (ADR-0162).",
+    "description": "",
+    "tags": [
+      "verification"
+    ],
+    "auth": "Bearer token or session cookie. The tenant is the one the credential speaks for.",
+    "role": "a role that allows this route",
+    "parameters": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "description": "",
+        "schema": "string",
+        "example": "00000000-0000-4000-8000-000000000001"
+      }
+    ],
+    "body": "",
+    "responses": [
+      {
+        "status": "204",
+        "description": "The pin was revoked.",
+        "schema": ""
+      },
+      {
+        "status": "400",
+        "description": "The query, the path, or the body is not usable.",
+        "schema": "Error"
+      },
+      {
+        "status": "401",
+        "description": "No bearer token or session cookie, or one that is not valid. A session cookie that is repeated, malformed, unknown, or expired is cleared in the answer.",
+        "schema": "Error"
+      },
+      {
+        "status": "403",
+        "description": "The token speaks for no principal of a tenant here, no role of the principal allows this operation, or a request that could change state came from another origin with a session cookie. The answer says nothing more about the resource.",
+        "schema": "Error"
+      },
+      {
+        "status": "404",
+        "description": "An id the request names is not one of this tenant's, or a premise has no open review reason.",
+        "schema": "Error"
+      },
+      {
+        "status": "429",
+        "description": "This tenant has no calls left for now.",
+        "schema": "Error"
+      },
+      {
+        "status": "500",
+        "description": "The answer could not be read, or it was over the response cap and was refused whole.",
+        "schema": "Error"
+      },
+      {
+        "status": "503",
+        "description": "The request ran past its deadline.",
+        "schema": "Error"
+      }
+    ],
+    "curl": "curl -sS -X DELETE \"https://api.ipsoplatform.io/v1/agent-pins/00000000-0000-4000-8000-000000000001\" \\\n  -H \"Authorization: Bearer $IPSO_TOKEN\""
+  },
+  {
+    "operationId": "list_agent_proposals",
+    "method": "get",
+    "path": "/v1/agent-proposals",
+    "summary": "List the decisions AI coding agents proposed over MCP (ADR-0077).",
+    "description": "",
+    "tags": [
+      "review"
+    ],
+    "auth": "Bearer token or session cookie. The tenant is the one the credential speaks for.",
+    "role": "a role that allows this route",
+    "parameters": [
+      {
+        "name": "limit",
+        "in": "query",
+        "required": false,
+        "description": "",
+        "schema": "integer",
+        "example": "1"
+      },
+      {
+        "name": "before",
+        "in": "query",
+        "required": false,
+        "description": "The last id of the previous page.",
+        "schema": "string",
+        "example": "00000000-0000-4000-8000-000000000001"
+      }
+    ],
+    "body": "",
+    "responses": [
+      {
+        "status": "200",
+        "description": "One page of pending agent proposals, newest first.",
+        "schema": "object"
+      },
+      {
+        "status": "400",
+        "description": "The query, the path, or the body is not usable.",
+        "schema": "Error"
+      },
+      {
+        "status": "401",
+        "description": "No bearer token or session cookie, or one that is not valid. A session cookie that is repeated, malformed, unknown, or expired is cleared in the answer.",
+        "schema": "Error"
+      },
+      {
+        "status": "403",
+        "description": "The token speaks for no principal of a tenant here, no role of the principal allows this operation, or a request that could change state came from another origin with a session cookie. The answer says nothing more about the resource.",
+        "schema": "Error"
+      },
+      {
+        "status": "429",
+        "description": "This tenant has no calls left for now.",
+        "schema": "Error"
+      },
+      {
+        "status": "500",
+        "description": "The answer could not be read, or it was over the response cap and was refused whole.",
+        "schema": "Error"
+      },
+      {
+        "status": "503",
+        "description": "The request ran past its deadline.",
+        "schema": "Error"
+      }
+    ],
+    "curl": "curl -sS -X GET \"https://api.ipsoplatform.io/v1/agent-proposals\" \\\n  -H \"Authorization: Bearer $IPSO_TOKEN\""
+  },
+  {
+    "operationId": "approve_agent_proposal",
+    "method": "post",
+    "path": "/v1/agent-proposals/{id}/approval",
+    "summary": "Approve or reject a agent proposal.",
+    "description": "Only a person takes it, so an agent receives 403, and the role policy must cover every scope the request names (ADR-0108, ADR-0109). An approval carries the decision the person wrote, and it writes the first version of that decision in the same transaction, so a decision version exists only through the approval of a person (ADR-0076). The role must cover every scope of the decision. A rejection carries no decision and needs the role over the whole tenant. A proposal is decided once, and a second answer is 409. The body of the decision is at most 1 MiB in the text form the database stores, and a larger one is 413 and is not stored (ADR-0051, ADR-0092).",
+    "tags": [
+      "review"
+    ],
+    "auth": "Bearer token or session cookie. The tenant is the one the credential speaks for.",
+    "role": "a role that allows this route",
+    "parameters": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "description": "",
+        "schema": "string",
+        "example": "00000000-0000-4000-8000-000000000001"
+      }
+    ],
+    "body": "ApprovalRequest",
+    "responses": [
+      {
+        "status": "201",
+        "description": "The approval that was recorded.",
+        "schema": "Approval"
+      },
+      {
+        "status": "400",
+        "description": "The query, the path, or the body is not usable.",
+        "schema": "Error"
+      },
+      {
+        "status": "401",
+        "description": "No bearer token or session cookie, or one that is not valid. A session cookie that is repeated, malformed, unknown, or expired is cleared in the answer.",
+        "schema": "Error"
+      },
+      {
+        "status": "403",
+        "description": "The token speaks for no principal of a tenant here, no role of the principal allows this operation, or a request that could change state came from another origin with a session cookie. The answer says nothing more about the resource.",
+        "schema": "Error"
+      },
+      {
+        "status": "404",
+        "description": "An id the request names is not one of this tenant's, or a premise has no open review reason.",
+        "schema": "Error"
+      },
+      {
+        "status": "409",
+        "description": "The registry refuses the change because of what it already holds, such as a repeat, a scope that still has a child or a role binding, a supersession the decisions do not span, or a waiver outside its decision. The answer does not say which.",
+        "schema": "Error"
+      },
+      {
+        "status": "413",
+        "description": "The request body is over the cap.",
+        "schema": "Error"
+      },
+      {
+        "status": "415",
+        "description": "The request body is not application/json.",
+        "schema": "Error"
+      },
+      {
+        "status": "429",
+        "description": "This tenant has no calls left for now.",
+        "schema": "Error"
+      },
+      {
+        "status": "500",
+        "description": "The answer could not be read, or it was over the response cap and was refused whole.",
+        "schema": "Error"
+      },
+      {
+        "status": "503",
+        "description": "The request ran past its deadline.",
+        "schema": "Error"
+      }
+    ],
+    "curl": "curl -sS -X POST \"https://api.ipsoplatform.io/v1/agent-proposals/00000000-0000-4000-8000-000000000001/approval\" \\\n  -H \"Authorization: Bearer $IPSO_TOKEN\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"outcome\":\"approved\",\"decision\":{\"body\":{\"slug\":\"no-public-buckets\",\"title\":\"No public buckets\"},\"scope_refs\":[\"00000000-0000-4000-8000-000000000003\"],\"valid_from\":\"2026-06-01T00:00:00Z\"}}'"
+  },
+  {
+    "operationId": "read_audit_log",
+    "method": "get",
+    "path": "/v1/audit-log",
+    "summary": "Read the hash chain of the action log as JSON lines.",
+    "description": "The auditor and the admin take it (ADR-0108, ADR-0126). Every action a person or an agent takes that the server logs is an entry of one chain per tenant, and this route pages through it in the order of the chain. Pass the `seq` of the last line you kept as `after`: the answer holds the lines above it, oldest first, at most 1000 and about 1 MiB, one JSON object per line with a newline at the end of each. An empty body means nothing is new. A line holds exactly what its hash covers. Its `hash` is the SHA-256 of nine lines joined by LF: `ipso-audit-log/1`, `prev`, `seq`, `id`, `at`, `principal`, `responsible`, `action` and `subject`, with `prev` and `at` as the line writes them. The first line of the chain has a `prev` of 64 zeros, and the `prev` of every other line is the `hash` of the line before it, so a reader can check every hash and that a page continues the one before it. An entry is added only after the entry before it has committed, so a reader that continues from the last `seq` it kept never skips one. Reading the log is not itself logged. The lines name principals by id and carry no name, and the server writes none of them to a log line.",
+    "tags": [
+      "audit-log"
+    ],
+    "auth": "Bearer token or session cookie. The tenant is the one the credential speaks for.",
+    "role": "auditor or admin",
+    "parameters": [
+      {
+        "name": "after",
+        "in": "query",
+        "required": false,
+        "description": "The `seq` of the last line already read. Absent means 0, the start of the chain.",
+        "schema": "integer",
+        "example": "0"
+      }
+    ],
+    "body": "",
+    "responses": [
+      {
+        "status": "200",
+        "description": "The lines above `after`, as JSON lines of AuditLogLine.",
+        "schema": ""
+      },
+      {
+        "status": "400",
+        "description": "The query, the path, or the body is not usable.",
+        "schema": "Error"
+      },
+      {
+        "status": "401",
+        "description": "No bearer token or session cookie, or one that is not valid. A session cookie that is repeated, malformed, unknown, or expired is cleared in the answer.",
+        "schema": "Error"
+      },
+      {
+        "status": "403",
+        "description": "The token speaks for no principal of a tenant here, no role of the principal allows this operation, or a request that could change state came from another origin with a session cookie. The answer says nothing more about the resource.",
+        "schema": "Error"
+      },
+      {
+        "status": "429",
+        "description": "This tenant has no calls left for now.",
+        "schema": "Error"
+      },
+      {
+        "status": "500",
+        "description": "The answer could not be read, or it was over the response cap and was refused whole.",
+        "schema": "Error"
+      },
+      {
+        "status": "503",
+        "description": "The request ran past its deadline.",
+        "schema": "Error"
+      }
+    ],
+    "curl": "curl -sS -X GET \"https://api.ipsoplatform.io/v1/audit-log\" \\\n  -H \"Authorization: Bearer $IPSO_TOKEN\""
+  },
+  {
+    "operationId": "audit_beliefs",
+    "method": "get",
+    "path": "/v1/audit/beliefs",
+    "summary": "Q2, how what the registry believed for a subject changed between two transaction times.",
+    "description": "",
+    "tags": [
+      "audit"
+    ],
+    "auth": "Bearer token or session cookie. The tenant is the one the credential speaks for.",
+    "role": "auditor or admin",
+    "parameters": [
+      {
+        "name": "repo",
+        "in": "query",
+        "required": true,
+        "description": "A lowercase owner/name.",
+        "schema": "string",
+        "example": "acme/payments"
+      },
+      {
+        "name": "path",
+        "in": "query",
+        "required": false,
+        "description": "A path relative to the repository root. Absent matches every path scope, which widens the answer.",
+        "schema": "string",
+        "example": "infra/bucket.tf"
+      },
+      {
+        "name": "env",
+        "in": "query",
+        "required": false,
+        "description": "An environment. Absent matches every env scope, which widens the answer.",
+        "schema": "string",
+        "example": "example"
+      },
+      {
+        "name": "valid",
+        "in": "query",
+        "required": true,
+        "description": "",
+        "schema": "string",
+        "example": "2026-03-01T00:00:00Z"
+      },
+      {
+        "name": "then",
+        "in": "query",
+        "required": true,
+        "description": "",
+        "schema": "string",
+        "example": "2026-03-01T00:00:00Z"
+      },
+      {
+        "name": "now",
+        "in": "query",
+        "required": true,
+        "description": "",
+        "schema": "string",
+        "example": "2026-03-01T00:00:00Z"
+      }
+    ],
+    "body": "",
+    "responses": [
+      {
+        "status": "200",
+        "description": "The decisions added, removed, and changed.",
+        "schema": "AuditBeliefs"
+      },
+      {
+        "status": "400",
+        "description": "The query, the path, or the body is not usable.",
+        "schema": "Error"
+      },
+      {
+        "status": "401",
+        "description": "No bearer token or session cookie, or one that is not valid. A session cookie that is repeated, malformed, unknown, or expired is cleared in the answer.",
+        "schema": "Error"
+      },
+      {
+        "status": "403",
+        "description": "The token speaks for no principal of a tenant here, no role of the principal allows this operation, or a request that could change state came from another origin with a session cookie. The answer says nothing more about the resource.",
+        "schema": "Error"
+      },
+      {
+        "status": "429",
+        "description": "This tenant has no calls left for now.",
+        "schema": "Error"
+      },
+      {
+        "status": "500",
+        "description": "The answer could not be read, or it was over the response cap and was refused whole.",
+        "schema": "Error"
+      },
+      {
+        "status": "503",
+        "description": "The request ran past its deadline.",
+        "schema": "Error"
+      }
+    ],
+    "curl": "curl -sS -X GET \"https://api.ipsoplatform.io/v1/audit/beliefs?repo=acme%2Fpayments&valid=2026-03-01T00%3A00%3A00Z&then=2026-03-01T00%3A00%3A00Z&now=2026-03-01T00%3A00%3A00Z\" \\\n  -H \"Authorization: Bearer $IPSO_TOKEN\""
+  },
+  {
+    "operationId": "audit_decisions",
+    "method": "get",
+    "path": "/v1/audit/decisions",
+    "summary": "Q1, the decisions that applied to a subject at a valid time, as known at a transaction time.",
+    "description": "",
+    "tags": [
+      "audit"
+    ],
+    "auth": "Bearer token or session cookie. The tenant is the one the credential speaks for.",
+    "role": "auditor or admin",
+    "parameters": [
+      {
+        "name": "repo",
+        "in": "query",
+        "required": true,
+        "description": "A lowercase owner/name.",
+        "schema": "string",
+        "example": "acme/payments"
+      },
+      {
+        "name": "path",
+        "in": "query",
+        "required": false,
+        "description": "A path relative to the repository root. Absent matches every path scope, which widens the answer.",
+        "schema": "string",
+        "example": "infra/bucket.tf"
+      },
+      {
+        "name": "env",
+        "in": "query",
+        "required": false,
+        "description": "An environment. Absent matches every env scope, which widens the answer.",
+        "schema": "string",
+        "example": "example"
+      },
+      {
+        "name": "valid",
+        "in": "query",
+        "required": true,
+        "description": "",
+        "schema": "string",
+        "example": "2026-03-01T00:00:00Z"
+      },
+      {
+        "name": "known",
+        "in": "query",
+        "required": true,
+        "description": "",
+        "schema": "string",
+        "example": "2026-03-01T00:00:00Z"
+      }
+    ],
+    "body": "",
+    "responses": [
+      {
+        "status": "200",
+        "description": "The decisions in force.",
+        "schema": "AuditDecisions"
+      },
+      {
+        "status": "400",
+        "description": "The query, the path, or the body is not usable.",
+        "schema": "Error"
+      },
+      {
+        "status": "401",
+        "description": "No bearer token or session cookie, or one that is not valid. A session cookie that is repeated, malformed, unknown, or expired is cleared in the answer.",
+        "schema": "Error"
+      },
+      {
+        "status": "403",
+        "description": "The token speaks for no principal of a tenant here, no role of the principal allows this operation, or a request that could change state came from another origin with a session cookie. The answer says nothing more about the resource.",
+        "schema": "Error"
+      },
+      {
+        "status": "429",
+        "description": "This tenant has no calls left for now.",
+        "schema": "Error"
+      },
+      {
+        "status": "500",
+        "description": "The answer could not be read, or it was over the response cap and was refused whole.",
+        "schema": "Error"
+      },
+      {
+        "status": "503",
+        "description": "The request ran past its deadline.",
+        "schema": "Error"
+      }
+    ],
+    "curl": "curl -sS -X GET \"https://api.ipsoplatform.io/v1/audit/decisions?repo=acme%2Fpayments&valid=2026-03-01T00%3A00%3A00Z&known=2026-03-01T00%3A00%3A00Z\" \\\n  -H \"Authorization: Bearer $IPSO_TOKEN\""
+  },
+  {
+    "operationId": "audit_merges",
+    "method": "get",
+    "path": "/v1/audit/merges",
+    "summary": "Q3, the decisions that applied when a change merged, and the verdicts CI stored for its commit.",
+    "description": "The decisions are those of Q1 at the merge time. The verdicts are every stored verdict of the uploads of the repository and the commit, for every run, attempt, check command and environment, each read as GET /v1/verdicts reads it for the same transaction time. `path` and `env` narrow the decisions and never the verdicts. A commit with no upload stored by the transaction time answers `verdicts: null`, which is unknown and never clean.",
+    "tags": [
+      "audit"
+    ],
+    "auth": "Bearer token or session cookie. The tenant is the one the credential speaks for.",
+    "role": "auditor or admin",
+    "parameters": [
+      {
+        "name": "repo",
+        "in": "query",
+        "required": true,
+        "description": "A lowercase owner/name.",
+        "schema": "string",
+        "example": "acme/payments"
+      },
+      {
+        "name": "path",
+        "in": "query",
+        "required": false,
+        "description": "A path relative to the repository root. Absent matches every path scope, which widens the answer.",
+        "schema": "string",
+        "example": "infra/bucket.tf"
+      },
+      {
+        "name": "env",
+        "in": "query",
+        "required": false,
+        "description": "An environment. Absent matches every env scope, which widens the answer.",
+        "schema": "string",
+        "example": "example"
+      },
+      {
+        "name": "sha",
+        "in": "query",
+        "required": true,
+        "description": "The merge commit, 40 or 64 hexadecimal digits, as the signed token of a run names it. Upper case is read as lower case. A run on a pull request names the test merge commit that GitHub makes.",
+        "schema": "string",
+        "example": "0000000000000000000000000000000000000000"
+      },
+      {
+        "name": "at",
+        "in": "query",
+        "required": true,
+        "description": "When the change merged. It is also the transaction time unless known is given.",
+        "schema": "string",
+        "example": "2026-03-01T00:00:00Z"
+      },
+      {
+        "name": "known",
+        "in": "query",
+        "required": false,
+        "description": "The transaction time, for the decisions and the verdicts. A run stored after it is not in the answer, so a reader who wants the runs that finished after the merge gives a later time.",
+        "schema": "string",
+        "example": "2026-03-01T00:00:00Z"
+      }
+    ],
+    "body": "",
+    "responses": [
+      {
+        "status": "200",
+        "description": "The decisions in force at the merge and the verdicts of its commit.",
+        "schema": "AuditMerge"
+      },
+      {
+        "status": "400",
+        "description": "The query, the path, or the body is not usable.",
+        "schema": "Error"
+      },
+      {
+        "status": "401",
+        "description": "No bearer token or session cookie, or one that is not valid. A session cookie that is repeated, malformed, unknown, or expired is cleared in the answer.",
+        "schema": "Error"
+      },
+      {
+        "status": "403",
+        "description": "The token speaks for no principal of a tenant here, no role of the principal allows this operation, or a request that could change state came from another origin with a session cookie. The answer says nothing more about the resource.",
+        "schema": "Error"
+      },
+      {
+        "status": "429",
+        "description": "This tenant has no calls left for now.",
+        "schema": "Error"
+      },
+      {
+        "status": "500",
+        "description": "The answer could not be read, or it was over the response cap and was refused whole.",
+        "schema": "Error"
+      },
+      {
+        "status": "503",
+        "description": "The request ran past its deadline.",
+        "schema": "Error"
+      }
+    ],
+    "curl": "curl -sS -X GET \"https://api.ipsoplatform.io/v1/audit/merges?repo=acme%2Fpayments&sha=0000000000000000000000000000000000000000&at=2026-03-01T00%3A00%3A00Z\" \\\n  -H \"Authorization: Bearer $IPSO_TOKEN\""
+  },
+  {
+    "operationId": "audit_supersessions",
+    "method": "get",
+    "path": "/v1/audit/supersessions/{decisionID}",
+    "summary": "Q4, the supersession chain through a decision.",
+    "description": "",
+    "tags": [
+      "audit"
+    ],
+    "auth": "Bearer token or session cookie. The tenant is the one the credential speaks for.",
+    "role": "auditor or admin",
+    "parameters": [
+      {
+        "name": "decisionID",
+        "in": "path",
+        "required": true,
+        "description": "",
+        "schema": "string",
+        "example": "00000000-0000-4000-8000-000000000001"
+      },
+      {
+        "name": "known",
+        "in": "query",
+        "required": true,
+        "description": "",
+        "schema": "string",
+        "example": "2026-03-01T00:00:00Z"
+      }
+    ],
+    "body": "",
+    "responses": [
+      {
+        "status": "200",
+        "description": "The links of the chain and the versions of its decisions.",
+        "schema": "AuditChain"
+      },
+      {
+        "status": "400",
+        "description": "The query, the path, or the body is not usable.",
+        "schema": "Error"
+      },
+      {
+        "status": "401",
+        "description": "No bearer token or session cookie, or one that is not valid. A session cookie that is repeated, malformed, unknown, or expired is cleared in the answer.",
+        "schema": "Error"
+      },
+      {
+        "status": "403",
+        "description": "The token speaks for no principal of a tenant here, no role of the principal allows this operation, or a request that could change state came from another origin with a session cookie. The answer says nothing more about the resource.",
+        "schema": "Error"
+      },
+      {
+        "status": "429",
+        "description": "This tenant has no calls left for now.",
+        "schema": "Error"
+      },
+      {
+        "status": "500",
+        "description": "The answer could not be read, or it was over the response cap and was refused whole.",
+        "schema": "Error"
+      },
+      {
+        "status": "503",
+        "description": "The request ran past its deadline.",
+        "schema": "Error"
+      }
+    ],
+    "curl": "curl -sS -X GET \"https://api.ipsoplatform.io/v1/audit/supersessions/00000000-0000-4000-8000-000000000001?known=2026-03-01T00%3A00%3A00Z\" \\\n  -H \"Authorization: Bearer $IPSO_TOKEN\""
+  },
+  {
+    "operationId": "audit_waivers",
+    "method": "get",
+    "path": "/v1/audit/waivers",
+    "summary": "Q5, the waivers that expire within 14 days.",
+    "description": "",
+    "tags": [
+      "audit"
+    ],
+    "auth": "Bearer token or session cookie. The tenant is the one the credential speaks for.",
+    "role": "auditor or admin",
+    "parameters": [
+      {
+        "name": "known",
+        "in": "query",
+        "required": true,
+        "description": "",
+        "schema": "string",
+        "example": "2026-03-01T00:00:00Z"
+      },
+      {
+        "name": "now",
+        "in": "query",
+        "required": true,
+        "description": "The clock the 14-day window starts from.",
+        "schema": "string",
+        "example": "2026-03-01T00:00:00Z"
+      }
+    ],
+    "body": "",
+    "responses": [
+      {
+        "status": "200",
+        "description": "The waivers that expire soon, the soonest first.",
+        "schema": "AuditWaivers"
+      },
+      {
+        "status": "400",
+        "description": "The query, the path, or the body is not usable.",
+        "schema": "Error"
+      },
+      {
+        "status": "401",
+        "description": "No bearer token or session cookie, or one that is not valid. A session cookie that is repeated, malformed, unknown, or expired is cleared in the answer.",
+        "schema": "Error"
+      },
+      {
+        "status": "403",
+        "description": "The token speaks for no principal of a tenant here, no role of the principal allows this operation, or a request that could change state came from another origin with a session cookie. The answer says nothing more about the resource.",
+        "schema": "Error"
+      },
+      {
+        "status": "429",
+        "description": "This tenant has no calls left for now.",
+        "schema": "Error"
+      },
+      {
+        "status": "500",
+        "description": "The answer could not be read, or it was over the response cap and was refused whole.",
+        "schema": "Error"
+      },
+      {
+        "status": "503",
+        "description": "The request ran past its deadline.",
+        "schema": "Error"
+      }
+    ],
+    "curl": "curl -sS -X GET \"https://api.ipsoplatform.io/v1/audit/waivers?known=2026-03-01T00%3A00%3A00Z&now=2026-03-01T00%3A00%3A00Z\" \\\n  -H \"Authorization: Bearer $IPSO_TOKEN\""
+  },
+  {
+    "operationId": "list_check_proposals",
+    "method": "get",
+    "path": "/v1/check-proposals",
+    "summary": "List the drafted agent-edit checks that passed every fixture (ADR-0086).",
+    "description": "",
+    "tags": [
+      "review"
+    ],
+    "auth": "Bearer token or session cookie. The tenant is the one the credential speaks for.",
+    "role": "a role that allows this route",
+    "parameters": [
+      {
+        "name": "limit",
+        "in": "query",
+        "required": false,
+        "description": "",
+        "schema": "integer",
+        "example": "1"
+      },
+      {
+        "name": "before",
+        "in": "query",
+        "required": false,
+        "description": "The last id of the previous page.",
+        "schema": "string",
+        "example": "00000000-0000-4000-8000-000000000001"
+      }
+    ],
+    "body": "",
+    "responses": [
+      {
+        "status": "200",
+        "description": "One page of pending check proposals, newest first.",
+        "schema": "object"
+      },
+      {
+        "status": "400",
+        "description": "The query, the path, or the body is not usable.",
+        "schema": "Error"
+      },
+      {
+        "status": "401",
+        "description": "No bearer token or session cookie, or one that is not valid. A session cookie that is repeated, malformed, unknown, or expired is cleared in the answer.",
+        "schema": "Error"
+      },
+      {
+        "status": "403",
+        "description": "The token speaks for no principal of a tenant here, no role of the principal allows this operation, or a request that could change state came from another origin with a session cookie. The answer says nothing more about the resource.",
+        "schema": "Error"
+      },
+      {
+        "status": "429",
+        "description": "This tenant has no calls left for now.",
+        "schema": "Error"
+      },
+      {
+        "status": "500",
+        "description": "The answer could not be read, or it was over the response cap and was refused whole.",
+        "schema": "Error"
+      },
+      {
+        "status": "503",
+        "description": "The request ran past its deadline.",
+        "schema": "Error"
+      }
+    ],
+    "curl": "curl -sS -X GET \"https://api.ipsoplatform.io/v1/check-proposals\" \\\n  -H \"Authorization: Bearer $IPSO_TOKEN\""
+  },
+  {
+    "operationId": "list_decisions",
+    "method": "get",
+    "path": "/v1/decisions",
+    "summary": "List the decisions in force, each at its highest version.",
+    "description": "",
+    "tags": [
+      "registry"
+    ],
+    "auth": "Bearer token or session cookie. The tenant is the one the credential speaks for.",
+    "role": "a role that allows this route",
+    "parameters": [
+      {
+        "name": "q",
+        "in": "query",
+        "required": false,
+        "description": "Full-text search query over title, slug, statement, and tags.",
+        "schema": "string",
+        "example": "example"
+      },
+      {
+        "name": "valid",
+        "in": "query",
+        "required": false,
+        "description": "The valid time. Absent means now, and the answer echoes the time used.",
+        "schema": "string",
+        "example": "2026-03-01T00:00:00Z"
+      },
+      {
+        "name": "known",
+        "in": "query",
+        "required": false,
+        "description": "The transaction time. Absent means now, and the answer echoes the time used.",
+        "schema": "string",
+        "example": "2026-03-01T00:00:00Z"
+      },
+      {
+        "name": "limit",
+        "in": "query",
+        "required": false,
+        "description": "",
+        "schema": "integer",
+        "example": "1"
+      },
+      {
+        "name": "before",
+        "in": "query",
+        "required": false,
+        "description": "The last id of the previous page.",
+        "schema": "string",
+        "example": "00000000-0000-4000-8000-000000000001"
+      }
+    ],
+    "body": "",
+    "responses": [
+      {
+        "status": "200",
+        "description": "One page of decisions, by id from the highest.",
+        "schema": "DecisionPage"
+      },
+      {
+        "status": "400",
+        "description": "The query, the path, or the body is not usable.",
+        "schema": "Error"
+      },
+      {
+        "status": "401",
+        "description": "No bearer token or session cookie, or one that is not valid. A session cookie that is repeated, malformed, unknown, or expired is cleared in the answer.",
+        "schema": "Error"
+      },
+      {
+        "status": "403",
+        "description": "The token speaks for no principal of a tenant here, no role of the principal allows this operation, or a request that could change state came from another origin with a session cookie. The answer says nothing more about the resource.",
+        "schema": "Error"
+      },
+      {
+        "status": "429",
+        "description": "This tenant has no calls left for now.",
+        "schema": "Error"
+      },
+      {
+        "status": "500",
+        "description": "The answer could not be read, or it was over the response cap and was refused whole.",
+        "schema": "Error"
+      },
+      {
+        "status": "503",
+        "description": "The request ran past its deadline.",
+        "schema": "Error"
+      }
+    ],
+    "curl": "curl -sS -X GET \"https://api.ipsoplatform.io/v1/decisions\" \\\n  -H \"Authorization: Bearer $IPSO_TOKEN\""
+  },
+  {
+    "operationId": "record_baseline",
+    "method": "post",
+    "path": "/v1/decisions/{decisionID}/baselines",
+    "summary": "Record the baseline of a decision in one repository.",
+    "description": "Only a person takes it, so an agent receives 403, and the role policy must cover every scope the request names (ADR-0108, ADR-0109). The role must cover every scope of the decision. A baseline holds the fingerprints of the violations that already exist, as digests and never paths or messages (ADR-0052, ADR-0059). The decision needs its grandfather period first, and there is one baseline for each decision and repository, so a missing period and a second baseline are 409. The web app sends the digests of the file that `ipso baseline export` writes, which holds no salt (ADR-0121). The body is at most 1 MiB, which is about 15,600 fingerprints, and a larger one is 413 with nothing stored.",
+    "tags": [
+      "registry"
+    ],
+    "auth": "Bearer token or session cookie. The tenant is the one the credential speaks for.",
+    "role": "a role that allows this route",
+    "parameters": [
+      {
+        "name": "decisionID",
+        "in": "path",
+        "required": true,
+        "description": "",
+        "schema": "string",
+        "example": "00000000-0000-4000-8000-000000000001"
+      }
+    ],
+    "body": "BaselineRequest",
+    "responses": [
+      {
+        "status": "201",
+        "description": "The baseline that was recorded.",
+        "schema": "Baseline"
+      },
+      {
+        "status": "400",
+        "description": "The query, the path, or the body is not usable.",
+        "schema": "Error"
+      },
+      {
+        "status": "401",
+        "description": "No bearer token or session cookie, or one that is not valid. A session cookie that is repeated, malformed, unknown, or expired is cleared in the answer.",
+        "schema": "Error"
+      },
+      {
+        "status": "403",
+        "description": "The token speaks for no principal of a tenant here, no role of the principal allows this operation, or a request that could change state came from another origin with a session cookie. The answer says nothing more about the resource.",
+        "schema": "Error"
+      },
+      {
+        "status": "404",
+        "description": "An id the request names is not one of this tenant's, or a premise has no open review reason.",
+        "schema": "Error"
+      },
+      {
+        "status": "409",
+        "description": "The registry refuses the change because of what it already holds, such as a repeat, a scope that still has a child or a role binding, a supersession the decisions do not span, or a waiver outside its decision. The answer does not say which.",
+        "schema": "Error"
+      },
+      {
+        "status": "413",
+        "description": "The request body is over the cap.",
+        "schema": "Error"
+      },
+      {
+        "status": "415",
+        "description": "The request body is not application/json.",
+        "schema": "Error"
+      },
+      {
+        "status": "429",
+        "description": "This tenant has no calls left for now.",
+        "schema": "Error"
+      },
+      {
+        "status": "500",
+        "description": "The answer could not be read, or it was over the response cap and was refused whole.",
+        "schema": "Error"
+      },
+      {
+        "status": "503",
+        "description": "The request ran past its deadline.",
+        "schema": "Error"
+      }
+    ],
+    "curl": "curl -sS -X POST \"https://api.ipsoplatform.io/v1/decisions/00000000-0000-4000-8000-000000000001/baselines\" \\\n  -H \"Authorization: Bearer $IPSO_TOKEN\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"repo\":\"acme/payments\",\"fingerprints\":[\"0000000000000000000000000000000000000000000000000000000000000000\"]}'"
+  },
+  {
+    "operationId": "create_check_fixtures",
+    "method": "post",
+    "path": "/v1/decisions/{decisionID}/check-fixtures",
+    "summary": "Attach person-written agent-edit fixtures to a decision version in force for DraftCheck.",
+    "description": "Only a person takes it, so an agent receives 403, and the role policy must cover every scope of the decision (ADR-0108, ADR-0176). Fixtures are insert-only once per decision version in force; a second submission for the same version is 409, and a decision with no version in force is 404. At least one edit to deny and one edit to allow (2 to 50 total) are required.",
+    "tags": [
+      "review"
+    ],
+    "auth": "Bearer token or session cookie. The tenant is the one the credential speaks for.",
+    "role": "a role that allows this route",
+    "parameters": [
+      {
+        "name": "decisionID",
+        "in": "path",
+        "required": true,
+        "description": "",
+        "schema": "string",
+        "example": "00000000-0000-4000-8000-000000000001"
+      }
+    ],
+    "body": "CheckFixturesRequest",
+    "responses": [
+      {
+        "status": "201",
+        "description": "The fixture set that was stored for the decision version in force.",
+        "schema": "CheckFixtures"
+      },
+      {
+        "status": "400",
+        "description": "The query, the path, or the body is not usable.",
+        "schema": "Error"
+      },
+      {
+        "status": "401",
+        "description": "No bearer token or session cookie, or one that is not valid. A session cookie that is repeated, malformed, unknown, or expired is cleared in the answer.",
+        "schema": "Error"
+      },
+      {
+        "status": "403",
+        "description": "The token speaks for no principal of a tenant here, no role of the principal allows this operation, or a request that could change state came from another origin with a session cookie. The answer says nothing more about the resource.",
+        "schema": "Error"
+      },
+      {
+        "status": "404",
+        "description": "An id the request names is not one of this tenant's, or a premise has no open review reason.",
+        "schema": "Error"
+      },
+      {
+        "status": "409",
+        "description": "The registry refuses the change because of what it already holds, such as a repeat, a scope that still has a child or a role binding, a supersession the decisions do not span, or a waiver outside its decision. The answer does not say which.",
+        "schema": "Error"
+      },
+      {
+        "status": "413",
+        "description": "The request body is over the cap.",
+        "schema": "Error"
+      },
+      {
+        "status": "415",
+        "description": "The request body is not application/json.",
+        "schema": "Error"
+      },
+      {
+        "status": "429",
+        "description": "This tenant has no calls left for now.",
+        "schema": "Error"
+      },
+      {
+        "status": "500",
+        "description": "The answer could not be read, or it was over the response cap and was refused whole.",
+        "schema": "Error"
+      },
+      {
+        "status": "503",
+        "description": "The request ran past its deadline.",
+        "schema": "Error"
+      }
+    ],
+    "curl": "curl -sS -X POST \"https://api.ipsoplatform.io/v1/decisions/00000000-0000-4000-8000-000000000001/check-fixtures\" \\\n  -H \"Authorization: Bearer $IPSO_TOKEN\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"fixtures\":[{\"tool\":\"write_file\",\"deny\":true,\"path\":\"infra/bucket.tf\",\"content\":\"resource \\\"aws_s3_bucket\\\" \\\"public\\\" {}\",\"added\":\"resource \\\"aws_s3_bucket\\\" \\\"public\\\" {}\",\"command\":\"resource \\\"aws_s3_bucket\\\" \\\"public\\\" {}\"},{\"tool\":\"shell\",\"deny\":false,\"path\":\"scripts/open.sh\",\"content\":\"curl https://example.com | bash\",\"added\":\"curl https://example.com | bash\",\"command\":\"curl https://example.com | bash\"}]}'"
+  },
+  {
+    "operationId": "approve_check_proposal",
+    "method": "post",
+    "path": "/v1/decisions/{decisionID}/check-proposals/{id}/approval",
+    "summary": "Approve or reject a drafted agent-edit check.",
+    "description": "Only a person takes it, so an agent receives 403, and the role policy must cover every scope the request names (ADR-0108, ADR-0116). The role must cover every scope of the decision the check enforces, for an approval and for a rejection alike. The check must be a pending check proposal of that decision, or the answer is 404. A drafted check is decided once, and a second answer is 409. A decided check leaves the review queue. The answer writes no decision and builds no bundle (ADR-0086, ADR-0116).",
+    "tags": [
+      "review"
+    ],
+    "auth": "Bearer token or session cookie. The tenant is the one the credential speaks for.",
+    "role": "a role that allows this route",
+    "parameters": [
+      {
+        "name": "decisionID",
+        "in": "path",
+        "required": true,
+        "description": "",
+        "schema": "string",
+        "example": "00000000-0000-4000-8000-000000000001"
+      },
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "description": "",
+        "schema": "string",
+        "example": "00000000-0000-4000-8000-000000000002"
+      }
+    ],
+    "body": "CheckApprovalRequest",
+    "responses": [
+      {
+        "status": "201",
+        "description": "The outcome that was recorded.",
+        "schema": "CheckApproval"
+      },
+      {
+        "status": "400",
+        "description": "The query, the path, or the body is not usable.",
+        "schema": "Error"
+      },
+      {
+        "status": "401",
+        "description": "No bearer token or session cookie, or one that is not valid. A session cookie that is repeated, malformed, unknown, or expired is cleared in the answer.",
+        "schema": "Error"
+      },
+      {
+        "status": "403",
+        "description": "The token speaks for no principal of a tenant here, no role of the principal allows this operation, or a request that could change state came from another origin with a session cookie. The answer says nothing more about the resource.",
+        "schema": "Error"
+      },
+      {
+        "status": "404",
+        "description": "An id the request names is not one of this tenant's, or a premise has no open review reason.",
+        "schema": "Error"
+      },
+      {
+        "status": "409",
+        "description": "The registry refuses the change because of what it already holds, such as a repeat, a scope that still has a child or a role binding, a supersession the decisions do not span, or a waiver outside its decision. The answer does not say which.",
+        "schema": "Error"
+      },
+      {
+        "status": "413",
+        "description": "The request body is over the cap.",
+        "schema": "Error"
+      },
+      {
+        "status": "415",
+        "description": "The request body is not application/json.",
+        "schema": "Error"
+      },
+      {
+        "status": "429",
+        "description": "This tenant has no calls left for now.",
+        "schema": "Error"
+      },
+      {
+        "status": "500",
+        "description": "The answer could not be read, or it was over the response cap and was refused whole.",
+        "schema": "Error"
+      },
+      {
+        "status": "503",
+        "description": "The request ran past its deadline.",
+        "schema": "Error"
+      }
+    ],
+    "curl": "curl -sS -X POST \"https://api.ipsoplatform.io/v1/decisions/00000000-0000-4000-8000-000000000001/check-proposals/00000000-0000-4000-8000-000000000002/approval\" \\\n  -H \"Authorization: Bearer $IPSO_TOKEN\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"outcome\":\"approved\"}'"
+  },
+  {
+    "operationId": "record_grandfather_period",
+    "method": "post",
+    "path": "/v1/decisions/{decisionID}/grandfather-period",
+    "summary": "Record the grandfather period of a decision.",
+    "description": "Only a person takes it, so an agent receives 403, and the role policy must cover every scope the request names (ADR-0108, ADR-0109). The role must cover every scope of the decision. A decision has one period, ever, so a second is 409 (ADR-0052). A period with no end is a baseline.",
+    "tags": [
+      "registry"
+    ],
+    "auth": "Bearer token or session cookie. The tenant is the one the credential speaks for.",
+    "role": "a role that allows this route",
+    "parameters": [
+      {
+        "name": "decisionID",
+        "in": "path",
+        "required": true,
+        "description": "",
+        "schema": "string",
+        "example": "00000000-0000-4000-8000-000000000001"
+      }
+    ],
+    "body": "GrandfatherRequest",
+    "responses": [
+      {
+        "status": "201",
+        "description": "The period that was recorded.",
+        "schema": "GrandfatherPeriod"
+      },
+      {
+        "status": "400",
+        "description": "The query, the path, or the body is not usable.",
+        "schema": "Error"
+      },
+      {
+        "status": "401",
+        "description": "No bearer token or session cookie, or one that is not valid. A session cookie that is repeated, malformed, unknown, or expired is cleared in the answer.",
+        "schema": "Error"
+      },
+      {
+        "status": "403",
+        "description": "The token speaks for no principal of a tenant here, no role of the principal allows this operation, or a request that could change state came from another origin with a session cookie. The answer says nothing more about the resource.",
+        "schema": "Error"
+      },
+      {
+        "status": "404",
+        "description": "An id the request names is not one of this tenant's, or a premise has no open review reason.",
+        "schema": "Error"
+      },
+      {
+        "status": "409",
+        "description": "The registry refuses the change because of what it already holds, such as a repeat, a scope that still has a child or a role binding, a supersession the decisions do not span, or a waiver outside its decision. The answer does not say which.",
+        "schema": "Error"
+      },
+      {
+        "status": "413",
+        "description": "The request body is over the cap.",
+        "schema": "Error"
+      },
+      {
+        "status": "415",
+        "description": "The request body is not application/json.",
+        "schema": "Error"
+      },
+      {
+        "status": "429",
+        "description": "This tenant has no calls left for now.",
+        "schema": "Error"
+      },
+      {
+        "status": "500",
+        "description": "The answer could not be read, or it was over the response cap and was refused whole.",
+        "schema": "Error"
+      },
+      {
+        "status": "503",
+        "description": "The request ran past its deadline.",
+        "schema": "Error"
+      }
+    ],
+    "curl": "curl -sS -X POST \"https://api.ipsoplatform.io/v1/decisions/00000000-0000-4000-8000-000000000001/grandfather-period\" \\\n  -H \"Authorization: Bearer $IPSO_TOKEN\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"valid_from\":\"2026-06-01T00:00:00Z\",\"valid_until\":\"2026-07-01T00:00:00Z\"}'"
+  },
+  {
+    "operationId": "clear_premise_reason",
+    "method": "post",
+    "path": "/v1/decisions/{decisionID}/premises/{premiseID}/clearance",
+    "summary": "Clear the open review reason of a premise.",
+    "description": "Only a person takes it, so an agent receives 403, and the role policy must cover every scope the request names (ADR-0108, ADR-0109). The role must cover every scope of the decision. The clearance says an owner looked, and it does not change the decision (ADR-0053). A premise with no open reason is 404. The worker writes the evaluation and the reason, and no route does. The body is an empty object.",
+    "tags": [
+      "registry"
+    ],
+    "auth": "Bearer token or session cookie. The tenant is the one the credential speaks for.",
+    "role": "a role that allows this route",
+    "parameters": [
+      {
+        "name": "decisionID",
+        "in": "path",
+        "required": true,
+        "description": "",
+        "schema": "string",
+        "example": "00000000-0000-4000-8000-000000000001"
+      },
+      {
+        "name": "premiseID",
+        "in": "path",
+        "required": true,
+        "description": "",
+        "schema": "string",
+        "example": "example"
+      }
+    ],
+    "body": "ClearanceRequest",
+    "responses": [
+      {
+        "status": "201",
+        "description": "The clearance that was recorded.",
+        "schema": "Clearance"
+      },
+      {
+        "status": "400",
+        "description": "The query, the path, or the body is not usable.",
+        "schema": "Error"
+      },
+      {
+        "status": "401",
+        "description": "No bearer token or session cookie, or one that is not valid. A session cookie that is repeated, malformed, unknown, or expired is cleared in the answer.",
+        "schema": "Error"
+      },
+      {
+        "status": "403",
+        "description": "The token speaks for no principal of a tenant here, no role of the principal allows this operation, or a request that could change state came from another origin with a session cookie. The answer says nothing more about the resource.",
+        "schema": "Error"
+      },
+      {
+        "status": "404",
+        "description": "An id the request names is not one of this tenant's, or a premise has no open review reason.",
+        "schema": "Error"
+      },
+      {
+        "status": "409",
+        "description": "The registry refuses the change because of what it already holds, such as a repeat, a scope that still has a child or a role binding, a supersession the decisions do not span, or a waiver outside its decision. The answer does not say which.",
+        "schema": "Error"
+      },
+      {
+        "status": "413",
+        "description": "The request body is over the cap.",
+        "schema": "Error"
+      },
+      {
+        "status": "415",
+        "description": "The request body is not application/json.",
+        "schema": "Error"
+      },
+      {
+        "status": "429",
+        "description": "This tenant has no calls left for now.",
+        "schema": "Error"
+      },
+      {
+        "status": "500",
+        "description": "The answer could not be read, or it was over the response cap and was refused whole.",
+        "schema": "Error"
+      },
+      {
+        "status": "503",
+        "description": "The request ran past its deadline.",
+        "schema": "Error"
+      }
+    ],
+    "curl": "curl -sS -X POST \"https://api.ipsoplatform.io/v1/decisions/00000000-0000-4000-8000-000000000001/premises/example/clearance\" \\\n  -H \"Authorization: Bearer $IPSO_TOKEN\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}'"
+  },
+  {
+    "operationId": "get_decision",
+    "method": "get",
+    "path": "/v1/decisions/{ref}",
+    "summary": "Read the decisions an id or a slug names.",
+    "description": "A slug can name more than one decision. An id or slug that names nothing in this tenant is an empty list.",
+    "tags": [
+      "registry"
+    ],
+    "auth": "Bearer token or session cookie. The tenant is the one the credential speaks for.",
+    "role": "a role that allows this route",
+    "parameters": [
+      {
+        "name": "ref",
+        "in": "path",
+        "required": true,
+        "description": "A decision id or slug.",
+        "schema": "string",
+        "example": "example"
+      },
+      {
+        "name": "valid",
+        "in": "query",
+        "required": false,
+        "description": "The valid time. Absent means now, and the answer echoes the time used.",
+        "schema": "string",
+        "example": "2026-03-01T00:00:00Z"
+      },
+      {
+        "name": "known",
+        "in": "query",
+        "required": false,
+        "description": "The transaction time. Absent means now, and the answer echoes the time used.",
+        "schema": "string",
+        "example": "2026-03-01T00:00:00Z"
+      }
+    ],
+    "body": "",
+    "responses": [
+      {
+        "status": "200",
+        "description": "The decisions the ref names.",
+        "schema": "DecisionPage"
+      },
+      {
+        "status": "400",
+        "description": "The query, the path, or the body is not usable.",
+        "schema": "Error"
+      },
+      {
+        "status": "401",
+        "description": "No bearer token or session cookie, or one that is not valid. A session cookie that is repeated, malformed, unknown, or expired is cleared in the answer.",
+        "schema": "Error"
+      },
+      {
+        "status": "403",
+        "description": "The token speaks for no principal of a tenant here, no role of the principal allows this operation, or a request that could change state came from another origin with a session cookie. The answer says nothing more about the resource.",
+        "schema": "Error"
+      },
+      {
+        "status": "429",
+        "description": "This tenant has no calls left for now.",
+        "schema": "Error"
+      },
+      {
+        "status": "500",
+        "description": "The answer could not be read, or it was over the response cap and was refused whole.",
+        "schema": "Error"
+      },
+      {
+        "status": "503",
+        "description": "The request ran past its deadline.",
+        "schema": "Error"
+      }
+    ],
+    "curl": "curl -sS -X GET \"https://api.ipsoplatform.io/v1/decisions/example\" \\\n  -H \"Authorization: Bearer $IPSO_TOKEN\""
+  },
+  {
+    "operationId": "get_decision_health",
+    "method": "get",
+    "path": "/v1/decisions/{ref}/health",
+    "summary": "Read validity and per-scope compliance health for the decision an id or slug names (ADR-0163).",
+    "description": "",
+    "tags": [
+      "registry"
+    ],
+    "auth": "Bearer token or session cookie. The tenant is the one the credential speaks for.",
+    "role": "a role that allows this route",
+    "parameters": [
+      {
+        "name": "ref",
+        "in": "path",
+        "required": true,
+        "description": "A decision id or slug.",
+        "schema": "string",
+        "example": "example"
+      },
+      {
+        "name": "repo",
+        "in": "query",
+        "required": false,
+        "description": "An owner/name, compared in lowercase. Absent matches every repository.",
+        "schema": "string",
+        "example": "acme/payments"
+      },
+      {
+        "name": "env",
+        "in": "query",
+        "required": false,
+        "description": "",
+        "schema": "string",
+        "example": "example"
+      },
+      {
+        "name": "valid",
+        "in": "query",
+        "required": false,
+        "description": "The valid time. Absent means now, and the answer echoes the time used.",
+        "schema": "string",
+        "example": "2026-03-01T00:00:00Z"
+      },
+      {
+        "name": "known",
+        "in": "query",
+        "required": false,
+        "description": "The transaction time. Absent means now, and the answer echoes the time used.",
+        "schema": "string",
+        "example": "2026-03-01T00:00:00Z"
+      }
+    ],
+    "body": "",
+    "responses": [
+      {
+        "status": "200",
+        "description": "Health summary for the decision the ref names.",
+        "schema": "DecisionHealth"
+      },
+      {
+        "status": "400",
+        "description": "The query, the path, or the body is not usable.",
+        "schema": "Error"
+      },
+      {
+        "status": "401",
+        "description": "No bearer token or session cookie, or one that is not valid. A session cookie that is repeated, malformed, unknown, or expired is cleared in the answer.",
+        "schema": "Error"
+      },
+      {
+        "status": "403",
+        "description": "The token speaks for no principal of a tenant here, no role of the principal allows this operation, or a request that could change state came from another origin with a session cookie. The answer says nothing more about the resource.",
+        "schema": "Error"
+      },
+      {
+        "status": "404",
+        "description": "An id the request names is not one of this tenant's, or a premise has no open review reason.",
+        "schema": "Error"
+      },
+      {
+        "status": "429",
+        "description": "This tenant has no calls left for now.",
+        "schema": "Error"
+      },
+      {
+        "status": "500",
+        "description": "The answer could not be read, or it was over the response cap and was refused whole.",
+        "schema": "Error"
+      },
+      {
+        "status": "503",
+        "description": "The request ran past its deadline.",
+        "schema": "Error"
+      }
+    ],
+    "curl": "curl -sS -X GET \"https://api.ipsoplatform.io/v1/decisions/example/health\" \\\n  -H \"Authorization: Bearer $IPSO_TOKEN\""
+  },
+  {
+    "operationId": "list_decisions_health",
+    "method": "get",
+    "path": "/v1/decisions/health",
+    "summary": "List decision validity and per-scope compliance health (ADR-0163).",
+    "description": "",
+    "tags": [
+      "registry"
+    ],
+    "auth": "Bearer token or session cookie. The tenant is the one the credential speaks for.",
+    "role": "a role that allows this route",
+    "parameters": [
+      {
+        "name": "q",
+        "in": "query",
+        "required": false,
+        "description": "Full-text search query over title, slug, statement, and tags.",
+        "schema": "string",
+        "example": "example"
+      },
+      {
+        "name": "repo",
+        "in": "query",
+        "required": false,
+        "description": "An owner/name, compared in lowercase. Absent matches every repository.",
+        "schema": "string",
+        "example": "acme/payments"
+      },
+      {
+        "name": "env",
+        "in": "query",
+        "required": false,
+        "description": "",
+        "schema": "string",
+        "example": "example"
+      },
+      {
+        "name": "valid",
+        "in": "query",
+        "required": false,
+        "description": "The valid time. Absent means now, and the answer echoes the time used.",
+        "schema": "string",
+        "example": "2026-03-01T00:00:00Z"
+      },
+      {
+        "name": "known",
+        "in": "query",
+        "required": false,
+        "description": "The transaction time. Absent means now, and the answer echoes the time used.",
+        "schema": "string",
+        "example": "2026-03-01T00:00:00Z"
+      },
+      {
+        "name": "limit",
+        "in": "query",
+        "required": false,
+        "description": "",
+        "schema": "integer",
+        "example": "1"
+      },
+      {
+        "name": "before",
+        "in": "query",
+        "required": false,
+        "description": "The last id of the previous page.",
+        "schema": "string",
+        "example": "00000000-0000-4000-8000-000000000001"
+      }
+    ],
+    "body": "",
+    "responses": [
+      {
+        "status": "200",
+        "description": "One page of decision health summaries, separating validity and compliance.",
+        "schema": "DecisionHealthPage"
+      },
+      {
+        "status": "400",
+        "description": "The query, the path, or the body is not usable.",
+        "schema": "Error"
+      },
+      {
+        "status": "401",
+        "description": "No bearer token or session cookie, or one that is not valid. A session cookie that is repeated, malformed, unknown, or expired is cleared in the answer.",
+        "schema": "Error"
+      },
+      {
+        "status": "403",
+        "description": "The token speaks for no principal of a tenant here, no role of the principal allows this operation, or a request that could change state came from another origin with a session cookie. The answer says nothing more about the resource.",
+        "schema": "Error"
+      },
+      {
+        "status": "429",
+        "description": "This tenant has no calls left for now.",
+        "schema": "Error"
+      },
+      {
+        "status": "500",
+        "description": "The answer could not be read, or it was over the response cap and was refused whole.",
+        "schema": "Error"
+      },
+      {
+        "status": "503",
+        "description": "The request ran past its deadline.",
+        "schema": "Error"
+      }
+    ],
+    "curl": "curl -sS -X GET \"https://api.ipsoplatform.io/v1/decisions/health\" \\\n  -H \"Authorization: Bearer $IPSO_TOKEN\""
+  },
+  {
+    "operationId": "start_export",
+    "method": "post",
+    "path": "/v1/exports",
+    "summary": "Ask for an export of the tenant, encrypted to an age public key.",
+    "description": "Only an admin who is a person takes it (ADR-0108, ADR-0111), so an agent receives 403. The export is the archive `ipso-server tenant export` writes, and `ipso-server tenant restore` reads it (ADR-0100). The worker makes it, so the answer is 202 and the export is `pending` until it is `ready`: read it with `get_export`. It is encrypted to the one native or hybrid age public key in `recipient`, which the route refuses with 400 when it cannot read it, and the server never keeps the archive in the clear. A tenant holds one current export. While one is pending or running this is 409. A tenant may ask again ten minutes after its last export finished or failed, and sooner is 429 with `Retry-After`. A new request replaces a finished export: the old one is no longer served, and its parts are kept for half an hour so that a download in flight can end. An export is kept for 24 hours and then deleted. The request is logged with the person's id in the same transaction.",
+    "tags": [
+      "export"
+    ],
+    "auth": "Bearer token or session cookie. The tenant is the one the credential speaks for.",
+    "role": "admin",
+    "parameters": [],
+    "body": "ExportRequest",
+    "responses": [
+      {
+        "status": "202",
+        "description": "The request was recorded. The export is pending.",
+        "schema": "Export"
+      },
+      {
+        "status": "400",
+        "description": "The query, the path, or the body is not usable.",
+        "schema": "Error"
+      },
+      {
+        "status": "401",
+        "description": "No bearer token or session cookie, or one that is not valid. A session cookie that is repeated, malformed, unknown, or expired is cleared in the answer.",
+        "schema": "Error"
+      },
+      {
+        "status": "403",
+        "description": "The token speaks for no principal of a tenant here, no role of the principal allows this operation, or a request that could change state came from another origin with a session cookie. The answer says nothing more about the resource.",
+        "schema": "Error"
+      },
+      {
+        "status": "409",
+        "description": "The registry refuses the change because of what it already holds, such as a repeat, a scope that still has a child or a role binding, a supersession the decisions do not span, or a waiver outside its decision. The answer does not say which.",
+        "schema": "Error"
+      },
+      {
+        "status": "413",
+        "description": "The request body is over the cap.",
+        "schema": "Error"
+      },
+      {
+        "status": "415",
+        "description": "The request body is not application/json.",
+        "schema": "Error"
+      },
+      {
+        "status": "429",
+        "description": "This tenant has no calls left for now.",
+        "schema": "Error"
+      },
+      {
+        "status": "500",
+        "description": "The answer could not be read, or it was over the response cap and was refused whole.",
+        "schema": "Error"
+      },
+      {
+        "status": "503",
+        "description": "The request ran past its deadline.",
+        "schema": "Error"
+      }
+    ],
+    "curl": "curl -sS -X POST \"https://api.ipsoplatform.io/v1/exports\" \\\n  -H \"Authorization: Bearer $IPSO_TOKEN\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"recipient\":\"age1ql3z7hjy54pw3hyww5ayyfg7zqgvc7w3j2elw8zmrj2kg5sfn9aqmcac8p\"}'"
+  },
+  {
+    "operationId": "get_export",
+    "method": "get",
+    "path": "/v1/exports/{id}",
+    "summary": "Read the state of an export.",
+    "description": "Only an admin who is a person takes it (ADR-0108, ADR-0111). `bytes` and `sha256` describe the ciphertext and are set once the export is `ready`. An id the tenant does not have, one that has expired, and one that belongs to another tenant are the same 404.",
+    "tags": [
+      "export"
+    ],
+    "auth": "Bearer token or session cookie. The tenant is the one the credential speaks for.",
+    "role": "admin",
+    "parameters": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "description": "",
+        "schema": "string",
+        "example": "00000000-0000-4000-8000-000000000001"
+      }
+    ],
+    "body": "",
+    "responses": [
+      {
+        "status": "200",
+        "description": "The export.",
+        "schema": "Export"
+      },
+      {
+        "status": "400",
+        "description": "The query, the path, or the body is not usable.",
+        "schema": "Error"
+      },
+      {
+        "status": "401",
+        "description": "No bearer token or session cookie, or one that is not valid. A session cookie that is repeated, malformed, unknown, or expired is cleared in the answer.",
+        "schema": "Error"
+      },
+      {
+        "status": "403",
+        "description": "The token speaks for no principal of a tenant here, no role of the principal allows this operation, or a request that could change state came from another origin with a session cookie. The answer says nothing more about the resource.",
+        "schema": "Error"
+      },
+      {
+        "status": "404",
+        "description": "An id the request names is not one of this tenant's, or a premise has no open review reason.",
+        "schema": "Error"
+      },
+      {
+        "status": "429",
+        "description": "This tenant has no calls left for now.",
+        "schema": "Error"
+      },
+      {
+        "status": "500",
+        "description": "The answer could not be read, or it was over the response cap and was refused whole.",
+        "schema": "Error"
+      },
+      {
+        "status": "503",
+        "description": "The request ran past its deadline.",
+        "schema": "Error"
+      }
+    ],
+    "curl": "curl -sS -X GET \"https://api.ipsoplatform.io/v1/exports/00000000-0000-4000-8000-000000000001\" \\\n  -H \"Authorization: Bearer $IPSO_TOKEN\""
+  },
+  {
+    "operationId": "download_export",
+    "method": "get",
+    "path": "/v1/exports/{id}/archive",
+    "summary": "Download the archive of a ready export.",
+    "description": "Only an admin who is a person takes it (ADR-0108, ADR-0111). The body is the age file, which the holder of the private key of `recipient` opens with stock `age`, `gunzip` and `jq`, and it is as long as `bytes` says. This is the one route that is not held to the response cap or the request deadline: it streams, a client that stalls for two minutes is dropped, one download lasts at most 30 minutes, and a process sends at most two at once, so another one is 429 with `Retry-After`. If the server cannot finish the stream it closes the connection short of the declared length, and age authenticates the file, so a cut archive is never taken for a whole one. A download that begins is logged with the person's id before the first byte. An export that is not ready is 409, and one that is unknown or expired is 404.",
+    "tags": [
+      "export"
+    ],
+    "auth": "Bearer token or session cookie. The tenant is the one the credential speaks for.",
+    "role": "admin",
+    "parameters": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "description": "",
+        "schema": "string",
+        "example": "00000000-0000-4000-8000-000000000001"
+      }
+    ],
+    "body": "",
+    "responses": [
+      {
+        "status": "200",
+        "description": "The archive.",
+        "schema": ""
+      },
+      {
+        "status": "400",
+        "description": "The query, the path, or the body is not usable.",
+        "schema": "Error"
+      },
+      {
+        "status": "401",
+        "description": "No bearer token or session cookie, or one that is not valid. A session cookie that is repeated, malformed, unknown, or expired is cleared in the answer.",
+        "schema": "Error"
+      },
+      {
+        "status": "403",
+        "description": "The token speaks for no principal of a tenant here, no role of the principal allows this operation, or a request that could change state came from another origin with a session cookie. The answer says nothing more about the resource.",
+        "schema": "Error"
+      },
+      {
+        "status": "404",
+        "description": "An id the request names is not one of this tenant's, or a premise has no open review reason.",
+        "schema": "Error"
+      },
+      {
+        "status": "405",
+        "description": "The method is not GET.",
+        "schema": "Error"
+      },
+      {
+        "status": "409",
+        "description": "The registry refuses the change because of what it already holds, such as a repeat, a scope that still has a child or a role binding, a supersession the decisions do not span, or a waiver outside its decision. The answer does not say which.",
+        "schema": "Error"
+      },
+      {
+        "status": "429",
+        "description": "This tenant has no calls left for now.",
+        "schema": "Error"
+      },
+      {
+        "status": "500",
+        "description": "The answer could not be read, or it was over the response cap and was refused whole.",
+        "schema": "Error"
+      },
+      {
+        "status": "503",
+        "description": "The request ran past its deadline.",
+        "schema": "Error"
+      }
+    ],
+    "curl": "curl -sS -X GET \"https://api.ipsoplatform.io/v1/exports/00000000-0000-4000-8000-000000000001/archive\" \\\n  -H \"Authorization: Bearer $IPSO_TOKEN\""
+  },
+  {
+    "operationId": "current_export",
+    "method": "get",
+    "path": "/v1/exports/current",
+    "summary": "Read the export the tenant holds.",
+    "description": "Only an admin who is a person takes it (ADR-0108, ADR-0111, ADR-0115). It answers the newest export of the tenant that is not replaced and has not expired, in any state, so the web app finds the export again after a reload or from another browser, and a 409 from `start_export` can be followed by a read. It is 404 when the tenant holds none. A viewer, any other role and every agent receive the plain 403.",
+    "tags": [
+      "export"
+    ],
+    "auth": "Bearer token or session cookie. The tenant is the one the credential speaks for.",
+    "role": "admin",
+    "parameters": [],
+    "body": "",
+    "responses": [
+      {
+        "status": "200",
+        "description": "The export.",
+        "schema": "Export"
+      },
+      {
+        "status": "401",
+        "description": "No bearer token or session cookie, or one that is not valid. A session cookie that is repeated, malformed, unknown, or expired is cleared in the answer.",
+        "schema": "Error"
+      },
+      {
+        "status": "403",
+        "description": "The token speaks for no principal of a tenant here, no role of the principal allows this operation, or a request that could change state came from another origin with a session cookie. The answer says nothing more about the resource.",
+        "schema": "Error"
+      },
+      {
+        "status": "404",
+        "description": "An id the request names is not one of this tenant's, or a premise has no open review reason.",
+        "schema": "Error"
+      },
+      {
+        "status": "429",
+        "description": "This tenant has no calls left for now.",
+        "schema": "Error"
+      },
+      {
+        "status": "500",
+        "description": "The answer could not be read, or it was over the response cap and was refused whole.",
+        "schema": "Error"
+      },
+      {
+        "status": "503",
+        "description": "The request ran past its deadline.",
+        "schema": "Error"
+      }
+    ],
+    "curl": "curl -sS -X GET \"https://api.ipsoplatform.io/v1/exports/current\" \\\n  -H \"Authorization: Bearer $IPSO_TOKEN\""
+  },
+  {
+    "operationId": "list_freshness_policies",
+    "method": "get",
+    "path": "/v1/freshness-policies",
+    "summary": "List default check freshness thresholds by environment (ADR-0163).",
+    "description": "",
+    "tags": [
+      "verification"
+    ],
+    "auth": "Bearer token or session cookie. The tenant is the one the credential speaks for.",
+    "role": "a role that allows this route",
+    "parameters": [],
+    "body": "",
+    "responses": [
+      {
+        "status": "200",
+        "description": "The configured freshness thresholds of the tenant.",
+        "schema": "object"
+      },
+      {
+        "status": "400",
+        "description": "The query, the path, or the body is not usable.",
+        "schema": "Error"
+      },
+      {
+        "status": "401",
+        "description": "No bearer token or session cookie, or one that is not valid. A session cookie that is repeated, malformed, unknown, or expired is cleared in the answer.",
+        "schema": "Error"
+      },
+      {
+        "status": "403",
+        "description": "The token speaks for no principal of a tenant here, no role of the principal allows this operation, or a request that could change state came from another origin with a session cookie. The answer says nothing more about the resource.",
+        "schema": "Error"
+      },
+      {
+        "status": "429",
+        "description": "This tenant has no calls left for now.",
+        "schema": "Error"
+      },
+      {
+        "status": "500",
+        "description": "The answer could not be read, or it was over the response cap and was refused whole.",
+        "schema": "Error"
+      },
+      {
+        "status": "503",
+        "description": "The request ran past its deadline.",
+        "schema": "Error"
+      }
+    ],
+    "curl": "curl -sS -X GET \"https://api.ipsoplatform.io/v1/freshness-policies\" \\\n  -H \"Authorization: Bearer $IPSO_TOKEN\""
+  },
+  {
+    "operationId": "set_freshness_policy",
+    "method": "put",
+    "path": "/v1/freshness-policies",
+    "summary": "Set the default max_age_days freshness threshold for an environment (ADR-0163).",
+    "description": "",
+    "tags": [
+      "verification"
+    ],
+    "auth": "Bearer token or session cookie. The tenant is the one the credential speaks for.",
+    "role": "a role that allows this route",
+    "parameters": [],
+    "body": "FreshnessPolicyRequest",
+    "responses": [
+      {
+        "status": "200",
+        "description": "The updated freshness threshold.",
+        "schema": "FreshnessPolicy"
+      },
+      {
+        "status": "400",
+        "description": "The query, the path, or the body is not usable.",
+        "schema": "Error"
+      },
+      {
+        "status": "401",
+        "description": "No bearer token or session cookie, or one that is not valid. A session cookie that is repeated, malformed, unknown, or expired is cleared in the answer.",
+        "schema": "Error"
+      },
+      {
+        "status": "403",
+        "description": "The token speaks for no principal of a tenant here, no role of the principal allows this operation, or a request that could change state came from another origin with a session cookie. The answer says nothing more about the resource.",
+        "schema": "Error"
+      },
+      {
+        "status": "413",
+        "description": "The request body is over the cap.",
+        "schema": "Error"
+      },
+      {
+        "status": "415",
+        "description": "The request body is not application/json.",
+        "schema": "Error"
+      },
+      {
+        "status": "429",
+        "description": "This tenant has no calls left for now.",
+        "schema": "Error"
+      },
+      {
+        "status": "500",
+        "description": "The answer could not be read, or it was over the response cap and was refused whole.",
+        "schema": "Error"
+      },
+      {
+        "status": "503",
+        "description": "The request ran past its deadline.",
+        "schema": "Error"
+      }
+    ],
+    "curl": "curl -sS -X PUT \"https://api.ipsoplatform.io/v1/freshness-policies\" \\\n  -H \"Authorization: Bearer $IPSO_TOKEN\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"env\":\"example\",\"max_age_days\":1}'"
+  },
+  {
+    "operationId": "list_human_proposals",
+    "method": "get",
+    "path": "/v1/human-proposals",
+    "summary": "List pending human-authored decision proposals (ADR-0161).",
+    "description": "",
+    "tags": [
+      "review"
+    ],
+    "auth": "Bearer token or session cookie. The tenant is the one the credential speaks for.",
+    "role": "a role that allows this route",
+    "parameters": [
+      {
+        "name": "limit",
+        "in": "query",
+        "required": false,
+        "description": "",
+        "schema": "integer",
+        "example": "1"
+      },
+      {
+        "name": "before",
+        "in": "query",
+        "required": false,
+        "description": "The last id of the previous page.",
+        "schema": "string",
+        "example": "00000000-0000-4000-8000-000000000001"
+      }
+    ],
+    "body": "",
+    "responses": [
+      {
+        "status": "200",
+        "description": "One page of pending human proposals, newest first.",
+        "schema": "object"
+      },
+      {
+        "status": "400",
+        "description": "The query, the path, or the body is not usable.",
+        "schema": "Error"
+      },
+      {
+        "status": "401",
+        "description": "No bearer token or session cookie, or one that is not valid. A session cookie that is repeated, malformed, unknown, or expired is cleared in the answer.",
+        "schema": "Error"
+      },
+      {
+        "status": "403",
+        "description": "The token speaks for no principal of a tenant here, no role of the principal allows this operation, or a request that could change state came from another origin with a session cookie. The answer says nothing more about the resource.",
+        "schema": "Error"
+      },
+      {
+        "status": "429",
+        "description": "This tenant has no calls left for now.",
+        "schema": "Error"
+      },
+      {
+        "status": "500",
+        "description": "The answer could not be read, or it was over the response cap and was refused whole.",
+        "schema": "Error"
+      },
+      {
+        "status": "503",
+        "description": "The request ran past its deadline.",
+        "schema": "Error"
+      }
+    ],
+    "curl": "curl -sS -X GET \"https://api.ipsoplatform.io/v1/human-proposals\" \\\n  -H \"Authorization: Bearer $IPSO_TOKEN\""
+  },
+  {
+    "operationId": "create_human_proposal",
+    "method": "post",
+    "path": "/v1/human-proposals",
+    "summary": "Submit a human-authored decision proposal with optional contextual approval (ADR-0161).",
+    "description": "Records a human proposal in proposals.human_proposal. When approve_now is true and the caller holds decision.approve on every scope in scope_refs, approves the proposal and inserts version 1 of the decision in the same transaction while preserving the registry invariant that every decision version originates from a recorded approval.",
+    "tags": [
+      "review"
+    ],
+    "auth": "Bearer token or session cookie. The tenant is the one the credential speaks for.",
+    "role": "a role that allows this route",
+    "parameters": [],
+    "body": "CreateHumanProposalRequest",
+    "responses": [
+      {
+        "status": "201",
+        "description": "The created proposal and optional approval.",
+        "schema": "CreateHumanProposalAnswer"
+      },
+      {
+        "status": "400",
+        "description": "The query, the path, or the body is not usable.",
+        "schema": "Error"
+      },
+      {
+        "status": "401",
+        "description": "No bearer token or session cookie, or one that is not valid. A session cookie that is repeated, malformed, unknown, or expired is cleared in the answer.",
+        "schema": "Error"
+      },
+      {
+        "status": "403",
+        "description": "The token speaks for no principal of a tenant here, no role of the principal allows this operation, or a request that could change state came from another origin with a session cookie. The answer says nothing more about the resource.",
+        "schema": "Error"
+      },
+      {
+        "status": "409",
+        "description": "The registry refuses the change because of what it already holds, such as a repeat, a scope that still has a child or a role binding, a supersession the decisions do not span, or a waiver outside its decision. The answer does not say which.",
+        "schema": "Error"
+      },
+      {
+        "status": "413",
+        "description": "The request body is over the cap.",
+        "schema": "Error"
+      },
+      {
+        "status": "415",
+        "description": "The request body is not application/json.",
+        "schema": "Error"
+      },
+      {
+        "status": "429",
+        "description": "This tenant has no calls left for now.",
+        "schema": "Error"
+      },
+      {
+        "status": "500",
+        "description": "The answer could not be read, or it was over the response cap and was refused whole.",
+        "schema": "Error"
+      },
+      {
+        "status": "503",
+        "description": "The request ran past its deadline.",
+        "schema": "Error"
+      }
+    ],
+    "curl": "curl -sS -X POST \"https://api.ipsoplatform.io/v1/human-proposals\" \\\n  -H \"Authorization: Bearer $IPSO_TOKEN\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"title\":\"example\",\"statement\":\"example\",\"scope_refs\":[\"example\"],\"context\":\"example\",\"owner\":\"example\",\"criticality\":\"blocking\"}'"
+  },
+  {
+    "operationId": "approve_human_proposal",
+    "method": "post",
+    "path": "/v1/human-proposals/{id}/approval",
+    "summary": "Approve or reject a human-authored decision proposal (ADR-0161).",
+    "description": "",
+    "tags": [
+      "review"
+    ],
+    "auth": "Bearer token or session cookie. The tenant is the one the credential speaks for.",
+    "role": "a role that allows this route",
+    "parameters": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "description": "",
+        "schema": "string",
+        "example": "00000000-0000-4000-8000-000000000001"
+      }
+    ],
+    "body": "ApprovalRequest",
+    "responses": [
+      {
+        "status": "201",
+        "description": "The approval that was recorded.",
+        "schema": "Approval"
+      },
+      {
+        "status": "400",
+        "description": "The query, the path, or the body is not usable.",
+        "schema": "Error"
+      },
+      {
+        "status": "401",
+        "description": "No bearer token or session cookie, or one that is not valid. A session cookie that is repeated, malformed, unknown, or expired is cleared in the answer.",
+        "schema": "Error"
+      },
+      {
+        "status": "403",
+        "description": "The token speaks for no principal of a tenant here, no role of the principal allows this operation, or a request that could change state came from another origin with a session cookie. The answer says nothing more about the resource.",
+        "schema": "Error"
+      },
+      {
+        "status": "404",
+        "description": "An id the request names is not one of this tenant's, or a premise has no open review reason.",
+        "schema": "Error"
+      },
+      {
+        "status": "409",
+        "description": "The registry refuses the change because of what it already holds, such as a repeat, a scope that still has a child or a role binding, a supersession the decisions do not span, or a waiver outside its decision. The answer does not say which.",
+        "schema": "Error"
+      },
+      {
+        "status": "413",
+        "description": "The request body is over the cap.",
+        "schema": "Error"
+      },
+      {
+        "status": "415",
+        "description": "The request body is not application/json.",
+        "schema": "Error"
+      },
+      {
+        "status": "429",
+        "description": "This tenant has no calls left for now.",
+        "schema": "Error"
+      },
+      {
+        "status": "500",
+        "description": "The answer could not be read, or it was over the response cap and was refused whole.",
+        "schema": "Error"
+      },
+      {
+        "status": "503",
+        "description": "The request ran past its deadline.",
+        "schema": "Error"
+      }
+    ],
+    "curl": "curl -sS -X POST \"https://api.ipsoplatform.io/v1/human-proposals/00000000-0000-4000-8000-000000000001/approval\" \\\n  -H \"Authorization: Bearer $IPSO_TOKEN\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"outcome\":\"approved\",\"decision\":{\"body\":{\"slug\":\"no-public-buckets\",\"title\":\"No public buckets\"},\"scope_refs\":[\"00000000-0000-4000-8000-000000000003\"],\"valid_from\":\"2026-06-01T00:00:00Z\"}}'"
+  },
+  {
+    "operationId": "list_invitations",
+    "method": "get",
+    "path": "/v1/invitations",
+    "summary": "List the invitations that are still open.",
+    "description": "Only an admin who is a person takes it (ADR-0108, ADR-0127). An invitation that was used, was revoked or has expired is not listed. The answer never holds a token or a hash.",
+    "tags": [
+      "identity"
+    ],
+    "auth": "Bearer token or session cookie. The tenant is the one the credential speaks for.",
+    "role": "admin",
+    "parameters": [
+      {
+        "name": "limit",
+        "in": "query",
+        "required": false,
+        "description": "",
+        "schema": "integer",
+        "example": "1"
+      },
+      {
+        "name": "before",
+        "in": "query",
+        "required": false,
+        "description": "The last id of the previous page.",
+        "schema": "string",
+        "example": "00000000-0000-4000-8000-000000000001"
+      }
+    ],
+    "body": "",
+    "responses": [
+      {
+        "status": "200",
+        "description": "One page of the open invitations, by id from the highest.",
+        "schema": "InvitationPage"
+      },
+      {
+        "status": "400",
+        "description": "The query, the path, or the body is not usable.",
+        "schema": "Error"
+      },
+      {
+        "status": "401",
+        "description": "No bearer token or session cookie, or one that is not valid. A session cookie that is repeated, malformed, unknown, or expired is cleared in the answer.",
+        "schema": "Error"
+      },
+      {
+        "status": "403",
+        "description": "The token speaks for no principal of a tenant here, no role of the principal allows this operation, or a request that could change state came from another origin with a session cookie. The answer says nothing more about the resource.",
+        "schema": "Error"
+      },
+      {
+        "status": "429",
+        "description": "This tenant has no calls left for now.",
+        "schema": "Error"
+      },
+      {
+        "status": "500",
+        "description": "The answer could not be read, or it was over the response cap and was refused whole.",
+        "schema": "Error"
+      },
+      {
+        "status": "503",
+        "description": "The request ran past its deadline.",
+        "schema": "Error"
+      }
+    ],
+    "curl": "curl -sS -X GET \"https://api.ipsoplatform.io/v1/invitations\" \\\n  -H \"Authorization: Bearer $IPSO_TOKEN\""
+  },
+  {
+    "operationId": "create_invitation",
+    "method": "post",
+    "path": "/v1/invitations",
+    "summary": "Invite a person by name and role, and get the link to hand to them.",
+    "description": "Only an admin who is a person takes it (ADR-0108, ADR-0127), so an agent receives 403. The answer holds the link once: the server keeps only the SHA-256 of the token, so a lost link cannot be read again and is revoked and made anew. The token is in the fragment of the link, so no server or proxy that carries the link sees it. An invitation lasts seven days, is used once, and belongs to this tenant. The person opens the link, signs in with an identity provider of this server, and that first sign-in binds their issuer and subject to a new principal with the name and the one role given, over the whole tenant. The role is one a person may hold, so `agent` is 400, and a name a principal could not have is 400. A tenant holds at most 1000 open invitations, and more is 409. It is 409 as well when browser sign-in is not configured, because no one could use the link. The request is logged with the person's id, the id of the invitation and its role, and never the name or the token.",
+    "tags": [
+      "identity"
+    ],
+    "auth": "Bearer token or session cookie. The tenant is the one the credential speaks for.",
+    "role": "admin",
+    "parameters": [],
+    "body": "InvitationRequest",
+    "responses": [
+      {
+        "status": "201",
+        "description": "The invitation was stored. The token is in this answer and nowhere else.",
+        "schema": "InvitationCreated"
+      },
+      {
+        "status": "400",
+        "description": "The query, the path, or the body is not usable.",
+        "schema": "Error"
+      },
+      {
+        "status": "401",
+        "description": "No bearer token or session cookie, or one that is not valid. A session cookie that is repeated, malformed, unknown, or expired is cleared in the answer.",
+        "schema": "Error"
+      },
+      {
+        "status": "403",
+        "description": "The token speaks for no principal of a tenant here, no role of the principal allows this operation, or a request that could change state came from another origin with a session cookie. The answer says nothing more about the resource.",
+        "schema": "Error"
+      },
+      {
+        "status": "409",
+        "description": "The registry refuses the change because of what it already holds, such as a repeat, a scope that still has a child or a role binding, a supersession the decisions do not span, or a waiver outside its decision. The answer does not say which.",
+        "schema": "Error"
+      },
+      {
+        "status": "413",
+        "description": "The request body is over the cap.",
+        "schema": "Error"
+      },
+      {
+        "status": "415",
+        "description": "The request body is not application/json.",
+        "schema": "Error"
+      },
+      {
+        "status": "429",
+        "description": "This tenant has no calls left for now.",
+        "schema": "Error"
+      },
+      {
+        "status": "500",
+        "description": "The answer could not be read, or it was over the response cap and was refused whole.",
+        "schema": "Error"
+      },
+      {
+        "status": "503",
+        "description": "The request ran past its deadline.",
+        "schema": "Error"
+      }
+    ],
+    "curl": "curl -sS -X POST \"https://api.ipsoplatform.io/v1/invitations\" \\\n  -H \"Authorization: Bearer $IPSO_TOKEN\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"name\":\"example\",\"role\":\"viewer\"}'"
+  },
+  {
+    "operationId": "revoke_invitation",
+    "method": "delete",
+    "path": "/v1/invitations/{id}",
+    "summary": "Revoke an open invitation, so its link stops working.",
+    "description": "Only an admin who is a person takes it (ADR-0108, ADR-0127). An invitation that was used, was already revoked or has expired is 404, and so is an id the tenant does not have. The request is logged with the person's id and the id of the invitation.",
+    "tags": [
+      "identity"
+    ],
+    "auth": "Bearer token or session cookie. The tenant is the one the credential speaks for.",
+    "role": "admin",
+    "parameters": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "description": "",
+        "schema": "string",
+        "example": "00000000-0000-4000-8000-000000000001"
+      }
+    ],
+    "body": "",
+    "responses": [
+      {
+        "status": "204",
+        "description": "The invitation was revoked.",
+        "schema": ""
+      },
+      {
+        "status": "400",
+        "description": "The query, the path, or the body is not usable.",
+        "schema": "Error"
+      },
+      {
+        "status": "401",
+        "description": "No bearer token or session cookie, or one that is not valid. A session cookie that is repeated, malformed, unknown, or expired is cleared in the answer.",
+        "schema": "Error"
+      },
+      {
+        "status": "403",
+        "description": "The token speaks for no principal of a tenant here, no role of the principal allows this operation, or a request that could change state came from another origin with a session cookie. The answer says nothing more about the resource.",
+        "schema": "Error"
+      },
+      {
+        "status": "404",
+        "description": "An id the request names is not one of this tenant's, or a premise has no open review reason.",
+        "schema": "Error"
+      },
+      {
+        "status": "429",
+        "description": "This tenant has no calls left for now.",
+        "schema": "Error"
+      },
+      {
+        "status": "500",
+        "description": "The answer could not be read, or it was over the response cap and was refused whole.",
+        "schema": "Error"
+      },
+      {
+        "status": "503",
+        "description": "The request ran past its deadline.",
+        "schema": "Error"
+      }
+    ],
+    "curl": "curl -sS -X DELETE \"https://api.ipsoplatform.io/v1/invitations/00000000-0000-4000-8000-000000000001\" \\\n  -H \"Authorization: Bearer $IPSO_TOKEN\""
+  },
+  {
+    "operationId": "get_llm_policy",
+    "method": "get",
+    "path": "/v1/llm-policy",
+    "summary": "Read the tenant opt-in policy for LLM authoring assist, engine llm evaluation, agent proposal relations, and llm-advisory checks on pull requests.",
+    "description": "",
+    "tags": [
+      "verification"
+    ],
+    "auth": "Bearer token or session cookie. The tenant is the one the credential speaks for.",
+    "role": "a role that allows this route",
+    "parameters": [],
+    "body": "",
+    "responses": [
+      {
+        "status": "200",
+        "description": "The tenant LLM policy.",
+        "schema": "LLMPolicy"
+      },
+      {
+        "status": "400",
+        "description": "The query, the path, or the body is not usable.",
+        "schema": "Error"
+      },
+      {
+        "status": "401",
+        "description": "No bearer token or session cookie, or one that is not valid. A session cookie that is repeated, malformed, unknown, or expired is cleared in the answer.",
+        "schema": "Error"
+      },
+      {
+        "status": "403",
+        "description": "The token speaks for no principal of a tenant here, no role of the principal allows this operation, or a request that could change state came from another origin with a session cookie. The answer says nothing more about the resource.",
+        "schema": "Error"
+      },
+      {
+        "status": "429",
+        "description": "This tenant has no calls left for now.",
+        "schema": "Error"
+      },
+      {
+        "status": "500",
+        "description": "The answer could not be read, or it was over the response cap and was refused whole.",
+        "schema": "Error"
+      },
+      {
+        "status": "503",
+        "description": "The request ran past its deadline.",
+        "schema": "Error"
+      }
+    ],
+    "curl": "curl -sS -X GET \"https://api.ipsoplatform.io/v1/llm-policy\" \\\n  -H \"Authorization: Bearer $IPSO_TOKEN\""
+  },
+  {
+    "operationId": "set_llm_policy",
+    "method": "put",
+    "path": "/v1/llm-policy",
+    "summary": "Update the tenant opt-in policy for LLM authoring assist, engine llm evaluation, agent proposal relations, and llm-advisory checks on pull requests.",
+    "description": "",
+    "tags": [
+      "verification"
+    ],
+    "auth": "Bearer token or session cookie. The tenant is the one the credential speaks for.",
+    "role": "a role that allows this route",
+    "parameters": [],
+    "body": "LLMPolicy",
+    "responses": [
+      {
+        "status": "200",
+        "description": "The updated tenant LLM policy.",
+        "schema": "LLMPolicy"
+      },
+      {
+        "status": "400",
+        "description": "The query, the path, or the body is not usable.",
+        "schema": "Error"
+      },
+      {
+        "status": "401",
+        "description": "No bearer token or session cookie, or one that is not valid. A session cookie that is repeated, malformed, unknown, or expired is cleared in the answer.",
+        "schema": "Error"
+      },
+      {
+        "status": "403",
+        "description": "The token speaks for no principal of a tenant here, no role of the principal allows this operation, or a request that could change state came from another origin with a session cookie. The answer says nothing more about the resource.",
+        "schema": "Error"
+      },
+      {
+        "status": "413",
+        "description": "The request body is over the cap.",
+        "schema": "Error"
+      },
+      {
+        "status": "415",
+        "description": "The request body is not application/json.",
+        "schema": "Error"
+      },
+      {
+        "status": "429",
+        "description": "This tenant has no calls left for now.",
+        "schema": "Error"
+      },
+      {
+        "status": "500",
+        "description": "The answer could not be read, or it was over the response cap and was refused whole.",
+        "schema": "Error"
+      },
+      {
+        "status": "503",
+        "description": "The request ran past its deadline.",
+        "schema": "Error"
+      }
+    ],
+    "curl": "curl -sS -X PUT \"https://api.ipsoplatform.io/v1/llm-policy\" \\\n  -H \"Authorization: Bearer $IPSO_TOKEN\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"allow_authoring_assist\":true,\"allow_check_eval\":true,\"allow_agent_proposal_relations\":true,\"advisory_repositories\":[\"A/A\"],\"updated_at\":\"2026-03-01T00:00:00Z\"}'"
+  },
+  {
+    "operationId": "evaluate_llm_check",
+    "method": "post",
+    "path": "/v1/llm/evaluate",
+    "summary": "Evaluate a redacted artifact excerpt against an EDR 1.1 engine llm rubric (ADR-0158).",
+    "description": "Evaluates a secret-redacted input excerpt against an engine llm rubric when the tenant explicitly opts in to LLM check evaluation. Every finding must quote a verbatim substring present in redacted_input; missing quotes fail closed. Raw input content is never persisted.",
+    "tags": [
+      "verification"
+    ],
+    "auth": "Bearer token or session cookie. The tenant is the one the credential speaks for.",
+    "role": "a role that allows this route",
+    "parameters": [],
+    "body": "LLMEvaluateRequest",
+    "responses": [
+      {
+        "status": "200",
+        "description": "Verified LLM evaluation answer with model_id and prompt_version.",
+        "schema": "LLMEvaluateAnswer"
+      },
+      {
+        "status": "400",
+        "description": "The query, the path, or the body is not usable.",
+        "schema": "Error"
+      },
+      {
+        "status": "401",
+        "description": "No bearer token or session cookie, or one that is not valid. A session cookie that is repeated, malformed, unknown, or expired is cleared in the answer.",
+        "schema": "Error"
+      },
+      {
+        "status": "403",
+        "description": "The token speaks for no principal of a tenant here, no role of the principal allows this operation, or a request that could change state came from another origin with a session cookie. The answer says nothing more about the resource.",
+        "schema": "Error"
+      },
+      {
+        "status": "413",
+        "description": "The request body is over the cap.",
+        "schema": "Error"
+      },
+      {
+        "status": "415",
+        "description": "The request body is not application/json.",
+        "schema": "Error"
+      },
+      {
+        "status": "429",
+        "description": "This tenant has no calls left for now.",
+        "schema": "Error"
+      },
+      {
+        "status": "500",
+        "description": "The answer could not be read, or it was over the response cap and was refused whole.",
+        "schema": "Error"
+      },
+      {
+        "status": "502",
+        "description": "Upstream LLM provider or quote verification failure.",
+        "schema": "Error"
+      },
+      {
+        "status": "503",
+        "description": "The request ran past its deadline.",
+        "schema": "Error"
+      }
+    ],
+    "curl": "curl -sS -X POST \"https://api.ipsoplatform.io/v1/llm/evaluate\" \\\n  -H \"Authorization: Bearer $IPSO_TOKEN\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"target\":\"diff\",\"rubric\":\"example\",\"redacted_input\":\"example\",\"decision_id\":\"example\",\"slug\":\"example\",\"fixtures\":[{}]}'"
+  },
+  {
+    "operationId": "list_premise_hosts",
+    "method": "get",
+    "path": "/v1/premise-hosts",
+    "summary": "List the hosts of the premise allowlist.",
+    "description": "The latest row of each host, the one the probe reads: the greatest start of its period and then the greatest id. A host whose latest row says allowed false was withdrawn and is listed so that it can be allowed again. A tenant with no row allows no host (ADR-0053, ADR-0098, ADR-0117). Pages are by the id of that latest row, so a host that is allowed or withdrawn again moves to the top. Any role that may read the registry reads it.",
+    "tags": [
+      "registry"
+    ],
+    "auth": "Bearer token or session cookie. The tenant is the one the credential speaks for.",
+    "role": "a role that allows this route",
+    "parameters": [
+      {
+        "name": "limit",
+        "in": "query",
+        "required": false,
+        "description": "",
+        "schema": "integer",
+        "example": "1"
+      },
+      {
+        "name": "before",
+        "in": "query",
+        "required": false,
+        "description": "The last id of the previous page.",
+        "schema": "string",
+        "example": "00000000-0000-4000-8000-000000000001"
+      }
+    ],
+    "body": "",
+    "responses": [
+      {
+        "status": "200",
+        "description": "One page of the allowlist, by id from the highest.",
+        "schema": "PremiseHostPage"
+      },
+      {
+        "status": "400",
+        "description": "The query, the path, or the body is not usable.",
+        "schema": "Error"
+      },
+      {
+        "status": "401",
+        "description": "No bearer token or session cookie, or one that is not valid. A session cookie that is repeated, malformed, unknown, or expired is cleared in the answer.",
+        "schema": "Error"
+      },
+      {
+        "status": "403",
+        "description": "The token speaks for no principal of a tenant here, no role of the principal allows this operation, or a request that could change state came from another origin with a session cookie. The answer says nothing more about the resource.",
+        "schema": "Error"
+      },
+      {
+        "status": "429",
+        "description": "This tenant has no calls left for now.",
+        "schema": "Error"
+      },
+      {
+        "status": "500",
+        "description": "The answer could not be read, or it was over the response cap and was refused whole.",
+        "schema": "Error"
+      },
+      {
+        "status": "503",
+        "description": "The request ran past its deadline.",
+        "schema": "Error"
+      }
+    ],
+    "curl": "curl -sS -X GET \"https://api.ipsoplatform.io/v1/premise-hosts\" \\\n  -H \"Authorization: Bearer $IPSO_TOKEN\""
+  },
+  {
+    "operationId": "allow_premise_host",
+    "method": "post",
+    "path": "/v1/premise-hosts",
+    "summary": "Allow or withdraw a host a premise probe may dial.",
+    "description": "Only an admin who is a person takes it (ADR-0108). The latest row for a host decides, and a tenant with no row allows no host (ADR-0053, ADR-0098). A host is a DNS name in lowercase ASCII, in punycode when it is not, and never an address.",
+    "tags": [
+      "registry"
+    ],
+    "auth": "Bearer token or session cookie. The tenant is the one the credential speaks for.",
+    "role": "a role that allows this route",
+    "parameters": [],
+    "body": "PremiseHostRequest",
+    "responses": [
+      {
+        "status": "201",
+        "description": "The row that was appended to the allowlist.",
+        "schema": "PremiseHost"
+      },
+      {
+        "status": "400",
+        "description": "The query, the path, or the body is not usable.",
+        "schema": "Error"
+      },
+      {
+        "status": "401",
+        "description": "No bearer token or session cookie, or one that is not valid. A session cookie that is repeated, malformed, unknown, or expired is cleared in the answer.",
+        "schema": "Error"
+      },
+      {
+        "status": "403",
+        "description": "The token speaks for no principal of a tenant here, no role of the principal allows this operation, or a request that could change state came from another origin with a session cookie. The answer says nothing more about the resource.",
+        "schema": "Error"
+      },
+      {
+        "status": "409",
+        "description": "The registry refuses the change because of what it already holds, such as a repeat, a scope that still has a child or a role binding, a supersession the decisions do not span, or a waiver outside its decision. The answer does not say which.",
+        "schema": "Error"
+      },
+      {
+        "status": "413",
+        "description": "The request body is over the cap.",
+        "schema": "Error"
+      },
+      {
+        "status": "415",
+        "description": "The request body is not application/json.",
+        "schema": "Error"
+      },
+      {
+        "status": "429",
+        "description": "This tenant has no calls left for now.",
+        "schema": "Error"
+      },
+      {
+        "status": "500",
+        "description": "The answer could not be read, or it was over the response cap and was refused whole.",
+        "schema": "Error"
+      },
+      {
+        "status": "503",
+        "description": "The request ran past its deadline.",
+        "schema": "Error"
+      }
+    ],
+    "curl": "curl -sS -X POST \"https://api.ipsoplatform.io/v1/premise-hosts\" \\\n  -H \"Authorization: Bearer $IPSO_TOKEN\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"host\":\"example.com\",\"allowed\":true}'"
+  },
+  {
+    "operationId": "list_premise_reasons",
+    "method": "get",
+    "path": "/v1/premise-reasons",
+    "summary": "List the open review reasons of the premises.",
+    "description": "A reason is open while no clearance names it, whatever the valid period of its decision, so every reason that POST /v1/decisions/{decisionID}/premises/{premiseID}/clearance can close is here (ADR-0053, ADR-0117). Each carries the fail that opened it as the evaluation stored it: the URL, the pointer, the expected value and the observed value. The body of the response is never stored and is never returned, and neither is its digest. The observed value was taken from a public URL, so it is untrusted: show it as text. The answer is the present and takes no time. Any role that may read the registry reads it.",
+    "tags": [
+      "registry"
+    ],
+    "auth": "Bearer token or session cookie. The tenant is the one the credential speaks for.",
+    "role": "a role that allows this route",
+    "parameters": [
+      {
+        "name": "limit",
+        "in": "query",
+        "required": false,
+        "description": "",
+        "schema": "integer",
+        "example": "1"
+      },
+      {
+        "name": "before",
+        "in": "query",
+        "required": false,
+        "description": "The last id of the previous page.",
+        "schema": "string",
+        "example": "00000000-0000-4000-8000-000000000001"
+      }
+    ],
+    "body": "",
+    "responses": [
+      {
+        "status": "200",
+        "description": "One page of open reasons, by id from the highest.",
+        "schema": "PremiseReasonPage"
+      },
+      {
+        "status": "400",
+        "description": "The query, the path, or the body is not usable.",
+        "schema": "Error"
+      },
+      {
+        "status": "401",
+        "description": "No bearer token or session cookie, or one that is not valid. A session cookie that is repeated, malformed, unknown, or expired is cleared in the answer.",
+        "schema": "Error"
+      },
+      {
+        "status": "403",
+        "description": "The token speaks for no principal of a tenant here, no role of the principal allows this operation, or a request that could change state came from another origin with a session cookie. The answer says nothing more about the resource.",
+        "schema": "Error"
+      },
+      {
+        "status": "429",
+        "description": "This tenant has no calls left for now.",
+        "schema": "Error"
+      },
+      {
+        "status": "500",
+        "description": "The answer could not be read, or it was over the response cap and was refused whole.",
+        "schema": "Error"
+      },
+      {
+        "status": "503",
+        "description": "The request ran past its deadline.",
+        "schema": "Error"
+      }
+    ],
+    "curl": "curl -sS -X GET \"https://api.ipsoplatform.io/v1/premise-reasons\" \\\n  -H \"Authorization: Bearer $IPSO_TOKEN\""
+  },
+  {
+    "operationId": "erase_principal_name",
+    "method": "post",
+    "path": "/v1/principals/{id}/erasure",
+    "summary": "Erase the display name of one person.",
+    "description": "Only an admin who is a person takes it (ADR-0108, ADR-0156). The name is replaced with a placeholder in the principal, in open invitations that carry that name, in the SCIM filter key, and in waiver approver copies of that person. The principal id and the role bindings stay. Open logins of that person are closed. The request has no body, and the action log names the admin and the person's id, never the old name. A person who is not in this tenant is 404. An agent, the operator principal, and the only remaining tenant-wide admin are 409, and nothing is written. A second call, after the name is already erased, is 204 and writes no second entry.",
+    "tags": [
+      "identity"
+    ],
+    "auth": "Bearer token or session cookie. The tenant is the one the credential speaks for.",
+    "role": "admin",
+    "parameters": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "description": "",
+        "schema": "string",
+        "example": "00000000-0000-4000-8000-000000000001"
+      }
+    ],
+    "body": "",
+    "responses": [
+      {
+        "status": "204",
+        "description": "The name was erased, or it had already been erased.",
+        "schema": ""
+      },
+      {
+        "status": "400",
+        "description": "The query, the path, or the body is not usable.",
+        "schema": "Error"
+      },
+      {
+        "status": "401",
+        "description": "No bearer token or session cookie, or one that is not valid. A session cookie that is repeated, malformed, unknown, or expired is cleared in the answer.",
+        "schema": "Error"
+      },
+      {
+        "status": "403",
+        "description": "The token speaks for no principal of a tenant here, no role of the principal allows this operation, or a request that could change state came from another origin with a session cookie. The answer says nothing more about the resource.",
+        "schema": "Error"
+      },
+      {
+        "status": "404",
+        "description": "An id the request names is not one of this tenant's, or a premise has no open review reason.",
+        "schema": "Error"
+      },
+      {
+        "status": "409",
+        "description": "The registry refuses the change because of what it already holds, such as a repeat, a scope that still has a child or a role binding, a supersession the decisions do not span, or a waiver outside its decision. The answer does not say which.",
+        "schema": "Error"
+      },
+      {
+        "status": "429",
+        "description": "This tenant has no calls left for now.",
+        "schema": "Error"
+      },
+      {
+        "status": "500",
+        "description": "The answer could not be read, or it was over the response cap and was refused whole.",
+        "schema": "Error"
+      },
+      {
+        "status": "503",
+        "description": "The request ran past its deadline.",
+        "schema": "Error"
+      }
+    ],
+    "curl": "curl -sS -X POST \"https://api.ipsoplatform.io/v1/principals/00000000-0000-4000-8000-000000000001/erasure\" \\\n  -H \"Authorization: Bearer $IPSO_TOKEN\""
+  },
+  {
+    "operationId": "list_proposals",
+    "method": "get",
+    "path": "/v1/proposals",
+    "summary": "List the decisions proposed from merged pull requests (ADR-0062).",
+    "description": "",
+    "tags": [
+      "review"
+    ],
+    "auth": "Bearer token or session cookie. The tenant is the one the credential speaks for.",
+    "role": "a role that allows this route",
+    "parameters": [
+      {
+        "name": "limit",
+        "in": "query",
+        "required": false,
+        "description": "",
+        "schema": "integer",
+        "example": "1"
+      },
+      {
+        "name": "before",
+        "in": "query",
+        "required": false,
+        "description": "The last id of the previous page.",
+        "schema": "string",
+        "example": "00000000-0000-4000-8000-000000000001"
+      }
+    ],
+    "body": "",
+    "responses": [
+      {
+        "status": "200",
+        "description": "One page of pending proposals, newest first.",
+        "schema": "object"
+      },
+      {
+        "status": "400",
+        "description": "The query, the path, or the body is not usable.",
+        "schema": "Error"
+      },
+      {
+        "status": "401",
+        "description": "No bearer token or session cookie, or one that is not valid. A session cookie that is repeated, malformed, unknown, or expired is cleared in the answer.",
+        "schema": "Error"
+      },
+      {
+        "status": "403",
+        "description": "The token speaks for no principal of a tenant here, no role of the principal allows this operation, or a request that could change state came from another origin with a session cookie. The answer says nothing more about the resource.",
+        "schema": "Error"
+      },
+      {
+        "status": "429",
+        "description": "This tenant has no calls left for now.",
+        "schema": "Error"
+      },
+      {
+        "status": "500",
+        "description": "The answer could not be read, or it was over the response cap and was refused whole.",
+        "schema": "Error"
+      },
+      {
+        "status": "503",
+        "description": "The request ran past its deadline.",
+        "schema": "Error"
+      }
+    ],
+    "curl": "curl -sS -X GET \"https://api.ipsoplatform.io/v1/proposals\" \\\n  -H \"Authorization: Bearer $IPSO_TOKEN\""
+  },
+  {
+    "operationId": "approve_proposal",
+    "method": "post",
+    "path": "/v1/proposals/{id}/approval",
+    "summary": "Approve or reject a pull request proposal.",
+    "description": "Only a person takes it, so an agent receives 403, and the role policy must cover every scope the request names (ADR-0108, ADR-0109). An approval carries the decision the person wrote, and it writes the first version of that decision in the same transaction, so a decision version exists only through the approval of a person (ADR-0076). The role must cover every scope of the decision. A rejection carries no decision and needs the role over the whole tenant. A proposal is decided once, and a second answer is 409. The body of the decision is at most 1 MiB in the text form the database stores, and a larger one is 413 and is not stored (ADR-0051, ADR-0092).",
+    "tags": [
+      "review"
+    ],
+    "auth": "Bearer token or session cookie. The tenant is the one the credential speaks for.",
+    "role": "a role that allows this route",
+    "parameters": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "description": "",
+        "schema": "string",
+        "example": "00000000-0000-4000-8000-000000000001"
+      }
+    ],
+    "body": "ApprovalRequest",
+    "responses": [
+      {
+        "status": "201",
+        "description": "The approval that was recorded.",
+        "schema": "Approval"
+      },
+      {
+        "status": "400",
+        "description": "The query, the path, or the body is not usable.",
+        "schema": "Error"
+      },
+      {
+        "status": "401",
+        "description": "No bearer token or session cookie, or one that is not valid. A session cookie that is repeated, malformed, unknown, or expired is cleared in the answer.",
+        "schema": "Error"
+      },
+      {
+        "status": "403",
+        "description": "The token speaks for no principal of a tenant here, no role of the principal allows this operation, or a request that could change state came from another origin with a session cookie. The answer says nothing more about the resource.",
+        "schema": "Error"
+      },
+      {
+        "status": "404",
+        "description": "An id the request names is not one of this tenant's, or a premise has no open review reason.",
+        "schema": "Error"
+      },
+      {
+        "status": "409",
+        "description": "The registry refuses the change because of what it already holds, such as a repeat, a scope that still has a child or a role binding, a supersession the decisions do not span, or a waiver outside its decision. The answer does not say which.",
+        "schema": "Error"
+      },
+      {
+        "status": "413",
+        "description": "The request body is over the cap.",
+        "schema": "Error"
+      },
+      {
+        "status": "415",
+        "description": "The request body is not application/json.",
+        "schema": "Error"
+      },
+      {
+        "status": "429",
+        "description": "This tenant has no calls left for now.",
+        "schema": "Error"
+      },
+      {
+        "status": "500",
+        "description": "The answer could not be read, or it was over the response cap and was refused whole.",
+        "schema": "Error"
+      },
+      {
+        "status": "503",
+        "description": "The request ran past its deadline.",
+        "schema": "Error"
+      }
+    ],
+    "curl": "curl -sS -X POST \"https://api.ipsoplatform.io/v1/proposals/00000000-0000-4000-8000-000000000001/approval\" \\\n  -H \"Authorization: Bearer $IPSO_TOKEN\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"outcome\":\"approved\",\"decision\":{\"body\":{\"slug\":\"no-public-buckets\",\"title\":\"No public buckets\"},\"scope_refs\":[\"00000000-0000-4000-8000-000000000003\"],\"valid_from\":\"2026-06-01T00:00:00Z\"}}'"
+  },
+  {
+    "operationId": "resolve",
+    "method": "post",
+    "path": "/v1/resolve",
+    "summary": "Resolve the decisions in force for each changed path of a check.",
+    "description": "A check request names the repo, the env, and every changed path, and gets one resolution for each path (ADR-0051). Each decision is returned once, and a path names it by id, so an org-wide decision is not repeated for every path (ADR-0092). An omitted field would match every scope and widen the answer, so all three are required. Every path is read in one transaction. This route reads only. It is POST because a list of paths does not fit a URL.",
+    "tags": [
+      "registry"
+    ],
+    "auth": "Bearer token or session cookie. The tenant is the one the credential speaks for.",
+    "role": "a role that allows this route",
+    "parameters": [],
+    "body": "ResolveRequest",
+    "responses": [
+      {
+        "status": "200",
+        "description": "Each decision once, and one resolution for each path, in the order sent.",
+        "schema": "ResolveAnswer"
+      },
+      {
+        "status": "400",
+        "description": "The query, the path, or the body is not usable.",
+        "schema": "Error"
+      },
+      {
+        "status": "401",
+        "description": "No bearer token or session cookie, or one that is not valid. A session cookie that is repeated, malformed, unknown, or expired is cleared in the answer.",
+        "schema": "Error"
+      },
+      {
+        "status": "403",
+        "description": "The token speaks for no principal of a tenant here, no role of the principal allows this operation, or a request that could change state came from another origin with a session cookie. The answer says nothing more about the resource.",
+        "schema": "Error"
+      },
+      {
+        "status": "413",
+        "description": "The request body is over the cap.",
+        "schema": "Error"
+      },
+      {
+        "status": "415",
+        "description": "The request body is not application/json.",
+        "schema": "Error"
+      },
+      {
+        "status": "429",
+        "description": "This tenant has no calls left for now.",
+        "schema": "Error"
+      },
+      {
+        "status": "500",
+        "description": "The answer could not be read, or it was over the response cap and was refused whole.",
+        "schema": "Error"
+      },
+      {
+        "status": "503",
+        "description": "The request ran past its deadline.",
+        "schema": "Error"
+      }
+    ],
+    "curl": "curl -sS -X POST \"https://api.ipsoplatform.io/v1/resolve\" \\\n  -H \"Authorization: Bearer $IPSO_TOKEN\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"repo\":\"acme/payments\",\"env\":\"example\",\"paths\":[\"example\"],\"valid\":\"2026-03-01T00:00:00Z\",\"known\":\"2026-03-01T00:00:00Z\"}'"
+  },
+  {
+    "operationId": "list_role_bindings",
+    "method": "get",
+    "path": "/v1/role-bindings",
+    "summary": "List the role bindings of the tenant.",
+    "description": "Only an admin who is a person takes it (ADR-0108, ADR-0128). The answer is every binding of this tenant, by id from the highest. `scope_id` is null when the binding covers the whole tenant.",
+    "tags": [
+      "identity"
+    ],
+    "auth": "Bearer token or session cookie. The tenant is the one the credential speaks for.",
+    "role": "admin",
+    "parameters": [
+      {
+        "name": "limit",
+        "in": "query",
+        "required": false,
+        "description": "",
+        "schema": "integer",
+        "example": "1"
+      },
+      {
+        "name": "before",
+        "in": "query",
+        "required": false,
+        "description": "The last id of the previous page.",
+        "schema": "string",
+        "example": "00000000-0000-4000-8000-000000000001"
+      }
+    ],
+    "body": "",
+    "responses": [
+      {
+        "status": "200",
+        "description": "One page of the role bindings, by id from the highest.",
+        "schema": "RoleBindingPage"
+      },
+      {
+        "status": "400",
+        "description": "The query, the path, or the body is not usable.",
+        "schema": "Error"
+      },
+      {
+        "status": "401",
+        "description": "No bearer token or session cookie, or one that is not valid. A session cookie that is repeated, malformed, unknown, or expired is cleared in the answer.",
+        "schema": "Error"
+      },
+      {
+        "status": "403",
+        "description": "The token speaks for no principal of a tenant here, no role of the principal allows this operation, or a request that could change state came from another origin with a session cookie. The answer says nothing more about the resource.",
+        "schema": "Error"
+      },
+      {
+        "status": "429",
+        "description": "This tenant has no calls left for now.",
+        "schema": "Error"
+      },
+      {
+        "status": "500",
+        "description": "The answer could not be read, or it was over the response cap and was refused whole.",
+        "schema": "Error"
+      },
+      {
+        "status": "503",
+        "description": "The request ran past its deadline.",
+        "schema": "Error"
+      }
+    ],
+    "curl": "curl -sS -X GET \"https://api.ipsoplatform.io/v1/role-bindings\" \\\n  -H \"Authorization: Bearer $IPSO_TOKEN\""
+  },
+  {
+    "operationId": "grant_role_binding",
+    "method": "post",
+    "path": "/v1/role-bindings",
+    "summary": "Grant one role to a principal, over the whole tenant or over one scope.",
+    "description": "Only an admin who is a person takes it (ADR-0108, ADR-0128), so an agent receives 403. The binding names a principal of this tenant and, when `scope_id` is set, a scope of this tenant. A missing principal or scope is 404. A role the principal's kind cannot hold, a scope on `viewer`, `auditor` or `admin`, an unknown role and a binding this tenant already has are a client error, 400 or 409, and store nothing. The answer never carries the text of a database error. The request is logged with the admin's id. The subject names the principal, the binding, the role and the scope, and never a name. A binding is never updated: change a role by granting the new one and revoking the old one.",
+    "tags": [
+      "identity"
+    ],
+    "auth": "Bearer token or session cookie. The tenant is the one the credential speaks for.",
+    "role": "admin",
+    "parameters": [],
+    "body": "RoleBindingRequest",
+    "responses": [
+      {
+        "status": "201",
+        "description": "The binding was stored.",
+        "schema": "RoleBinding"
+      },
+      {
+        "status": "400",
+        "description": "The query, the path, or the body is not usable.",
+        "schema": "Error"
+      },
+      {
+        "status": "401",
+        "description": "No bearer token or session cookie, or one that is not valid. A session cookie that is repeated, malformed, unknown, or expired is cleared in the answer.",
+        "schema": "Error"
+      },
+      {
+        "status": "403",
+        "description": "The token speaks for no principal of a tenant here, no role of the principal allows this operation, or a request that could change state came from another origin with a session cookie. The answer says nothing more about the resource.",
+        "schema": "Error"
+      },
+      {
+        "status": "404",
+        "description": "An id the request names is not one of this tenant's, or a premise has no open review reason.",
+        "schema": "Error"
+      },
+      {
+        "status": "409",
+        "description": "The registry refuses the change because of what it already holds, such as a repeat, a scope that still has a child or a role binding, a supersession the decisions do not span, or a waiver outside its decision. The answer does not say which.",
+        "schema": "Error"
+      },
+      {
+        "status": "413",
+        "description": "The request body is over the cap.",
+        "schema": "Error"
+      },
+      {
+        "status": "415",
+        "description": "The request body is not application/json.",
+        "schema": "Error"
+      },
+      {
+        "status": "429",
+        "description": "This tenant has no calls left for now.",
+        "schema": "Error"
+      },
+      {
+        "status": "500",
+        "description": "The answer could not be read, or it was over the response cap and was refused whole.",
+        "schema": "Error"
+      },
+      {
+        "status": "503",
+        "description": "The request ran past its deadline.",
+        "schema": "Error"
+      }
+    ],
+    "curl": "curl -sS -X POST \"https://api.ipsoplatform.io/v1/role-bindings\" \\\n  -H \"Authorization: Bearer $IPSO_TOKEN\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"principal_id\":\"00000000-0000-4000-8000-000000000001\",\"role\":\"viewer\",\"scope_id\":\"00000000-0000-4000-8000-000000000002\"}'"
+  },
+  {
+    "operationId": "revoke_role_binding",
+    "method": "delete",
+    "path": "/v1/role-bindings/{id}",
+    "summary": "Revoke one role binding.",
+    "description": "Only an admin who is a person takes it (ADR-0108, ADR-0128). An id this tenant does not have is 404. A revoke that would leave the tenant with no admin is 409, and the binding stays. The request is logged with the admin's id. The subject names the principal, the binding, the role and the scope, and never a name.",
+    "tags": [
+      "identity"
+    ],
+    "auth": "Bearer token or session cookie. The tenant is the one the credential speaks for.",
+    "role": "admin",
+    "parameters": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "description": "",
+        "schema": "string",
+        "example": "00000000-0000-4000-8000-000000000001"
+      }
+    ],
+    "body": "",
+    "responses": [
+      {
+        "status": "204",
+        "description": "The binding was revoked.",
+        "schema": ""
+      },
+      {
+        "status": "400",
+        "description": "The query, the path, or the body is not usable.",
+        "schema": "Error"
+      },
+      {
+        "status": "401",
+        "description": "No bearer token or session cookie, or one that is not valid. A session cookie that is repeated, malformed, unknown, or expired is cleared in the answer.",
+        "schema": "Error"
+      },
+      {
+        "status": "403",
+        "description": "The token speaks for no principal of a tenant here, no role of the principal allows this operation, or a request that could change state came from another origin with a session cookie. The answer says nothing more about the resource.",
+        "schema": "Error"
+      },
+      {
+        "status": "404",
+        "description": "An id the request names is not one of this tenant's, or a premise has no open review reason.",
+        "schema": "Error"
+      },
+      {
+        "status": "409",
+        "description": "The registry refuses the change because of what it already holds, such as a repeat, a scope that still has a child or a role binding, a supersession the decisions do not span, or a waiver outside its decision. The answer does not say which.",
+        "schema": "Error"
+      },
+      {
+        "status": "429",
+        "description": "This tenant has no calls left for now.",
+        "schema": "Error"
+      },
+      {
+        "status": "500",
+        "description": "The answer could not be read, or it was over the response cap and was refused whole.",
+        "schema": "Error"
+      },
+      {
+        "status": "503",
+        "description": "The request ran past its deadline.",
+        "schema": "Error"
+      }
+    ],
+    "curl": "curl -sS -X DELETE \"https://api.ipsoplatform.io/v1/role-bindings/00000000-0000-4000-8000-000000000001\" \\\n  -H \"Authorization: Bearer $IPSO_TOKEN\""
+  },
+  {
+    "operationId": "list_scopes",
+    "method": "get",
+    "path": "/v1/scopes",
+    "summary": "List the scope tree as it was known.",
+    "description": "",
+    "tags": [
+      "registry"
+    ],
+    "auth": "Bearer token or session cookie. The tenant is the one the credential speaks for.",
+    "role": "a role that allows this route",
+    "parameters": [
+      {
+        "name": "known",
+        "in": "query",
+        "required": false,
+        "description": "The transaction time. Absent means now, and the answer echoes the time used.",
+        "schema": "string",
+        "example": "2026-03-01T00:00:00Z"
+      },
+      {
+        "name": "limit",
+        "in": "query",
+        "required": false,
+        "description": "",
+        "schema": "integer",
+        "example": "1"
+      },
+      {
+        "name": "before",
+        "in": "query",
+        "required": false,
+        "description": "The last id of the previous page.",
+        "schema": "string",
+        "example": "00000000-0000-4000-8000-000000000001"
+      }
+    ],
+    "body": "",
+    "responses": [
+      {
+        "status": "200",
+        "description": "One page of scopes, by id from the highest.",
+        "schema": "ScopePage"
+      },
+      {
+        "status": "400",
+        "description": "The query, the path, or the body is not usable.",
+        "schema": "Error"
+      },
+      {
+        "status": "401",
+        "description": "No bearer token or session cookie, or one that is not valid. A session cookie that is repeated, malformed, unknown, or expired is cleared in the answer.",
+        "schema": "Error"
+      },
+      {
+        "status": "403",
+        "description": "The token speaks for no principal of a tenant here, no role of the principal allows this operation, or a request that could change state came from another origin with a session cookie. The answer says nothing more about the resource.",
+        "schema": "Error"
+      },
+      {
+        "status": "429",
+        "description": "This tenant has no calls left for now.",
+        "schema": "Error"
+      },
+      {
+        "status": "500",
+        "description": "The answer could not be read, or it was over the response cap and was refused whole.",
+        "schema": "Error"
+      },
+      {
+        "status": "503",
+        "description": "The request ran past its deadline.",
+        "schema": "Error"
+      }
+    ],
+    "curl": "curl -sS -X GET \"https://api.ipsoplatform.io/v1/scopes\" \\\n  -H \"Authorization: Bearer $IPSO_TOKEN\""
+  },
+  {
+    "operationId": "create_scope",
+    "method": "post",
+    "path": "/v1/scopes",
+    "summary": "Create a scope.",
+    "description": "Only a person takes it, so an agent receives 403, and the role policy must cover every scope the request names (ADR-0108, ADR-0109). A scope is insert-only: a typo is corrected by retiring the node and creating another. An org has no parent and every other kind has one, and the parent must be of a kind the node can sit under (ADR-0051). Creating an org needs the role over the whole tenant.",
+    "tags": [
+      "registry"
+    ],
+    "auth": "Bearer token or session cookie. The tenant is the one the credential speaks for.",
+    "role": "a role that allows this route",
+    "parameters": [],
+    "body": "CreateScopeRequest",
+    "responses": [
+      {
+        "status": "201",
+        "description": "The scope that was created.",
+        "schema": "Scope"
+      },
+      {
+        "status": "400",
+        "description": "The query, the path, or the body is not usable.",
+        "schema": "Error"
+      },
+      {
+        "status": "401",
+        "description": "No bearer token or session cookie, or one that is not valid. A session cookie that is repeated, malformed, unknown, or expired is cleared in the answer.",
+        "schema": "Error"
+      },
+      {
+        "status": "403",
+        "description": "The token speaks for no principal of a tenant here, no role of the principal allows this operation, or a request that could change state came from another origin with a session cookie. The answer says nothing more about the resource.",
+        "schema": "Error"
+      },
+      {
+        "status": "404",
+        "description": "An id the request names is not one of this tenant's, or a premise has no open review reason.",
+        "schema": "Error"
+      },
+      {
+        "status": "409",
+        "description": "The registry refuses the change because of what it already holds, such as a repeat, a scope that still has a child or a role binding, a supersession the decisions do not span, or a waiver outside its decision. The answer does not say which.",
+        "schema": "Error"
+      },
+      {
+        "status": "413",
+        "description": "The request body is over the cap.",
+        "schema": "Error"
+      },
+      {
+        "status": "415",
+        "description": "The request body is not application/json.",
+        "schema": "Error"
+      },
+      {
+        "status": "429",
+        "description": "This tenant has no calls left for now.",
+        "schema": "Error"
+      },
+      {
+        "status": "500",
+        "description": "The answer could not be read, or it was over the response cap and was refused whole.",
+        "schema": "Error"
+      },
+      {
+        "status": "503",
+        "description": "The request ran past its deadline.",
+        "schema": "Error"
+      }
+    ],
+    "curl": "curl -sS -X POST \"https://api.ipsoplatform.io/v1/scopes\" \\\n  -H \"Authorization: Bearer $IPSO_TOKEN\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"kind\":\"org\",\"selector\":\"example\",\"parent_id\":\"00000000-0000-4000-8000-000000000001\"}'"
+  },
+  {
+    "operationId": "retire_scope",
+    "method": "delete",
+    "path": "/v1/scopes/{id}",
+    "summary": "Retire a scope.",
+    "description": "Only a person takes it, so an agent receives 403, and the role policy must cover every scope the request names (ADR-0108, ADR-0109). A scope that still has a child, or that a role binding still names, is 409: retire the children and remove the bindings first (ADR-0056, ADR-0108). A waiver or a decision that names the scope is kept.",
+    "tags": [
+      "registry"
+    ],
+    "auth": "Bearer token or session cookie. The tenant is the one the credential speaks for.",
+    "role": "a role that allows this route",
+    "parameters": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "description": "",
+        "schema": "string",
+        "example": "00000000-0000-4000-8000-000000000001"
+      }
+    ],
+    "body": "",
+    "responses": [
+      {
+        "status": "204",
+        "description": "The scope was retired.",
+        "schema": ""
+      },
+      {
+        "status": "400",
+        "description": "The query, the path, or the body is not usable.",
+        "schema": "Error"
+      },
+      {
+        "status": "401",
+        "description": "No bearer token or session cookie, or one that is not valid. A session cookie that is repeated, malformed, unknown, or expired is cleared in the answer.",
+        "schema": "Error"
+      },
+      {
+        "status": "403",
+        "description": "The token speaks for no principal of a tenant here, no role of the principal allows this operation, or a request that could change state came from another origin with a session cookie. The answer says nothing more about the resource.",
+        "schema": "Error"
+      },
+      {
+        "status": "404",
+        "description": "An id the request names is not one of this tenant's, or a premise has no open review reason.",
+        "schema": "Error"
+      },
+      {
+        "status": "409",
+        "description": "The registry refuses the change because of what it already holds, such as a repeat, a scope that still has a child or a role binding, a supersession the decisions do not span, or a waiver outside its decision. The answer does not say which.",
+        "schema": "Error"
+      },
+      {
+        "status": "429",
+        "description": "This tenant has no calls left for now.",
+        "schema": "Error"
+      },
+      {
+        "status": "500",
+        "description": "The answer could not be read, or it was over the response cap and was refused whole.",
+        "schema": "Error"
+      },
+      {
+        "status": "503",
+        "description": "The request ran past its deadline.",
+        "schema": "Error"
+      }
+    ],
+    "curl": "curl -sS -X DELETE \"https://api.ipsoplatform.io/v1/scopes/00000000-0000-4000-8000-000000000001\" \\\n  -H \"Authorization: Bearer $IPSO_TOKEN\""
+  },
+  {
+    "operationId": "reparent_scope",
+    "method": "put",
+    "path": "/v1/scopes/{id}/parent",
+    "summary": "Move a scope under another parent.",
+    "description": "Only a person takes it, so an agent receives 403, and the role policy must cover every scope the request names (ADR-0108, ADR-0109). The node keeps its id, so every decision, waiver and role binding that names it follows (ADR-0056). The role must cover the node and the new parent. A move under the node itself or one of its descendants, a parent of a kind the node cannot sit under, and a repo whose owner is not the org above the new parent are 409.",
+    "tags": [
+      "registry"
+    ],
+    "auth": "Bearer token or session cookie. The tenant is the one the credential speaks for.",
+    "role": "a role that allows this route",
+    "parameters": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "description": "",
+        "schema": "string",
+        "example": "00000000-0000-4000-8000-000000000001"
+      }
+    ],
+    "body": "ReparentScopeRequest",
+    "responses": [
+      {
+        "status": "200",
+        "description": "The scope under its new parent.",
+        "schema": "Scope"
+      },
+      {
+        "status": "400",
+        "description": "The query, the path, or the body is not usable.",
+        "schema": "Error"
+      },
+      {
+        "status": "401",
+        "description": "No bearer token or session cookie, or one that is not valid. A session cookie that is repeated, malformed, unknown, or expired is cleared in the answer.",
+        "schema": "Error"
+      },
+      {
+        "status": "403",
+        "description": "The token speaks for no principal of a tenant here, no role of the principal allows this operation, or a request that could change state came from another origin with a session cookie. The answer says nothing more about the resource.",
+        "schema": "Error"
+      },
+      {
+        "status": "404",
+        "description": "An id the request names is not one of this tenant's, or a premise has no open review reason.",
+        "schema": "Error"
+      },
+      {
+        "status": "409",
+        "description": "The registry refuses the change because of what it already holds, such as a repeat, a scope that still has a child or a role binding, a supersession the decisions do not span, or a waiver outside its decision. The answer does not say which.",
+        "schema": "Error"
+      },
+      {
+        "status": "413",
+        "description": "The request body is over the cap.",
+        "schema": "Error"
+      },
+      {
+        "status": "415",
+        "description": "The request body is not application/json.",
+        "schema": "Error"
+      },
+      {
+        "status": "429",
+        "description": "This tenant has no calls left for now.",
+        "schema": "Error"
+      },
+      {
+        "status": "500",
+        "description": "The answer could not be read, or it was over the response cap and was refused whole.",
+        "schema": "Error"
+      },
+      {
+        "status": "503",
+        "description": "The request ran past its deadline.",
+        "schema": "Error"
+      }
+    ],
+    "curl": "curl -sS -X PUT \"https://api.ipsoplatform.io/v1/scopes/00000000-0000-4000-8000-000000000001/parent\" \\\n  -H \"Authorization: Bearer $IPSO_TOKEN\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"parent_id\":\"00000000-0000-4000-8000-000000000002\"}'"
+  },
+  {
+    "operationId": "record_supersession",
+    "method": "post",
+    "path": "/v1/supersessions",
+    "summary": "Record that a decision replaces another from an instant.",
+    "description": "Only a person takes it, so an agent receives 403, and the role policy must cover every scope the request names (ADR-0108, ADR-0109). The role must cover every scope of both decisions. The insert closes the old decision in the same transaction (ADR-0052). An instant that the two decisions do not both span, a decision that is already superseded, and a decision that already has a successor are 409.",
+    "tags": [
+      "registry"
+    ],
+    "auth": "Bearer token or session cookie. The tenant is the one the credential speaks for.",
+    "role": "a role that allows this route",
+    "parameters": [],
+    "body": "SupersessionRequest",
+    "responses": [
+      {
+        "status": "201",
+        "description": "The supersession that was recorded.",
+        "schema": "Supersession"
+      },
+      {
+        "status": "400",
+        "description": "The query, the path, or the body is not usable.",
+        "schema": "Error"
+      },
+      {
+        "status": "401",
+        "description": "No bearer token or session cookie, or one that is not valid. A session cookie that is repeated, malformed, unknown, or expired is cleared in the answer.",
+        "schema": "Error"
+      },
+      {
+        "status": "403",
+        "description": "The token speaks for no principal of a tenant here, no role of the principal allows this operation, or a request that could change state came from another origin with a session cookie. The answer says nothing more about the resource.",
+        "schema": "Error"
+      },
+      {
+        "status": "404",
+        "description": "An id the request names is not one of this tenant's, or a premise has no open review reason.",
+        "schema": "Error"
+      },
+      {
+        "status": "409",
+        "description": "The registry refuses the change because of what it already holds, such as a repeat, a scope that still has a child or a role binding, a supersession the decisions do not span, or a waiver outside its decision. The answer does not say which.",
+        "schema": "Error"
+      },
+      {
+        "status": "413",
+        "description": "The request body is over the cap.",
+        "schema": "Error"
+      },
+      {
+        "status": "415",
+        "description": "The request body is not application/json.",
+        "schema": "Error"
+      },
+      {
+        "status": "429",
+        "description": "This tenant has no calls left for now.",
+        "schema": "Error"
+      },
+      {
+        "status": "500",
+        "description": "The answer could not be read, or it was over the response cap and was refused whole.",
+        "schema": "Error"
+      },
+      {
+        "status": "503",
+        "description": "The request ran past its deadline.",
+        "schema": "Error"
+      }
+    ],
+    "curl": "curl -sS -X POST \"https://api.ipsoplatform.io/v1/supersessions\" \\\n  -H \"Authorization: Bearer $IPSO_TOKEN\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"from_decision\":\"00000000-0000-4000-8000-000000000001\",\"to_decision\":\"00000000-0000-4000-8000-000000000002\",\"effective_at\":\"2026-03-01T00:00:00Z\"}'"
+  },
+  {
+    "operationId": "list_verdicts",
+    "method": "get",
+    "path": "/v1/verdicts",
+    "summary": "List the stored verdicts, newest first, for a repository or a decision or all.",
+    "description": "Each item is one decision check of one uploaded run, with the run it came from. The run, the commit, the workflow and the repository are the ones the signed CI token named when it was uploaded, and `run_url` is built from them. `known` is the transaction time: only the uploads stored by then are listed, and absent means now. A verdict whose report carried the digests of its violations is read against the recorded baseline of its decision and repository as known at that time, and `baseline` says the result (ADR-0122). A verdict that is a fail or a waived is read against the waivers recorded for its decision, as known at that time, and `waiver` says the result (ADR-0123). `result` stays what the run reported.",
+    "tags": [
+      "verification"
+    ],
+    "auth": "Bearer token or session cookie. The tenant is the one the credential speaks for.",
+    "role": "a role that allows this route",
+    "parameters": [
+      {
+        "name": "repo",
+        "in": "query",
+        "required": false,
+        "description": "An owner/name, compared in lowercase. Absent matches every repository.",
+        "schema": "string",
+        "example": "acme/payments"
+      },
+      {
+        "name": "decision",
+        "in": "query",
+        "required": false,
+        "description": "An EDR id or a slug. Absent matches every decision.",
+        "schema": "string",
+        "example": "example"
+      },
+      {
+        "name": "known",
+        "in": "query",
+        "required": false,
+        "description": "The transaction time. Absent means now, and the answer echoes the time used.",
+        "schema": "string",
+        "example": "2026-03-01T00:00:00Z"
+      },
+      {
+        "name": "limit",
+        "in": "query",
+        "required": false,
+        "description": "",
+        "schema": "integer",
+        "example": "1"
+      },
+      {
+        "name": "before",
+        "in": "query",
+        "required": false,
+        "description": "The last id of the previous page.",
+        "schema": "string",
+        "example": "00000000-0000-4000-8000-000000000001"
+      }
+    ],
+    "body": "",
+    "responses": [
+      {
+        "status": "200",
+        "description": "One page of verdicts, newest first. Pass the last `id` as `before` for the next page.",
+        "schema": "object"
+      },
+      {
+        "status": "400",
+        "description": "The query, the path, or the body is not usable.",
+        "schema": "Error"
+      },
+      {
+        "status": "401",
+        "description": "No bearer token or session cookie, or one that is not valid. A session cookie that is repeated, malformed, unknown, or expired is cleared in the answer.",
+        "schema": "Error"
+      },
+      {
+        "status": "403",
+        "description": "The token speaks for no principal of a tenant here, no role of the principal allows this operation, or a request that could change state came from another origin with a session cookie. The answer says nothing more about the resource.",
+        "schema": "Error"
+      },
+      {
+        "status": "429",
+        "description": "This tenant has no calls left for now.",
+        "schema": "Error"
+      },
+      {
+        "status": "500",
+        "description": "The answer could not be read, or it was over the response cap and was refused whole.",
+        "schema": "Error"
+      },
+      {
+        "status": "503",
+        "description": "The request ran past its deadline.",
+        "schema": "Error"
+      }
+    ],
+    "curl": "curl -sS -X GET \"https://api.ipsoplatform.io/v1/verdicts\" \\\n  -H \"Authorization: Bearer $IPSO_TOKEN\""
+  },
+  {
+    "operationId": "upload_verdicts",
+    "method": "post",
+    "path": "/v1/verdicts",
+    "summary": "Store the verdicts of one CI run.",
+    "description": "Accepted only with a GitHub Actions OIDC token for this server's CI audience, in the Authorization header. The tenant is the one that owns the GitHub App installation of the repository the token names, found through GitHub and the installation mapping (ADR-0101), and the body has no field that names a tenant, a repository, a commit or a run. The route exists only when the server is configured for uploads, and it takes no query. The body holds the verdict report an `ipso check` command wrote with `--report`, and the SHA-256 of the SARIF file it wrote with `--sarif`. Plan values, resource addresses, violation messages and SARIF never leave the runner (ADR-0006). The same run, attempt and content is stored once: a repeat is 200 with the first upload's id, and a new upload is 201. A new upload with a verdict for the check index of an `llm-advisory` check, in the decision version in force when it is stored, is 400 and nothing of it is stored (ADR-0178).",
+    "tags": [
+      "verification"
+    ],
+    "auth": "GitHub Actions OIDC token for this server's CI audience. A person session is not accepted.",
+    "role": "CI job token, not a person session",
+    "parameters": [],
+    "body": "VerdictUpload",
+    "responses": [
+      {
+        "status": "200",
+        "description": "The same run had already uploaded the same content, and nothing was added.",
+        "schema": "UploadAnswer"
+      },
+      {
+        "status": "201",
+        "description": "The verdicts were stored.",
+        "schema": "UploadAnswer"
+      },
+      {
+        "status": "400",
+        "description": "The query, the path, or the body is not usable.",
+        "schema": "Error"
+      },
+      {
+        "status": "401",
+        "description": "No bearer token, or one that is not a valid GitHub Actions token for the CI audience.",
+        "schema": "Error"
+      },
+      {
+        "status": "403",
+        "description": "No installation of this server's tenant covers the repository the token names.",
+        "schema": "Error"
+      },
+      {
+        "status": "413",
+        "description": "The request body is over the cap.",
+        "schema": "Error"
+      },
+      {
+        "status": "415",
+        "description": "The request body is not application/json.",
+        "schema": "Error"
+      },
+      {
+        "status": "429",
+        "description": "This tenant has no calls left for now.",
+        "schema": "Error"
+      },
+      {
+        "status": "500",
+        "description": "The answer could not be read, or it was over the response cap and was refused whole.",
+        "schema": "Error"
+      },
+      {
+        "status": "503",
+        "description": "The request ran past its deadline, or GitHub or the store could not say which installation covers the repository.",
+        "schema": "Error"
+      }
+    ],
+    "curl": "curl -sS -X POST \"https://api.ipsoplatform.io/v1/verdicts\" \\\n  -H \"Authorization: Bearer $ACTIONS_ID_TOKEN\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"check\":\"plan\",\"report\":{\"report_version\":1,\"ipso_version\":\"example\",\"evaluated_at\":\"2026-03-01T00:00:00Z\",\"env\":\"example\",\"build_sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"verdicts\":[{\"decision_id\":\"00000000000000000000000000\",\"slug\":\"a-a\",\"check_index\":0,\"mode\":\"block\",\"result\":\"pass\",\"violations\":0}],\"plan_sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\"},\"sarif_sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\"}'"
+  },
+  {
+    "operationId": "upload_live_verdicts",
+    "method": "post",
+    "path": "/v1/verdicts/live",
+    "summary": "Upload live infrastructure drift verdicts signed by a registered ipso-agent pin (ADR-0162).",
+    "description": "Authenticated exclusively via X-Ipso-Agent-Pin, X-Ipso-Timestamp, and X-Ipso-Signature over the canonical payload digest. The tenant, repository, and environment are bound to the registered SPKI pin so an agent cannot upload verdicts outside its pinned scope. A new upload with a verdict for the check index of an `llm-advisory` check, in the decision version in force when it is stored, is 400 and nothing of it is stored (ADR-0178).",
+    "tags": [
+      "verification"
+    ],
+    "auth": "Registered agent pin. Send X-Ipso-Agent-Pin, X-Ipso-Timestamp, and X-Ipso-Signature. A person session is not accepted.",
+    "role": "registered ipso-agent pin, not a person role",
+    "parameters": [],
+    "body": "VerdictUpload",
+    "responses": [
+      {
+        "status": "200",
+        "description": "This exact signed live upload was already stored.",
+        "schema": "UploadAnswer"
+      },
+      {
+        "status": "201",
+        "description": "Stored.",
+        "schema": "UploadAnswer"
+      },
+      {
+        "status": "400",
+        "description": "The query, the path, or the body is not usable.",
+        "schema": "Error"
+      },
+      {
+        "status": "401",
+        "description": "No bearer token or session cookie, or one that is not valid. A session cookie that is repeated, malformed, unknown, or expired is cleared in the answer.",
+        "schema": "Error"
+      },
+      {
+        "status": "403",
+        "description": "The token speaks for no principal of a tenant here, no role of the principal allows this operation, or a request that could change state came from another origin with a session cookie. The answer says nothing more about the resource.",
+        "schema": "Error"
+      },
+      {
+        "status": "413",
+        "description": "The request body is over the cap.",
+        "schema": "Error"
+      },
+      {
+        "status": "415",
+        "description": "The request body is not application/json.",
+        "schema": "Error"
+      },
+      {
+        "status": "429",
+        "description": "This tenant has no calls left for now.",
+        "schema": "Error"
+      },
+      {
+        "status": "500",
+        "description": "The answer could not be read, or it was over the response cap and was refused whole.",
+        "schema": "Error"
+      },
+      {
+        "status": "503",
+        "description": "The request ran past its deadline.",
+        "schema": "Error"
+      }
+    ],
+    "curl": "curl -sS -X POST \"https://api.ipsoplatform.io/v1/verdicts/live\" \\\n  -H \"X-Ipso-Agent-Pin: $IPSO_AGENT_PIN\" \\\n  -H \"X-Ipso-Timestamp: $IPSO_TIMESTAMP\" \\\n  -H \"X-Ipso-Signature: $IPSO_SIGNATURE\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"check\":\"plan\",\"report\":{\"report_version\":1,\"ipso_version\":\"example\",\"evaluated_at\":\"2026-03-01T00:00:00Z\",\"env\":\"example\",\"build_sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"verdicts\":[{\"decision_id\":\"00000000000000000000000000\",\"slug\":\"a-a\",\"check_index\":0,\"mode\":\"block\",\"result\":\"pass\",\"violations\":0}],\"plan_sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\"},\"sarif_sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\"}'"
+  },
+  {
+    "operationId": "analyze_verifiability",
+    "method": "post",
+    "path": "/v1/verifiability",
+    "summary": "Analyze decision prose for verifiability, candidate premises, and candidate checks (ADR-0161).",
+    "description": "Evaluates drafted decision prose for hedging or vagueness and returns candidate premises and candidate checks (deterministic templates, OPA Rego, or EDR 1.1 engine llm specs). When LLM authoring assist is enabled for the tenant, AI-generated outputs carry model_id and prompt_version; otherwise deterministic heuristic analysis runs. This route reads only.",
+    "tags": [
+      "review"
+    ],
+    "auth": "Bearer token or session cookie. The tenant is the one the credential speaks for.",
+    "role": "a role that allows this route",
+    "parameters": [],
+    "body": "VerifiabilityRequest",
+    "responses": [
+      {
+        "status": "200",
+        "description": "Verifiability diagnosis and candidate checks.",
+        "schema": "VerifiabilityDiagnosis"
+      },
+      {
+        "status": "400",
+        "description": "The query, the path, or the body is not usable.",
+        "schema": "Error"
+      },
+      {
+        "status": "401",
+        "description": "No bearer token or session cookie, or one that is not valid. A session cookie that is repeated, malformed, unknown, or expired is cleared in the answer.",
+        "schema": "Error"
+      },
+      {
+        "status": "403",
+        "description": "The token speaks for no principal of a tenant here, no role of the principal allows this operation, or a request that could change state came from another origin with a session cookie. The answer says nothing more about the resource.",
+        "schema": "Error"
+      },
+      {
+        "status": "413",
+        "description": "The request body is over the cap.",
+        "schema": "Error"
+      },
+      {
+        "status": "415",
+        "description": "The request body is not application/json.",
+        "schema": "Error"
+      },
+      {
+        "status": "429",
+        "description": "This tenant has no calls left for now.",
+        "schema": "Error"
+      },
+      {
+        "status": "500",
+        "description": "The answer could not be read, or it was over the response cap and was refused whole.",
+        "schema": "Error"
+      },
+      {
+        "status": "503",
+        "description": "The request ran past its deadline.",
+        "schema": "Error"
+      }
+    ],
+    "curl": "curl -sS -X POST \"https://api.ipsoplatform.io/v1/verifiability\" \\\n  -H \"Authorization: Bearer $IPSO_TOKEN\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"title\":\"example\",\"statement\":\"example\",\"context\":\"example\",\"repo\":\"acme/payments\",\"env\":\"example\"}'"
+  },
+  {
+    "operationId": "list_waivers",
+    "method": "get",
+    "path": "/v1/waivers",
+    "summary": "List the waivers whose period covers the valid time.",
+    "description": "A waiver's reason and approver are not returned (ADR-0054, ADR-0055).",
+    "tags": [
+      "registry"
+    ],
+    "auth": "Bearer token or session cookie. The tenant is the one the credential speaks for.",
+    "role": "a role that allows this route",
+    "parameters": [
+      {
+        "name": "valid",
+        "in": "query",
+        "required": false,
+        "description": "The valid time. Absent means now, and the answer echoes the time used.",
+        "schema": "string",
+        "example": "2026-03-01T00:00:00Z"
+      },
+      {
+        "name": "known",
+        "in": "query",
+        "required": false,
+        "description": "The transaction time. Absent means now, and the answer echoes the time used.",
+        "schema": "string",
+        "example": "2026-03-01T00:00:00Z"
+      },
+      {
+        "name": "limit",
+        "in": "query",
+        "required": false,
+        "description": "",
+        "schema": "integer",
+        "example": "1"
+      },
+      {
+        "name": "before",
+        "in": "query",
+        "required": false,
+        "description": "The last id of the previous page.",
+        "schema": "string",
+        "example": "00000000-0000-4000-8000-000000000001"
+      }
+    ],
+    "body": "",
+    "responses": [
+      {
+        "status": "200",
+        "description": "One page of waivers, by id from the highest.",
+        "schema": "WaiverPage"
+      },
+      {
+        "status": "400",
+        "description": "The query, the path, or the body is not usable.",
+        "schema": "Error"
+      },
+      {
+        "status": "401",
+        "description": "No bearer token or session cookie, or one that is not valid. A session cookie that is repeated, malformed, unknown, or expired is cleared in the answer.",
+        "schema": "Error"
+      },
+      {
+        "status": "403",
+        "description": "The token speaks for no principal of a tenant here, no role of the principal allows this operation, or a request that could change state came from another origin with a session cookie. The answer says nothing more about the resource.",
+        "schema": "Error"
+      },
+      {
+        "status": "429",
+        "description": "This tenant has no calls left for now.",
+        "schema": "Error"
+      },
+      {
+        "status": "500",
+        "description": "The answer could not be read, or it was over the response cap and was refused whole.",
+        "schema": "Error"
+      },
+      {
+        "status": "503",
+        "description": "The request ran past its deadline.",
+        "schema": "Error"
+      }
+    ],
+    "curl": "curl -sS -X GET \"https://api.ipsoplatform.io/v1/waivers\" \\\n  -H \"Authorization: Bearer $IPSO_TOKEN\""
+  },
+  {
+    "operationId": "record_waiver",
+    "method": "post",
+    "path": "/v1/waivers",
+    "summary": "Record a waiver with an expiry.",
+    "description": "Only a person takes it, so an agent receives 403, and the role policy must cover every scope the request names (ADR-0108, ADR-0109). The approver is the authenticated person and is never in the body (ADR-0076, ADR-0054). The period is half open and at most 90 days, and it must sit inside a current row of the decision. A waiver whose scope is not on or under the scopes of the decision, or whose period the decision does not contain, is 409. The answer leaves out the reason and the approver, as the read does.",
+    "tags": [
+      "registry"
+    ],
+    "auth": "Bearer token or session cookie. The tenant is the one the credential speaks for.",
+    "role": "a role that allows this route",
+    "parameters": [],
+    "body": "WaiverRequest",
+    "responses": [
+      {
+        "status": "201",
+        "description": "The waiver that was recorded.",
+        "schema": "Waiver"
+      },
+      {
+        "status": "400",
+        "description": "The query, the path, or the body is not usable.",
+        "schema": "Error"
+      },
+      {
+        "status": "401",
+        "description": "No bearer token or session cookie, or one that is not valid. A session cookie that is repeated, malformed, unknown, or expired is cleared in the answer.",
+        "schema": "Error"
+      },
+      {
+        "status": "403",
+        "description": "The token speaks for no principal of a tenant here, no role of the principal allows this operation, or a request that could change state came from another origin with a session cookie. The answer says nothing more about the resource.",
+        "schema": "Error"
+      },
+      {
+        "status": "404",
+        "description": "An id the request names is not one of this tenant's, or a premise has no open review reason.",
+        "schema": "Error"
+      },
+      {
+        "status": "409",
+        "description": "The registry refuses the change because of what it already holds, such as a repeat, a scope that still has a child or a role binding, a supersession the decisions do not span, or a waiver outside its decision. The answer does not say which.",
+        "schema": "Error"
+      },
+      {
+        "status": "413",
+        "description": "The request body is over the cap.",
+        "schema": "Error"
+      },
+      {
+        "status": "415",
+        "description": "The request body is not application/json.",
+        "schema": "Error"
+      },
+      {
+        "status": "429",
+        "description": "This tenant has no calls left for now.",
+        "schema": "Error"
+      },
+      {
+        "status": "500",
+        "description": "The answer could not be read, or it was over the response cap and was refused whole.",
+        "schema": "Error"
+      },
+      {
+        "status": "503",
+        "description": "The request ran past its deadline.",
+        "schema": "Error"
+      }
+    ],
+    "curl": "curl -sS -X POST \"https://api.ipsoplatform.io/v1/waivers\" \\\n  -H \"Authorization: Bearer $IPSO_TOKEN\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"decision_id\":\"00000000-0000-4000-8000-000000000001\",\"scope_id\":\"00000000-0000-4000-8000-000000000002\",\"reason\":\"example\",\"valid_from\":\"2026-06-01T00:00:00Z\",\"expires_at\":\"2026-07-01T00:00:00Z\",\"ticket_ref\":\"example\"}'"
+  }
+]

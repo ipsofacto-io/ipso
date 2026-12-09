@@ -1,0 +1,16 @@
+---
+title: "Advisory and authoritative checks"
+description: "A hook can warn. A required pull request check is the authoritative gate."
+---
+
+`ipso check` on a pull request is authoritative: a blocking violation fails the check. A hook on one laptop is a convenience. Some agents can only warn, some fail open when `ipso` is missing, and a shell command can hide the file it touches.
+
+<RiveScene file="/rive/pipeline.riv" artboard="Pipeline" stateMachine="Flow" label="Record, compiler, and gate">
+  <PipelineScene />
+</RiveScene>
+
+The simulator uses three fixtures of one decision, "no public bucket ACL". The receipt is fixture data, with a fingerprint and a signature filled in so the component is not showing placeholders.
+
+<EdrGateSimulator />
+
+`advise` never stops an edit. `warn` asks a person where the agent can ask. `block` denies the edit when the hook can deny it. The matrix is in [Agent hooks](/how-to/cli/hooks). Rules files for an agent with no hook are advisory. The required CI check is not.

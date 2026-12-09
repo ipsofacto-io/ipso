@@ -1,0 +1,103 @@
+import { useEffect, useId, useRef, useState } from "react";
+import { MagnifyingGlass } from "@phosphor-icons/react";
+
+import type { SearchHit } from "../search";
+
+export function SearchDialog() {
+  const [open, setOpen] = useState(false);
+  const [term, setTerm] = useState("");
+  const [hits, setHits] = useState<SearchHit[]>([]);
+  const [status, setStatus] = useState<"idle" | "loading" | "done" | "error">("idle");
+  const input = useRef<HTMLInputElement>(null);
+  const titleId = useId();
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setOpen((value) => !value);
+      }
+      if (event.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  useEffect(() => {
+    if (open) input.current?.focus();
+  }, [open]);
+
+  useEffect(() => {
+    if (!open || term.trim().length < 2) {
+      setHits([]);
+      setStatus("idle");
+      return;
+    }
+    setStatus("loading");
+    setHits([]);
+    const controller = new AbortController();
+    const handle = window.setTimeout(() => {
+      void fetch(`/api/search?q=${encodeURIComponent(term)}`, { signal: controller.signal })
+        .then((response) => {
+          if (!response.ok) throw new Error("search");
+          return response.json() as Promise<{ results?: SearchHit[] }>;
+        })
+        .then((body) => {
+          if (controller.signal.aborted) return;
+          setHits(body.results ?? []);
+          setStatus("done");
+        })
+        .catch(() => {
+          if (controller.signal.aborted) return;
+          setHits([]);
+          setStatus("error");
+        });
+    }, 120);
+    return () => {
+      controller.abort();
+      window.clearTimeout(handle);
+    };
+  }, [open, term]);
+
+  return (
+    <>
+      <button type="button" className="docs-search-open" onClick={() => setOpen(true)}>
+        <MagnifyingGlass size={18} aria-hidden="true" />
+        Search
+        <kbd>Cmd K</kbd>
+      </button>
+      {open ? (
+        <div className="docs-search-backdrop" onClick={() => setOpen(false)}>
+          <div
+            className="docs-search"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={titleId}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <h2 id={titleId}>Search the docs</h2>
+            <label>
+              Query
+              <input ref={input} value={term} onChange={(event) => setTerm(event.target.value)} placeholder="Type at least two letters" />
+            </label>
+            <ul>
+              {hits.map((hit) => (
+                <li key={hit.url}>
+                  <a href={hit.url} onClick={() => setOpen(false)}>
+                    {hit.title}
+                  </a>
+                  {hit.description ? <span>{hit.description}</span> : null}
+                </li>
+              ))}
+            </ul>
+            {status === "done" && hits.length === 0 ? <p>No matches.</p> : null}
+            {status === "error" ? <p>Search is unavailable.</p> : null}
+            <button type="button" onClick={() => setOpen(false)}>
+              Close
+            </button>
+          </div>
+        </div>
+      ) : null}
+    </>
+  );
+}

@@ -1,0 +1,22 @@
+{
+  "title": "CLI guides",
+  "pages": [
+    "hooks",
+    "platforms",
+    "rules-files",
+    "github-action",
+    "gitlab",
+    "azure-pipelines",
+    "atlantis",
+    "kubernetes",
+    "baseline",
+    "adapters",
+    "templates",
+    "eslint-rules",
+    "semgrep-templates",
+    "archunit-rules",
+    "deliver"
+  ],
+  "collapsible": true,
+  "defaultOpen": true
+}

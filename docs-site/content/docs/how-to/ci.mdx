@@ -1,0 +1,12 @@
+---
+title: "CI pipelines"
+description: "Run ipso in GitHub Actions, GitLab CI, and Azure Pipelines."
+---
+
+A pipeline runs the same commands a person runs locally. Start with `ipso check` and `ipso compile`, then the engine checks the repository actually uses.
+
+- GitHub Actions, including the reusable action and SARIF upload: [GitHub Action](/how-to/cli/github-action)
+- GitLab CI: [GitLab](/how-to/cli/gitlab)
+- Azure Pipelines: [Azure Pipelines](/how-to/cli/azure-pipelines)
+
+`ipso check ci` evaluates a CI job evidence file for a commit. A missing job or a job that did not conclude `success` fails closed. That result cannot be baselined. Use a waiver with an expiry when a control did not run and a person accepts that for a period.

@@ -1,0 +1,347 @@
+---
+title: "Install the control plane"
+description: "The supported install is the Helm chart at charts/ipso and the Compose bundle at deploy/bundle. The file compose.yaml in the repository root is the laptop stack, with Dex and a"
+---
+
+This page is a pinned copy of a public file from ipsofacto-io/ipso-server at `a3edd9e51f42f5dd8c1178a7211260ae9ea232af`.
+
+Copyright 2026 Luca Bertelli.
+
+It is licensed under the Functional Source License, Version 1.1, ALv2 Future License. It is not covered by the Apache-2.0 license of ipso. The terms are:
+
+# Functional Source License, Version 1.1, ALv2 Future License
+
+## Abbreviation
+
+FSL-1.1-ALv2
+
+## Notice
+
+Copyright 2026 Luca Bertelli
+
+## Terms and Conditions
+
+### Licensor ("We")
+
+The party offering the Software under these Terms and Conditions.
+
+### The Software
+
+The "Software" is each version of the software that we make available under
+these Terms and Conditions, as indicated by our inclusion of these Terms and
+Conditions with the Software.
+
+### License Grant
+
+Subject to your compliance with this License Grant and the Patents,
+Redistribution and Trademark clauses below, we hereby grant you the right to
+use, copy, modify, create derivative works, publicly perform, publicly display
+and redistribute the Software for any Permitted Purpose identified below.
+
+### Permitted Purpose
+
+A Permitted Purpose is any purpose other than a Competing Use. A Competing Use
+means making the Software available to others in a commercial product or
+service that:
+
+1. substitutes for the Software;
+
+2. substitutes for any other product or service we offer using the Software
+   that exists as of the date we make the Software available; or
+
+3. offers the same or substantially similar functionality as the Software.
+
+Permitted Purposes specifically include using the Software:
+
+1. for your internal use and access;
+
+2. for non-commercial education;
+
+3. for non-commercial research; and
+
+4. in connection with professional services that you provide to a licensee
+   using the Software in accordance with these Terms and Conditions.
+
+### Patents
+
+To the extent your use for a Permitted Purpose would necessarily infringe our
+patents, the license grant above includes a license under our patents. If you
+make a claim against any party that the Software infringes or contributes to
+the infringement of any patent, then your patent license to the Software ends
+immediately.
+
+### Redistribution
+
+The Terms and Conditions apply to all copies, modifications and derivatives of
+the Software.
+
+If you redistribute any copies, modifications or derivatives of the Software,
+you must include a copy of or a link to these Terms and Conditions and not
+remove any copyright notices provided in or with the Software.
+
+### Disclaimer
+
+THE SOFTWARE IS PROVIDED "AS IS" AND WITHOUT WARRANTIES OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING WITHOUT LIMITATION WARRANTIES OF FITNESS FOR A PARTICULAR
+PURPOSE, MERCHANTABILITY, TITLE OR NON-INFRINGEMENT.
+
+IN NO EVENT WILL WE HAVE ANY LIABILITY TO YOU ARISING OUT OF OR RELATED TO THE
+SOFTWARE, INCLUDING INDIRECT, SPECIAL, INCIDENTAL OR CONSEQUENTIAL DAMAGES,
+EVEN IF WE HAVE BEEN INFORMED OF THEIR POSSIBILITY IN ADVANCE.
+
+### Trademarks
+
+Except for displaying the License Details and identifying us as the origin of
+the Software, you have no right under these Terms and Conditions to use our
+trademarks, trade names, service marks or product names.
+
+## Grant of Future License
+
+We hereby irrevocably grant you an additional license to use the Software under
+the Apache License, Version 2.0 that is effective on the second anniversary of
+the date we make the Software available. On or after that date, you may use the
+Software under the Apache License, Version 2.0, in which case the following
+will apply:
+
+Licensed under the Apache License, Version 2.0 (the "License"); you may not use
+this file except in compliance with the License.
+
+You may obtain a copy of the License at
+
+http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software distributed
+under the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR
+CONDITIONS OF ANY KIND, either express or implied. See the License for the
+specific language governing permissions and limitations under the License.
+
+The supported install is the Helm chart at `charts/ipso` and the Compose bundle at `deploy/bundle`. The file `compose.yaml` in the repository root is the laptop stack, with Dex and a test user, and it is not this install. The decisions are ADR-0140.
+
+You need Helm 4 and Kubernetes 1.29 or newer for the chart, or Docker Compose v2 for the bundle. The api process discovers an https identity provider at start. The chart and the bundle do not run one, and they do not create a person unless you ask them to.
+
+## Chart values
+
+| Value | Default | What it does |
+| --- | --- | --- |
+| `image.repository` | `ghcr.io/ipsofacto-io/ipso-server` | Server image. The reference is `repository@digest`. A tag is refused. |
+| `image.digest` | empty | Required. No server image is published yet, so a cluster install loads one you built and sets this to its digest. |
+| `existingSecret` | empty | Required. Name of a Secret you create. The chart does not create a Secret and does not read passwords from values. |
+| `tenantID` | empty | Required. The one tenant this release serves. |
+| `oidc.issuer` | empty | Required. https issuer. |
+| `oidc.audience` | empty | Required. Client id the api accepts as the token audience. |
+| `oidc.caSecretKey` | empty | Optional key in `existingSecret` whose PEM replaces the api trust store. Leave it empty for a public issuer. Do not set it on the worker: premise probes need the public roots. |
+| `oidc.namespace` | empty | Namespace of an in-cluster issuer that is not in the release namespace. Empty leaves that path closed. A public issuer does not need it. |
+| `oidc.port` | `443` | Port in the issuer URL. Used only when `oidc.namespace` is set. |
+| `bootstrap.enabled` | `false` | When true, a Job creates the tenant and its first person. |
+| `bootstrap.kekSecret` | empty | Secret that holds key `tenant-kek`, mounted only on that Job. |
+| `postgresql.enabled` | `true` | In-cluster PostgreSQL 18. Set false to use a database you prepared. |
+| `postgresql.cidr` | empty | When PostgreSQL is external, egress to TCP 5432. Empty allows any address except link-local. |
+| `front.tls.enabled` | `false` | Adds `Strict-Transport-Security` on the front. The chart does not terminate TLS. |
+| `api.replicas` | `1` | Api pods. |
+| `worker.replicas` | `1` | Worker pods. Two workers for the same tenant are supported. |
+| `networkPolicy.enabled` | `true` | Default-deny policies for the chart's pods. |
+
+The front Service is ClusterIP. Ingress is not installed. Nothing in the default values is a password or a client secret.
+
+## Secret
+
+Create the Secret before `helm install`. With in-cluster PostgreSQL and a release named `ipso`, the database host is `ipso-postgresql` (the Service <code>{"{{ fullname }}-postgresql"}</code>).
+
+```sh
+kubectl create secret generic ipso -n ipso \
+  --from-literal=postgres-password='replace-me' \
+  --from-literal=migrate-password='replace-me' \
+  --from-literal=app-password='replace-me' \
+  --from-literal=database-url='postgres://ipso_app:replace-me@ipso-postgresql:5432/ipso?sslmode=disable' \
+  --from-literal=migrate-database-url='postgres://ipso_migrate:replace-me@ipso-postgresql:5432/ipso?sslmode=disable'
+```
+
+`migrate-database-url` is mounted only on the migrate Job. `database-url` is mounted on the api, the worker, and the bootstrap Job. When PostgreSQL is external, omit the three password keys and point the URLs at that host. The database must already have the roles, the empty database, and `ipso.current_tenant()` from `charts/ipso/files/postgres-init.sh`.
+
+A private issuer CA is an extra key, named by `oidc.caSecretKey`:
+
+```sh
+kubectl create secret generic ipso -n ipso --from-file=oidc-ca.pem=ca.pem --dry-run=client -o yaml | kubectl apply -f -
+```
+
+Apply that together with the other keys. `SSL_CERT_FILE` replaces Go's pool, so the file has to contain every root the api should trust.
+
+The bootstrap key is a different Secret:
+
+```sh
+kubectl create secret generic ipso-kek -n ipso --from-literal=tenant-kek="$(openssl rand -base64 32)"
+```
+
+Turn `bootstrap.enabled` off after the Job succeeds, upgrade, and delete `ipso-kek`. A later upgrade does not need the key.
+
+### Sealed Secrets
+
+The chart does not install a controller. You encrypt the Secret above and apply the result yourself. `existingSecret` is the name of the Secret the controller writes.
+
+```yaml
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  name: ipso
+  namespace: ipso
+spec:
+  encryptedData:
+    database-url: ""
+    migrate-database-url: ""
+    postgres-password: ""
+    migrate-password: ""
+    app-password: ""
+  template:
+    metadata:
+      name: ipso
+      namespace: ipso
+```
+
+`kubeseal` fills `encryptedData`. Leave the real values out of the chart and out of git.
+
+### External Secrets
+
+The chart does not install External Secrets either. An `ExternalSecret` you apply can write the same Secret name:
+
+```yaml
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: ipso
+  namespace: ipso
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    name: your-store
+    kind: SecretStore
+  target:
+    name: ipso
+  data:
+    - secretKey: database-url
+      remoteRef:
+        key: ipso/database-url
+    - secretKey: migrate-database-url
+      remoteRef:
+        key: ipso/migrate-database-url
+```
+
+Add the password keys the same way when PostgreSQL runs in the cluster.
+
+## Install
+
+```sh
+helm upgrade --install ipso charts/ipso --namespace ipso --create-namespace \
+  --set-string image.digest=sha256:the-digest-you-loaded \
+  --set-string existingSecret=ipso \
+  --set-string tenantID=00000000-0000-4000-8000-000000000001 \
+  --set-string oidc.issuer=https://idp.example.com/ \
+  --set-string oidc.audience=ipso-api
+kubectl --namespace ipso rollout status statefulset/ipso-postgresql --timeout=10m
+kubectl --namespace ipso rollout status deploy/ipso-api --timeout=10m
+kubectl --namespace ipso rollout status deploy/ipso-worker --timeout=10m
+kubectl --namespace ipso rollout status deploy/ipso-front --timeout=10m
+```
+
+`--set-string` keeps the digest and the issuer as strings. Those values are stored in the Helm release Secret. A database URL or a key belongs in `existingSecret`. Helm returns after the migrate Job and, when you enabled it, the bootstrap Job. On a first install those Jobs run after the workloads are created, and the api and the worker restart until the schema and the tenant exist. That is what the startup probes are for. Leave off `--wait`. In Helm 4 that flag selects the watcher strategy, which requires the api to be ready before the post-install Jobs run. Wait for the rollouts after Helm returns. Skip the StatefulSet when `postgresql.enabled` is false.
+
+To create the first person on that install, also set `bootstrap.enabled=true`, `bootstrap.kekSecret`, `bootstrap.tenantName`, `bootstrap.person`, `bootstrap.personName`, and `bootstrap.subject`. The issuer and the subject are the ones your identity provider puts on that person. The Job is safe to run again with the same arguments and refuses different ones.
+
+`GET /healthz` on the front returns 204 after the api has passed its start gates: the application role, a tenant row, and the issuer's metadata. It does not check a token. Every other route still requires the issuer.
+
+## Network
+
+Each chart pod is default-deny when `networkPolicy.enabled` is true. DNS is allowed. The api may reach pods in the release namespace, and TCP 443 on public addresses. Set `oidc.namespace` and `oidc.port` when the issuer is an in-cluster Service in another namespace: that opens TCP to pods in that namespace on that port, and it does not open the private ranges. The worker may reach PostgreSQL, and TCP 80 and 443 on public addresses, which is the premise probe. The migrate Job, the bootstrap Job, and the worker do not get the api's open namespace egress. Public allows exclude `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, and `169.254.0.0/16`.
+
+kindnet does not enforce NetworkPolicy, and a default k3s install does not either. The manifest is still applied. A cluster enforces it when its CNI does.
+
+The chart does not deploy `ipso-server webhooks`. That process is the one that should be allowed to reach a Git provider, and this chart does not grant the api or the worker a reason to hold GitHub App credentials.
+
+## Reindex
+
+River's reindexer is off, because `ipso_app` does not own `river.river_job` and does not have `MAINTAIN`. Connect as `ipso_migrate`, or as another role that owns the table, and run:
+
+```sql
+REINDEX TABLE river.river_job;
+```
+
+Do not run it as `ipso_app`. A worker killed while a sweep is running leaves that job `running`. River's rescuer moves it after about an hour. That skips one tick. The sweep reads what is due, so the notice is delayed and not lost. The worker's connection has to be a session connection. A transaction-mode pooler in front of PostgreSQL does not work.
+
+## Upgrade
+
+`helm upgrade` rolls the api and the worker with `maxUnavailable: 0` and runs the migrate Job again. Migrations are forward-only. Wait for the rollouts the same way as the install, and leave off `--wait`.
+
+No chart version has been published, so there is no product N-2 yet. The support promise still starts at GA. Until then, `ci / chart` builds an image with the two highest goose files removed, installs it on kind, and upgrades to the image that has them. It checks `/healthz` and `max(version_id)` in `goose_db_version`. The job's limit is 30 minutes, including that install reaching `/healthz`.
+
+Publishing `oci://ghcr.io/ipsofacto-io/charts/ipso` and signing the image with keyless cosign are the release workflow, not this chart.
+
+## HSTS
+
+Set `front.tls.enabled` to `true` when a proxy in front of the Service terminates TLS. The header is `Strict-Transport-Security: max-age=31536000`. The chart does not create a certificate or an Ingress.
+
+## Compose bundle
+
+```sh
+cp deploy/bundle/.env.example deploy/bundle/.env
+# Fill deploy/bundle/.env. Every empty value refuses to start.
+docker compose -f deploy/bundle/compose.yaml --env-file deploy/bundle/.env up --build
+docker compose -f deploy/bundle/compose.yaml --env-file deploy/bundle/.env --profile bootstrap run --rm bootstrap
+```
+
+The repository `deploy/bundle/compose.yaml` above builds the server image locally with `--build`; for air-gapped hosts, use the digest-pinned `deploy/bundle/compose.yaml` inside the verified `ipso-airgap.tar` in [Air-gapped bundle](#air-gapped-bundle), which has no `build:` stanza.
+
+The front listens on port 8080. There is no default user. The api restarts until the issuer answers and the bootstrap command has created the tenant. PostgreSQL is not published on the host.
+
+For browser sign-in, set `IPSO_PUBLIC_URL` and `IPSO_LOGIN_PROVIDERS` on the api the way [docs/login.md](/how-to/server/login) describes. A private CA is a file you mount on the api only, with `SSL_CERT_FILE` pointing at it. That variable replaces the public roots for that process, so the worker does not get it.
+
+`docker compose -f deploy/bundle/compose.yaml down --volumes` removes the database.
+
+## Air-gapped bundle
+
+`ci / airgap` builds `ghcr.io/ipsofacto-io/ipso-server` from this repository and packs it with the PostgreSQL and nginx digests the chart already pins, the packaged chart, and `deploy/bundle` (ADR-0143). The tar also has a CycloneDX SBOM for each image, a sigstore bundle for each signature and each SBOM attestation, a signed `manifest.sha256` (`signatures/manifest.sigstore.json`) covering every non-bootstrap file in the tar (every file except `manifest.sha256` and `signatures/manifest.sigstore.json`, including `trusted-root.json`, the SBOMs, and the image and chart `.sigstore.json` bundles), the public Sigstore trusted root captured when the tar was built, and `airgap-values.yaml`, which sets only `image.digest`. Dex and the kind node are not in the tar. The job signs with keyless cosign 3.1.4, does not push to GHCR, and uploads the `ipso-airgap` artifact only on `push` to `main`. Publishing `oci://ghcr.io/ipsofacto-io/charts/ipso` stays the release workflow.
+
+The image signature covers the manifest digest, and `signatures/manifest.sigstore.json` covers `manifest.sha256` (`trusted-root.json`, `airgap-values.yaml`, `deploy/bundle/compose.yaml`, `deploy/bundle/.env.example`, `deploy/compose/postgres-init.sh`, `deploy/compose/nginx.conf`, the SBOMs, `chart/ipso-*.tgz`, the image and chart `.sigstore.json` bundles, and the image layout blobs). The certificate is the `ci` workflow on `refs/heads/main` in `ipsofacto-io/ipso-server`, issued by `https://token.actions.githubusercontent.com` (same-repository `pull_request` and `merge_group` CI self-tests sign against that run's exact PR or merge-queue ref and upload no artifact). In production, fetch `trusted-root-oob.json` out of band on an online workstation from Sigstore TUF with `cosign trusted-root create --with-default-services --out trusted-root-oob.json && sha256sum trusted-root-oob.json > trusted-root-oob.json.sha256`, verify `sha256sum -c trusted-root-oob.json.sha256` on the air-gapped host after media transfer, and keep `trusted-root-oob.json` outside the extraction directory, inspect `tar -tf ipso-airgap.tar` for unexpected paths or non-regular entries, extract only `manifest.sha256` and `signatures/manifest.sigstore.json` first (at most 4 MiB each), verify `manifest.sha256` offline inside `unshare --net` against `trusted-root-oob.json`, and then extract and verify the remaining regular files (including `trusted-root.json`) against `manifest.sha256` (or run <code>{"AIRGAP_ARCHIVE=$PWD/ipso-airgap.tar AIRGAP_TRUSTED_ROOT=$PWD/trusted-root-oob.json AIRGAP_TRUSTED_ROOT_SHA256=$(awk '{print $1}' trusted-root-oob.json.sha256) bash deploy/airgap/ci.sh verify"}</code>, which verifies `AIRGAP_TRUSTED_ROOT` against `AIRGAP_TRUSTED_ROOT_SHA256` before bootstrap extraction) before checking the image layouts and chart archive against `trusted-root-oob.json`. PostgreSQL and nginx are the pinned index digests, signed by that workflow, and `images/postgres` and `images/nginx` are sparse OCI layouts carrying each signed index, its linux/amd64 manifest, config, and layers, and the referrer bundles. Also check after verification that `airgap-values.yaml` and `deploy/bundle/compose.yaml` name the server digest `cosign verify` reported for `images/ipso-server`.
+
+```sh
+# 0. Verify the external TUF root across sneakernet transfer; keep trusted-root-oob.json outside airgap-extract.
+sha256sum -c trusted-root-oob.json.sha256
+
+# 1. Extract only the two bootstrap files into a fresh directory.
+mkdir airgap-extract && cd airgap-extract
+tar --no-same-owner --no-same-permissions -xf ../ipso-airgap.tar manifest.sha256 signatures/manifest.sigstore.json
+unshare --user --map-root-user --net -- cosign verify-blob \
+  --bundle signatures/manifest.sigstore.json \
+  --trusted-root ../trusted-root-oob.json \
+  --certificate-identity-regexp '^https://github\.com/ipsofacto-io/ipso-server/\.github/workflows/ci\.yml@refs/heads/main$' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  manifest.sha256
+
+# 2. If you transferred deploy/airgap/ci.sh from a verified checkout of the matching git commit alongside the archive (ci.sh is not packaged inside ipso-airgap.tar), prefer `AIRGAP_ARCHIVE=$PWD/../ipso-airgap.tar AIRGAP_TRUSTED_ROOT=$PWD/../trusted-root-oob.json AIRGAP_TRUSTED_ROOT_SHA256=$(awk '{print $1}' ../trusted-root-oob.json.sha256) bash deploy/airgap/ci.sh verify` for streaming extraction; otherwise run the manual `cosign` steps here after inspecting `tar -tvf`, extracting only the canonical relative paths listed in the verified manifest and checking every digest.
+sed 's/^[0-9a-f]\{64\}  //' manifest.sha256 > ../manifest.files
+tar --no-same-owner --no-same-permissions --no-recursion -xf ../ipso-airgap.tar -T ../manifest.files
+rm -f ../manifest.files
+sha256sum -c manifest.sha256
+
+# 3. Verify image layouts, CycloneDX attestations, and the chart archive offline against ../trusted-root-oob.json (never pass the extracted in-tar trusted-root.json to --trusted-root).
+unshare --user --map-root-user --net -- cosign verify --local-image images/ipso-server \
+  --trusted-root ../trusted-root-oob.json \
+  --certificate-identity-regexp '^https://github\.com/ipsofacto-io/ipso-server/\.github/workflows/ci\.yml@refs/heads/main$' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+unshare --user --map-root-user --net -- cosign verify-attestation --local-image images/ipso-server --type cyclonedx \
+  --trusted-root ../trusted-root-oob.json \
+  --certificate-identity-regexp '^https://github\.com/ipsofacto-io/ipso-server/\.github/workflows/ci\.yml@refs/heads/main$' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+unshare --user --map-root-user --net -- cosign verify-blob --bundle signatures/chart.sigstore.json \
+  --trusted-root ../trusted-root-oob.json \
+  --certificate-identity-regexp '^https://github\.com/ipsofacto-io/ipso-server/\.github/workflows/ci\.yml@refs/heads/main$' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  chart/ipso-*.tgz
+```
+
+Repeat `verify` and `verify-attestation` with `images/postgres` and `images/nginx` (the v1 air-gapped tar ships `linux/amd64` container layers). Load `images/ipso-server`, `images/postgres`, and `images/nginx` into the cluster, and tag `repository@digest` for the server digest in `airgap-values.yaml` and for the PostgreSQL and nginx index digests in the chart. When importing `images/ipso-server` with `ctr`, pass `--base-name ghcr.io/ipsofacto-io/ipso-server --digests`; when importing `images/postgres` and `images/nginx`, replace `index.json` in the import stream with <code>{"blobs/sha256/<index-digest>"}</code> and pass <code>{"--index-name <repository>@<index-digest> --platform linux/amd64"}</code> (as `deploy/airgap/ci.sh` does) so containerd stores the exact signed index digest. With registry egress closed:
+
+```sh
+helm upgrade --install ipso chart/ipso-*.tgz --namespace ipso \
+  -f airgap-values.yaml -f your-values.yaml
+```
+
+`your-values.yaml` names the Secret, the tenant, and the issuer, as in the chart section above (`deploy/airgap/ci.sh` is a repository script outside `ipso-airgap.tar`: `verify` is the standalone operator verifier requiring only `cosign`, `python3`, and `unshare`, whereas `install` is a CI-only `kind` and Dex self-test harness that blocks TCP 80 and 443 on the test node; production air-gapped environments must enforce full perimeter network isolation independently). The Compose file in the tar has no build. Load those same three runnable images into Docker and start it with `--env-file deploy/bundle/.env`.

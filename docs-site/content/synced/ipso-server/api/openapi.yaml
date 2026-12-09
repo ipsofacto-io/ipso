@@ -1,0 +1,4557 @@
+openapi: 3.1.0
+info:
+  title: ipso control plane API
+  version: 0.1.0
+  summary: Read the decision registry, the review queues, the audit answers and the CI verdicts of one tenant, and record what a person decides.
+  description: >-
+    The routes that write (ADR-0109) are actions only a person takes: each asks the role policy, which must cover
+    every scope the request names, and an agent gets 403. A waiver and an approval take the approver from the
+    session or the token and never from the body, and each write is logged with the principal in the same
+    transaction. A repeat, and a change the registry refuses because of what it already holds, is 409. The three export routes (ADR-0111) let an admin ask for the export of the tenant and download it. The three invitation routes (ADR-0127) let an admin invite a person, list the open invitations and revoke one. The three role binding routes (ADR-0128) let an admin list, grant and revoke the roles of the tenant's people and agents, and a revoke that would leave the tenant with no admin is 409. The one
+    route no person calls is POST /v1/verdicts, which a CI job calls with its own GitHub
+    Actions token and which stores the verdicts of one run (ADR-0102). Every other route asks the role policy
+    before it runs, and a principal no role of which allows the route gets 403 (ADR-0108). The five audit
+    routes and the audit log route (ADR-0126) need the auditor or the admin role. The tenant is always the one the bearer token or the session cookie speaks for, or,
+    for that upload, the one that owns the installation of the repository the signed token names. So no
+    route takes a tenant, and a query key `tenant` or `tenant_id` is 400. A request that carries an Authorization header is read as a bearer call, whatever
+    cookie it also carries.
+    A repeated query key, and a query key the operation does not list, are 400. Times are RFC 3339. Lists
+    page by id from the highest: pass the last `id` of a page as `before` to read the next one. An answer
+    over the response cap is refused whole with 500 `response too large` and never sent cut short. See
+    ADR-0090 in ipso-spec.
+  license:
+    name: FSL-1.1-ALv2
+    url: https://github.com/ipsofacto-io/ipso-server/blob/main/LICENSE
+security:
+  - bearerAuth: []
+  - sessionCookie: []
+tags:
+  - name: registry
+    description: Decisions, scopes, and waivers, as they were in force and as they were known.
+  - name: review
+    description: Proposals that wait for a person.
+  - name: audit
+    description: The five audit questions of section 2.3 (ADR-0055).
+  - name: verification
+    description: The verdicts a CI job uploads, and the per-repository and per-decision results (ADR-0102).
+  - name: export
+    description: The export of the whole tenant that an admin asks for and downloads (ADR-0111).
+  - name: identity
+    description: The invitations an admin makes so that a person can sign in for the first time (ADR-0127), and the role bindings an admin grants and revokes (ADR-0128).
+  - name: audit-log
+    description: The hash chain of the tenant's action log, as JSON lines (ADR-0126).
+paths:
+  /v1/resolve:
+    post:
+      operationId: resolve
+      tags: [registry]
+      summary: Resolve the decisions in force for each changed path of a check.
+      description: >-
+        A check request names the repo, the env, and every changed path, and gets one resolution for each
+        path (ADR-0051). Each decision is returned once, and a path names it by id, so an org-wide decision
+        is not repeated for every path (ADR-0092). An omitted field would match every scope and widen the
+        answer, so all three are required. Every path is read in one transaction. This route reads only.
+        It is POST because a list of paths does not fit a URL.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResolveRequest'
+      responses:
+        '200':
+          description: Each decision once, and one resolution for each path, in the order sent.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResolveAnswer'
+        '400':
+          $ref: '#/components/responses/InvalidQuery'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Timeout'
+  /v1/decisions:
+    get:
+      operationId: list_decisions
+      tags: [registry]
+      summary: List the decisions in force, each at its highest version.
+      parameters:
+        - name: q
+          in: query
+          required: false
+          description: Full-text search query over title, slug, statement, and tags.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 256
+        - $ref: '#/components/parameters/Valid'
+        - $ref: '#/components/parameters/Known'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Before'
+      responses:
+        '200':
+          description: One page of decisions, by id from the highest.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DecisionPage'
+        '400':
+          $ref: '#/components/responses/InvalidQuery'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Timeout'
+  /v1/decisions/{ref}:
+    get:
+      operationId: get_decision
+      tags: [registry]
+      summary: Read the decisions an id or a slug names.
+      description: A slug can name more than one decision. An id or slug that names nothing in this tenant is an empty list.
+      parameters:
+        - name: ref
+          in: path
+          required: true
+          description: A decision id or slug.
+          schema:
+            type: string
+            minLength: 1
+        - $ref: '#/components/parameters/Valid'
+        - $ref: '#/components/parameters/Known'
+      responses:
+        '200':
+          description: The decisions the ref names.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DecisionPage'
+        '400':
+          $ref: '#/components/responses/InvalidQuery'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Timeout'
+  /v1/scopes:
+    get:
+      operationId: list_scopes
+      tags: [registry]
+      summary: List the scope tree as it was known.
+      parameters:
+        - $ref: '#/components/parameters/Known'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Before'
+      responses:
+        '200':
+          description: One page of scopes, by id from the highest.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScopePage'
+        '400':
+          $ref: '#/components/responses/InvalidQuery'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Timeout'
+    post:
+      operationId: create_scope
+      tags: [registry]
+      summary: Create a scope.
+      description: >-
+        Only a person takes it, so an agent receives 403, and the role policy must cover every scope the request names (ADR-0108, ADR-0109). A scope is insert-only: a typo is corrected by retiring the node and creating another.
+        An org has no parent and every other kind has one, and the parent must be of a kind the node can sit under (ADR-0051).
+        Creating an org needs the role over the whole tenant.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateScopeRequest'
+      responses:
+        '201':
+          description: The scope that was created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Scope'
+        '400':
+          $ref: '#/components/responses/InvalidQuery'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Timeout'
+  /v1/scopes/{id}/parent:
+    put:
+      operationId: reparent_scope
+      tags: [registry]
+      summary: Move a scope under another parent.
+      description: >-
+        Only a person takes it, so an agent receives 403, and the role policy must cover every scope the request names (ADR-0108, ADR-0109). The node keeps its id, so every decision, waiver and role binding that names it follows (ADR-0056).
+        The role must cover the node and the new parent. A move under the node itself or one of its descendants, a parent of a kind the node cannot sit under, and a repo whose owner is not the org above the new parent are 409.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReparentScopeRequest'
+      responses:
+        '200':
+          description: The scope under its new parent.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Scope'
+        '400':
+          $ref: '#/components/responses/InvalidQuery'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Timeout'
+  /v1/scopes/{id}:
+    delete:
+      operationId: retire_scope
+      tags: [registry]
+      summary: Retire a scope.
+      description: >-
+        Only a person takes it, so an agent receives 403, and the role policy must cover every scope the request names (ADR-0108, ADR-0109). A scope that still has a child, or that a role binding still names, is 409: retire the children and remove the bindings first (ADR-0056, ADR-0108). A waiver or a decision that names the scope is kept.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: The scope was retired.
+        '400':
+          $ref: '#/components/responses/InvalidQuery'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Timeout'
+  /v1/supersessions:
+    post:
+      operationId: record_supersession
+      tags: [registry]
+      summary: Record that a decision replaces another from an instant.
+      description: >-
+        Only a person takes it, so an agent receives 403, and the role policy must cover every scope the request names (ADR-0108, ADR-0109). The role must cover every scope of both decisions. The insert closes the old decision in the same transaction (ADR-0052).
+        An instant that the two decisions do not both span, a decision that is already superseded, and a decision that already has a successor are 409.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SupersessionRequest'
+      responses:
+        '201':
+          description: The supersession that was recorded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Supersession'
+        '400':
+          $ref: '#/components/responses/InvalidQuery'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Timeout'
+  /v1/decisions/{decisionID}/grandfather-period:
+    post:
+      operationId: record_grandfather_period
+      tags: [registry]
+      summary: Record the grandfather period of a decision.
+      description: >-
+        Only a person takes it, so an agent receives 403, and the role policy must cover every scope the request names (ADR-0108, ADR-0109). The role must cover every scope of the decision. A decision has one period, ever, so a second is 409 (ADR-0052). A period with no end is a baseline.
+      parameters:
+        - name: decisionID
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GrandfatherRequest'
+      responses:
+        '201':
+          description: The period that was recorded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GrandfatherPeriod'
+        '400':
+          $ref: '#/components/responses/InvalidQuery'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Timeout'
+  /v1/decisions/{decisionID}/baselines:
+    post:
+      operationId: record_baseline
+      tags: [registry]
+      summary: Record the baseline of a decision in one repository.
+      description: >-
+        Only a person takes it, so an agent receives 403, and the role policy must cover every scope the request names (ADR-0108, ADR-0109). The role must cover every scope of the decision. A baseline holds the fingerprints of the violations that already exist, as digests and never paths or messages (ADR-0052, ADR-0059).
+        The decision needs its grandfather period first, and there is one baseline for each decision and repository, so a missing period and a second baseline are 409.
+        The web app sends the digests of the file that `ipso baseline export` writes, which holds no salt (ADR-0121). The body is at most 1 MiB, which is about 15,600 fingerprints, and a larger one is 413 with nothing stored.
+      parameters:
+        - name: decisionID
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BaselineRequest'
+      responses:
+        '201':
+          description: The baseline that was recorded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Baseline'
+        '400':
+          $ref: '#/components/responses/InvalidQuery'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Timeout'
+  /v1/decisions/{decisionID}/premises/{premiseID}/clearance:
+    post:
+      operationId: clear_premise_reason
+      tags: [registry]
+      summary: Clear the open review reason of a premise.
+      description: >-
+        Only a person takes it, so an agent receives 403, and the role policy must cover every scope the request names (ADR-0108, ADR-0109). The role must cover every scope of the decision. The clearance says an owner looked, and it does not change the decision (ADR-0053).
+        A premise with no open reason is 404. The worker writes the evaluation and the reason, and no route does. The body is an empty object.
+      parameters:
+        - name: decisionID
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: premiseID
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClearanceRequest'
+      responses:
+        '201':
+          description: The clearance that was recorded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Clearance'
+        '400':
+          $ref: '#/components/responses/InvalidQuery'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Timeout'
+  /v1/waivers:
+    get:
+      operationId: list_waivers
+      tags: [registry]
+      summary: List the waivers whose period covers the valid time.
+      description: A waiver's reason and approver are not returned (ADR-0054, ADR-0055).
+      parameters:
+        - $ref: '#/components/parameters/Valid'
+        - $ref: '#/components/parameters/Known'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Before'
+      responses:
+        '200':
+          description: One page of waivers, by id from the highest.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WaiverPage'
+        '400':
+          $ref: '#/components/responses/InvalidQuery'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Timeout'
+    post:
+      operationId: record_waiver
+      tags: [registry]
+      summary: Record a waiver with an expiry.
+      description: >-
+        Only a person takes it, so an agent receives 403, and the role policy must cover every scope the request names (ADR-0108, ADR-0109). The approver is the authenticated person and is never in the body (ADR-0076, ADR-0054). The period is half open and at most 90 days, and it must sit inside a current row of the decision.
+        A waiver whose scope is not on or under the scopes of the decision, or whose period the decision does not contain, is 409. The answer leaves out the reason and the approver, as the read does.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WaiverRequest'
+      responses:
+        '201':
+          description: The waiver that was recorded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Waiver'
+        '400':
+          $ref: '#/components/responses/InvalidQuery'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Timeout'
+  /v1/premise-reasons:
+    get:
+      operationId: list_premise_reasons
+      tags: [registry]
+      summary: List the open review reasons of the premises.
+      description: >-
+        A reason is open while no clearance names it, whatever the valid period of its decision, so every reason that POST /v1/decisions/{decisionID}/premises/{premiseID}/clearance can close is here (ADR-0053, ADR-0117). Each carries the fail that opened it as the evaluation stored it: the URL, the pointer, the expected value and the observed value. The body of the response is never stored and is never returned, and neither is its digest. The observed value was taken from a public URL, so it is untrusted: show it as text. The answer is the present and takes no time. Any role that may read the registry reads it.
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Before'
+      responses:
+        '200':
+          description: One page of open reasons, by id from the highest.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PremiseReasonPage'
+        '400':
+          $ref: '#/components/responses/InvalidQuery'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Timeout'
+  /v1/premise-hosts:
+    get:
+      operationId: list_premise_hosts
+      tags: [registry]
+      summary: List the hosts of the premise allowlist.
+      description: >-
+        The latest row of each host, the one the probe reads: the greatest start of its period and then the greatest id. A host whose latest row says allowed false was withdrawn and is listed so that it can be allowed again. A tenant with no row allows no host (ADR-0053, ADR-0098, ADR-0117). Pages are by the id of that latest row, so a host that is allowed or withdrawn again moves to the top. Any role that may read the registry reads it.
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Before'
+      responses:
+        '200':
+          description: One page of the allowlist, by id from the highest.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PremiseHostPage'
+        '400':
+          $ref: '#/components/responses/InvalidQuery'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Timeout'
+    post:
+      operationId: allow_premise_host
+      tags: [registry]
+      summary: Allow or withdraw a host a premise probe may dial.
+      description: >-
+        Only an admin who is a person takes it (ADR-0108). The latest row for a host decides, and a tenant with no row allows no host (ADR-0053, ADR-0098). A host is a DNS name in lowercase ASCII, in punycode when it is not, and never an address.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PremiseHostRequest'
+      responses:
+        '201':
+          description: The row that was appended to the allowlist.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PremiseHost'
+        '400':
+          $ref: '#/components/responses/InvalidQuery'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Timeout'
+  /v1/proposals:
+    get:
+      operationId: list_proposals
+      tags: [review]
+      summary: List the decisions proposed from merged pull requests (ADR-0062).
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Before'
+      responses:
+        '200':
+          description: One page of pending proposals, newest first.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [proposals]
+                properties:
+                  proposals:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Proposal'
+        '400':
+          $ref: '#/components/responses/InvalidQuery'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Timeout'
+  /v1/proposals/{id}/approval:
+    post:
+      operationId: approve_proposal
+      tags: [review]
+      summary: Approve or reject a pull request proposal.
+      description: >-
+        Only a person takes it, so an agent receives 403, and the role policy must cover every scope the request names (ADR-0108, ADR-0109). An approval carries the decision the person wrote, and it writes the first version of that decision in the same transaction, so a decision version exists only through the approval of a person (ADR-0076).
+        The role must cover every scope of the decision. A rejection carries no decision and needs the role over the whole tenant. A proposal is decided once, and a second answer is 409. The body of the decision is at most 1 MiB in the text form the database stores, and a larger one is 413 and is not stored (ADR-0051, ADR-0092).
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApprovalRequest'
+      responses:
+        '201':
+          description: The approval that was recorded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Approval'
+        '400':
+          $ref: '#/components/responses/InvalidQuery'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Timeout'
+  /v1/agent-proposals:
+    get:
+      operationId: list_agent_proposals
+      tags: [review]
+      summary: List the decisions AI coding agents proposed over MCP (ADR-0077).
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Before'
+      responses:
+        '200':
+          description: One page of pending agent proposals, newest first.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [agent_proposals]
+                properties:
+                  agent_proposals:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AgentProposal'
+        '400':
+          $ref: '#/components/responses/InvalidQuery'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Timeout'
+  /v1/agent-proposals/{id}/approval:
+    post:
+      operationId: approve_agent_proposal
+      tags: [review]
+      summary: Approve or reject a agent proposal.
+      description: >-
+        Only a person takes it, so an agent receives 403, and the role policy must cover every scope the request names (ADR-0108, ADR-0109). An approval carries the decision the person wrote, and it writes the first version of that decision in the same transaction, so a decision version exists only through the approval of a person (ADR-0076).
+        The role must cover every scope of the decision. A rejection carries no decision and needs the role over the whole tenant. A proposal is decided once, and a second answer is 409. The body of the decision is at most 1 MiB in the text form the database stores, and a larger one is 413 and is not stored (ADR-0051, ADR-0092).
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApprovalRequest'
+      responses:
+        '201':
+          description: The approval that was recorded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Approval'
+        '400':
+          $ref: '#/components/responses/InvalidQuery'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Timeout'
+  /v1/decisions/{decisionID}/check-proposals/{id}/approval:
+    post:
+      operationId: approve_check_proposal
+      tags: [review]
+      summary: Approve or reject a drafted agent-edit check.
+      description: >-
+        Only a person takes it, so an agent receives 403, and the role policy must cover every scope the request names (ADR-0108, ADR-0116). The role must cover every scope of the decision the check enforces, for an approval and for a rejection alike.
+        The check must be a pending check proposal of that decision, or the answer is 404. A drafted check is decided once, and a second answer is 409. A decided check leaves the review queue. The answer writes no decision and builds no bundle (ADR-0086, ADR-0116).
+      parameters:
+        - name: decisionID
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CheckApprovalRequest'
+      responses:
+        '201':
+          description: The outcome that was recorded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CheckApproval'
+        '400':
+          $ref: '#/components/responses/InvalidQuery'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Timeout'
+  /v1/decisions/{decisionID}/check-fixtures:
+    post:
+      operationId: create_check_fixtures
+      tags: [review]
+      summary: Attach person-written agent-edit fixtures to a decision version in force for DraftCheck.
+      description: >-
+        Only a person takes it, so an agent receives 403, and the role policy must cover every scope of the decision (ADR-0108, ADR-0176).
+        Fixtures are insert-only once per decision version in force; a second submission for the same version is 409, and a decision with no version in force is 404.
+        At least one edit to deny and one edit to allow (2 to 50 total) are required.
+      parameters:
+        - name: decisionID
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CheckFixturesRequest'
+      responses:
+        '201':
+          description: The fixture set that was stored for the decision version in force.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CheckFixtures'
+        '400':
+          $ref: '#/components/responses/InvalidQuery'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Timeout'
+  /v1/check-proposals:
+    get:
+      operationId: list_check_proposals
+      tags: [review]
+      summary: List the drafted agent-edit checks that passed every fixture (ADR-0086).
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Before'
+      responses:
+        '200':
+          description: One page of pending check proposals, newest first.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [check_proposals]
+                properties:
+                  check_proposals:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/CheckProposal'
+        '400':
+          $ref: '#/components/responses/InvalidQuery'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Timeout'
+  /v1/accepted-checks:
+    get:
+      operationId: list_accepted_checks
+      tags: [review]
+      summary: List the approved agent-edit checks of the decisions in force for a repository (ADR-0120).
+      description: >-
+        Resolves the decisions in force for the repository now, as a check request does, and returns the drafted
+        checks that a person approved for them, newest first. A rejected check and one nobody answered are never
+        listed. A check approved for a version of its decision that is not the version in force is listed with a
+        null rego and a null rego_sha256, so a client can say that it was held and the server serves no rule that
+        no person accepted for the decision as it stands. The answer reads the present and writes nothing.
+        ipso deliver writes the checks into a repository.
+      parameters:
+        - $ref: '#/components/parameters/Repo'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Before'
+      responses:
+        '200':
+          description: One page of accepted checks, newest first.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [accepted_checks]
+                properties:
+                  accepted_checks:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AcceptedCheck'
+        '400':
+          $ref: '#/components/responses/InvalidQuery'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Timeout'
+  /v1/audit/decisions:
+    get:
+      operationId: audit_decisions
+      tags: [audit]
+      summary: Q1, the decisions that applied to a subject at a valid time, as known at a transaction time.
+      parameters:
+        - $ref: '#/components/parameters/Repo'
+        - $ref: '#/components/parameters/Path'
+        - $ref: '#/components/parameters/Env'
+        - $ref: '#/components/parameters/RequiredValid'
+        - $ref: '#/components/parameters/RequiredKnown'
+      responses:
+        '200':
+          description: The decisions in force.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditDecisions'
+        '400':
+          $ref: '#/components/responses/InvalidQuery'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Timeout'
+  /v1/audit/beliefs:
+    get:
+      operationId: audit_beliefs
+      tags: [audit]
+      summary: Q2, how what the registry believed for a subject changed between two transaction times.
+      parameters:
+        - $ref: '#/components/parameters/Repo'
+        - $ref: '#/components/parameters/Path'
+        - $ref: '#/components/parameters/Env'
+        - $ref: '#/components/parameters/RequiredValid'
+        - name: then
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date-time
+        - name: now
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date-time
+      responses:
+        '200':
+          description: The decisions added, removed, and changed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditBeliefs'
+        '400':
+          $ref: '#/components/responses/InvalidQuery'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Timeout'
+  /v1/audit/merges:
+    get:
+      operationId: audit_merges
+      tags: [audit]
+      summary: Q3, the decisions that applied when a change merged, and the verdicts CI stored for its commit.
+      description: >-
+        The decisions are those of Q1 at the merge time. The verdicts are every stored verdict of the uploads of
+        the repository and the commit, for every run, attempt, check command and environment, each read as
+        GET /v1/verdicts reads it for the same transaction time. `path` and `env` narrow the decisions and never the
+        verdicts. A commit with no upload stored by the transaction time answers `verdicts: null`, which is
+        unknown and never clean.
+      parameters:
+        - $ref: '#/components/parameters/Repo'
+        - $ref: '#/components/parameters/Path'
+        - $ref: '#/components/parameters/Env'
+        - name: sha
+          in: query
+          required: true
+          description: >-
+            The merge commit, 40 or 64 hexadecimal digits, as the signed token of a run names it. Upper case is read
+            as lower case. A run on a pull request names the test merge commit that GitHub makes.
+          schema:
+            type: string
+            pattern: '^[0-9a-fA-F]{40}$|^[0-9a-fA-F]{64}$'
+        - name: at
+          in: query
+          required: true
+          description: When the change merged. It is also the transaction time unless known is given.
+          schema:
+            type: string
+            format: date-time
+        - name: known
+          in: query
+          required: false
+          description: >-
+            The transaction time, for the decisions and the verdicts. A run stored after it is not in the answer, so
+            a reader who wants the runs that finished after the merge gives a later time.
+          schema:
+            type: string
+            format: date-time
+      responses:
+        '200':
+          description: The decisions in force at the merge and the verdicts of its commit.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditMerge'
+        '400':
+          $ref: '#/components/responses/InvalidQuery'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Timeout'
+  /v1/audit/supersessions/{decisionID}:
+    get:
+      operationId: audit_supersessions
+      tags: [audit]
+      summary: Q4, the supersession chain through a decision.
+      parameters:
+        - name: decisionID
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/RequiredKnown'
+      responses:
+        '200':
+          description: The links of the chain and the versions of its decisions.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditChain'
+        '400':
+          $ref: '#/components/responses/InvalidQuery'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Timeout'
+  /v1/audit/waivers:
+    get:
+      operationId: audit_waivers
+      tags: [audit]
+      summary: Q5, the waivers that expire within 14 days.
+      parameters:
+        - $ref: '#/components/parameters/RequiredKnown'
+        - name: now
+          in: query
+          required: true
+          description: The clock the 14-day window starts from.
+          schema:
+            type: string
+            format: date-time
+      responses:
+        '200':
+          description: The waivers that expire soon, the soonest first.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditWaivers'
+        '400':
+          $ref: '#/components/responses/InvalidQuery'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Timeout'
+  /v1/advisory-verdicts:
+    get:
+      operationId: list_advisory_verdicts
+      tags: [verification]
+      summary: List stored llm-advisory verdicts, newest first.
+      description: >-
+        Each item is one AI-generated advisory verdict stored from an `llm-advisory` pull request check
+        (ADR-0174, ADR-0175, IPSO-162). `mode` is always `advise` and `result` is always `advisory`. Advisory verdicts
+        never block a merge or count toward compliance health, and no field or filter names a person.
+      parameters:
+        - $ref: '#/components/parameters/VerdictRepo'
+        - $ref: '#/components/parameters/AdvisoryDecision'
+        - $ref: '#/components/parameters/AdvisoryPullNumber'
+        - $ref: '#/components/parameters/AdvisoryAssessment'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Before'
+      responses:
+        '200':
+          description: One page of advisory verdicts, newest first. Pass the last `id` as `before` for the next page.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [advisory_verdicts]
+                properties:
+                  advisory_verdicts:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AdvisoryVerdict'
+        '400':
+          $ref: '#/components/responses/InvalidQuery'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Timeout'
+  /v1/verdicts:
+    get:
+      operationId: list_verdicts
+      tags: [verification]
+      summary: List the stored verdicts, newest first, for a repository or a decision or all.
+      description: >-
+        Each item is one decision check of one uploaded run, with the run it came from. The run, the commit,
+        the workflow and the repository are the ones the signed CI token named when it was uploaded, and
+        `run_url` is built from them. `known` is the transaction time: only the uploads stored by then are
+        listed, and absent means now. A verdict whose report carried the digests of its violations is read
+        against the recorded baseline of its decision and repository as known at that time, and `baseline`
+        says the result (ADR-0122). A verdict that is a fail or a waived is read against the waivers recorded
+        for its decision, as known at that time, and `waiver` says the result (ADR-0123). `result` stays what
+        the run reported.
+      parameters:
+        - $ref: '#/components/parameters/VerdictRepo'
+        - $ref: '#/components/parameters/VerdictDecision'
+        - $ref: '#/components/parameters/Known'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Before'
+      responses:
+        '200':
+          description: One page of verdicts, newest first. Pass the last `id` as `before` for the next page.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [known, verdicts]
+                properties:
+                  known:
+                    type: string
+                    format: date-time
+                    description: The transaction time the page was read at.
+                  verdicts:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/StoredVerdict'
+        '400':
+          $ref: '#/components/responses/InvalidQuery'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Timeout'
+    post:
+      operationId: upload_verdicts
+      tags: [verification]
+      summary: Store the verdicts of one CI run.
+      description: >-
+        Accepted only with a GitHub Actions OIDC token for this server's CI audience, in the Authorization
+        header. The tenant is the one that owns the GitHub App installation of the repository the token names,
+        found through GitHub and the installation mapping (ADR-0101), and the body has no field that names a
+        tenant, a repository, a commit or a run. The route exists only when the server is configured for
+        uploads, and it takes no query. The body holds the verdict report an `ipso check` command wrote with
+        `--report`, and the SHA-256 of the SARIF file it wrote with `--sarif`. Plan values, resource addresses,
+        violation messages and SARIF never leave the runner (ADR-0006). The same run, attempt and content is
+        stored once: a repeat is 200 with the first upload's id, and a new upload is 201. A new upload with a
+        verdict for the check index of an `llm-advisory` check, in the decision version in force when it is
+        stored, is 400 and nothing of it is stored (ADR-0178).
+      security:
+        - ciToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerdictUpload'
+      responses:
+        '200':
+          description: The same run had already uploaded the same content, and nothing was added.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadAnswer'
+        '201':
+          description: The verdicts were stored.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadAnswer'
+        '400':
+          $ref: '#/components/responses/InvalidQuery'
+        '401':
+          description: No bearer token, or one that is not a valid GitHub Actions token for the CI audience.
+          headers:
+            WWW-Authenticate:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: No installation of this server's tenant covers the repository the token names.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /v1/invitations:
+    post:
+      operationId: create_invitation
+      tags: [identity]
+      summary: Invite a person by name and role, and get the link to hand to them.
+      description: >-
+        Only an admin who is a person takes it (ADR-0108, ADR-0127), so an agent receives 403. The answer holds the
+        link once: the server keeps only the SHA-256 of the token, so a lost link cannot be read again and is revoked
+        and made anew. The token is in the fragment of the link, so no server or proxy that carries the link sees it.
+        An invitation lasts seven days, is used once, and belongs to this tenant. The person opens the link, signs in
+        with an identity provider of this server, and that first sign-in binds their issuer and subject to a new
+        principal with the name and the one role given, over the whole tenant. The role is one a person may hold, so
+        `agent` is 400, and a name a principal could not have is 400. A tenant holds at most 1000 open invitations, and
+        more is 409. It is 409 as well when browser sign-in is not configured, because no one could use the link.
+        The request is logged with the person's id, the id of the invitation and its role, and never the name or the token.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InvitationRequest'
+      responses:
+        '201':
+          description: The invitation was stored. The token is in this answer and nowhere else.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvitationCreated'
+        '400':
+          $ref: '#/components/responses/InvalidQuery'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Timeout'
+    get:
+      operationId: list_invitations
+      tags: [identity]
+      summary: List the invitations that are still open.
+      description: >-
+        Only an admin who is a person takes it (ADR-0108, ADR-0127). An invitation that was used, was revoked or has
+        expired is not listed. The answer never holds a token or a hash.
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Before'
+      responses:
+        '200':
+          description: One page of the open invitations, by id from the highest.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvitationPage'
+        '400':
+          $ref: '#/components/responses/InvalidQuery'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Timeout'
+  /v1/invitations/{id}:
+    delete:
+      operationId: revoke_invitation
+      tags: [identity]
+      summary: Revoke an open invitation, so its link stops working.
+      description: >-
+        Only an admin who is a person takes it (ADR-0108, ADR-0127). An invitation that was used, was already revoked
+        or has expired is 404, and so is an id the tenant does not have. The request is logged with the person's id
+        and the id of the invitation.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: The invitation was revoked.
+        '400':
+          $ref: '#/components/responses/InvalidQuery'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Timeout'
+  /v1/principals/{id}/erasure:
+    post:
+      operationId: erase_principal_name
+      tags: [identity]
+      summary: Erase the display name of one person.
+      description: >-
+        Only an admin who is a person takes it (ADR-0108, ADR-0156). The name is replaced with a placeholder in
+        the principal, in open invitations that carry that name, in the SCIM filter key, and in waiver approver
+        copies of that person. The principal id and the role bindings stay. Open logins of that person are closed.
+        The request has no body, and the action log names the admin and the person's id, never the old name.
+        A person who is not in this tenant is 404. An agent, the operator principal, and the only remaining
+        tenant-wide admin are 409, and nothing is written. A second call, after the name is already erased, is 204
+        and writes no second entry.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: The name was erased, or it had already been erased.
+        '400':
+          $ref: '#/components/responses/InvalidQuery'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Timeout'
+  /v1/role-bindings:
+    post:
+      operationId: grant_role_binding
+      tags: [identity]
+      summary: Grant one role to a principal, over the whole tenant or over one scope.
+      description: >-
+        Only an admin who is a person takes it (ADR-0108, ADR-0128), so an agent receives 403. The binding names a
+        principal of this tenant and, when `scope_id` is set, a scope of this tenant. A missing principal or scope is
+        404. A role the principal's kind cannot hold, a scope on `viewer`, `auditor` or `admin`, an unknown role and a
+        binding this tenant already has are a client error, 400 or 409, and store nothing. The answer never carries
+        the text of a database error. The request is logged with the admin's id. The subject names the principal, the
+        binding, the role and the scope, and never a name. A binding is never updated: change a role by granting the
+        new one and revoking the old one.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoleBindingRequest'
+      responses:
+        '201':
+          description: The binding was stored.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoleBinding'
+        '400':
+          $ref: '#/components/responses/InvalidQuery'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Timeout'
+    get:
+      operationId: list_role_bindings
+      tags: [identity]
+      summary: List the role bindings of the tenant.
+      description: >-
+        Only an admin who is a person takes it (ADR-0108, ADR-0128). The answer is every binding of this tenant, by id
+        from the highest. `scope_id` is null when the binding covers the whole tenant.
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Before'
+      responses:
+        '200':
+          description: One page of the role bindings, by id from the highest.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoleBindingPage'
+        '400':
+          $ref: '#/components/responses/InvalidQuery'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Timeout'
+  /v1/role-bindings/{id}:
+    delete:
+      operationId: revoke_role_binding
+      tags: [identity]
+      summary: Revoke one role binding.
+      description: >-
+        Only an admin who is a person takes it (ADR-0108, ADR-0128). An id this tenant does not have is 404. A revoke
+        that would leave the tenant with no admin is 409, and the binding stays. The request is logged with the
+        admin's id. The subject names the principal, the binding, the role and the scope, and never a name.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: The binding was revoked.
+        '400':
+          $ref: '#/components/responses/InvalidQuery'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Timeout'
+  /v1/exports:
+    post:
+      operationId: start_export
+      tags: [export]
+      summary: Ask for an export of the tenant, encrypted to an age public key.
+      description: >-
+        Only an admin who is a person takes it (ADR-0108, ADR-0111), so an agent receives 403. The export is the
+        archive `ipso-server tenant export` writes, and `ipso-server tenant restore` reads it (ADR-0100). The
+        worker makes it, so the answer is 202 and the export is `pending` until it is `ready`: read it with
+        `get_export`. It is encrypted to the one native or hybrid age public key in `recipient`, which the
+        route refuses with 400 when it cannot read it, and the server never keeps the archive in the clear.
+        A tenant holds one current export. While one is pending or running this is 409. A tenant may ask again
+        ten minutes after its last export finished or failed, and sooner is 429 with `Retry-After`. A new request
+        replaces a finished export: the old one is no longer served, and its parts are kept for half an hour so
+        that a download in flight can end. An export is kept for 24 hours and then deleted. The request is
+        logged with the person's id in the same transaction.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExportRequest'
+      responses:
+        '202':
+          description: The request was recorded. The export is pending.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Export'
+        '400':
+          $ref: '#/components/responses/InvalidQuery'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Timeout'
+  /v1/exports/current:
+    get:
+      operationId: current_export
+      tags: [export]
+      summary: Read the export the tenant holds.
+      description: >-
+        Only an admin who is a person takes it (ADR-0108, ADR-0111, ADR-0115). It answers the newest export of
+        the tenant that is not replaced and has not expired, in any state, so the web app finds the export
+        again after a reload or from another browser, and a 409 from `start_export` can be followed by a read.
+        It is 404 when the tenant holds none. A viewer, any other role and every agent receive the plain 403.
+      responses:
+        '200':
+          description: The export.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Export'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Timeout'
+  /v1/exports/{id}:
+    get:
+      operationId: get_export
+      tags: [export]
+      summary: Read the state of an export.
+      description: >-
+        Only an admin who is a person takes it (ADR-0108, ADR-0111). `bytes` and `sha256` describe the
+        ciphertext and are set once the export is `ready`. An id the tenant does not have, one that has
+        expired, and one that belongs to another tenant are the same 404.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: The export.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Export'
+        '400':
+          $ref: '#/components/responses/InvalidQuery'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Timeout'
+  /v1/exports/{id}/archive:
+    get:
+      operationId: download_export
+      tags: [export]
+      summary: Download the archive of a ready export.
+      description: >-
+        Only an admin who is a person takes it (ADR-0108, ADR-0111). The body is the age file, which the
+        holder of the private key of `recipient` opens with stock `age`, `gunzip` and `jq`, and it is as long
+        as `bytes` says. This is the one route that is not held to the response cap or the request deadline:
+        it streams, a client that stalls for two minutes is dropped, one download lasts at most 30 minutes, and
+        a process sends at most two at once, so another one is 429 with `Retry-After`. If the server cannot
+        finish the stream it closes the connection short of the declared length, and age authenticates the
+        file, so a cut archive is never taken for a whole one. A download that begins is logged with the
+        person's id before the first byte. An export that is not ready is 409, and one that is unknown or
+        expired is 404.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: The archive.
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+              description: An attachment named ipso-export-{id}.age.
+            Content-Length:
+              schema:
+                type: integer
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                contentMediaType: application/octet-stream
+        '400':
+          $ref: '#/components/responses/InvalidQuery'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '405':
+          description: The method is not GET.
+          headers:
+            Allow:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Timeout'
+  /v1/audit-log:
+    get:
+      operationId: read_audit_log
+      tags: [audit-log]
+      summary: Read the hash chain of the action log as JSON lines.
+      description: >-
+        The auditor and the admin take it (ADR-0108, ADR-0126). Every action a person or an agent takes that
+        the server logs is an entry of one chain per tenant, and this route pages through it in the order of the
+        chain. Pass the `seq` of the last line you kept as `after`: the answer holds the lines above it, oldest
+        first, at most 1000 and about 1 MiB, one JSON object per line with a newline at the end of each. An empty
+        body means nothing is new. A line holds exactly what its hash covers. Its `hash` is the SHA-256 of nine
+        lines joined by LF: `ipso-audit-log/1`, `prev`, `seq`, `id`, `at`, `principal`, `responsible`, `action`
+        and `subject`, with `prev` and `at` as the line writes them. The first line of the chain has a `prev` of
+        64 zeros, and the `prev` of every other line is the `hash` of the line before it, so a reader can check
+        every hash and that a page continues the one before it. An entry is added only after the entry before it
+        has committed, so a reader that continues from the last `seq` it kept never skips one. Reading the log
+        is not itself logged. The lines name principals by id and carry no name, and the server writes none of
+        them to a log line.
+      parameters:
+        - name: after
+          in: query
+          required: false
+          description: The `seq` of the last line already read. Absent means 0, the start of the chain.
+          schema:
+            type: integer
+            format: int64
+            minimum: 0
+      responses:
+        '200':
+          description: The lines above `after`, as JSON lines of AuditLogLine.
+          content:
+            application/jsonl:
+              schema:
+                type: string
+                contentMediaType: application/jsonl
+        '400':
+          $ref: '#/components/responses/InvalidQuery'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Timeout'
+  /v1/verifiability:
+    post:
+      operationId: analyze_verifiability
+      tags: [review]
+      summary: Analyze decision prose for verifiability, candidate premises, and candidate checks (ADR-0161).
+      description: >-
+        Evaluates drafted decision prose for hedging or vagueness and returns candidate premises and candidate checks
+        (deterministic templates, OPA Rego, or EDR 1.1 engine llm specs). When LLM authoring assist is enabled for the
+        tenant, AI-generated outputs carry model_id and prompt_version; otherwise deterministic heuristic analysis runs.
+        This route reads only.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerifiabilityRequest'
+      responses:
+        '200':
+          description: Verifiability diagnosis and candidate checks.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerifiabilityDiagnosis'
+        '400':
+          $ref: '#/components/responses/InvalidQuery'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Timeout'
+  /v1/llm/evaluate:
+    post:
+      operationId: evaluate_llm_check
+      tags: [verification]
+      summary: Evaluate a redacted artifact excerpt against an EDR 1.1 engine llm rubric (ADR-0158).
+      description: >-
+        Evaluates a secret-redacted input excerpt against an engine llm rubric when the tenant explicitly opts in to
+        LLM check evaluation. Every finding must quote a verbatim substring present in redacted_input; missing quotes
+        fail closed. Raw input content is never persisted.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LLMEvaluateRequest'
+      responses:
+        '200':
+          description: Verified LLM evaluation answer with model_id and prompt_version.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LLMEvaluateAnswer'
+        '400':
+          $ref: '#/components/responses/InvalidQuery'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '502':
+          description: Upstream LLM provider or quote verification failure.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          $ref: '#/components/responses/Timeout'
+  /v1/decisions/health:
+    get:
+      operationId: list_decisions_health
+      tags: [registry]
+      summary: List decision validity and per-scope compliance health (ADR-0163).
+      parameters:
+        - name: q
+          in: query
+          required: false
+          description: Full-text search query over title, slug, statement, and tags.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 256
+        - $ref: '#/components/parameters/VerdictRepo'
+        - name: env
+          in: query
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 256
+        - $ref: '#/components/parameters/Valid'
+        - $ref: '#/components/parameters/Known'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Before'
+      responses:
+        '200':
+          description: One page of decision health summaries, separating validity and compliance.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DecisionHealthPage'
+        '400':
+          $ref: '#/components/responses/InvalidQuery'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Timeout'
+  /v1/decisions/{ref}/health:
+    get:
+      operationId: get_decision_health
+      tags: [registry]
+      summary: Read validity and per-scope compliance health for the decision an id or slug names (ADR-0163).
+      parameters:
+        - name: ref
+          in: path
+          required: true
+          description: A decision id or slug.
+          schema:
+            type: string
+            minLength: 1
+        - $ref: '#/components/parameters/VerdictRepo'
+        - name: env
+          in: query
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 256
+        - $ref: '#/components/parameters/Valid'
+        - $ref: '#/components/parameters/Known'
+      responses:
+        '200':
+          description: Health summary for the decision the ref names.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DecisionHealth'
+        '400':
+          $ref: '#/components/responses/InvalidQuery'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Timeout'
+  /v1/human-proposals:
+    get:
+      operationId: list_human_proposals
+      tags: [review]
+      summary: List pending human-authored decision proposals (ADR-0161).
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Before'
+      responses:
+        '200':
+          description: One page of pending human proposals, newest first.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [human_proposals]
+                properties:
+                  human_proposals:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/HumanProposal'
+        '400':
+          $ref: '#/components/responses/InvalidQuery'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Timeout'
+    post:
+      operationId: create_human_proposal
+      tags: [review]
+      summary: Submit a human-authored decision proposal with optional contextual approval (ADR-0161).
+      description: >-
+        Records a human proposal in proposals.human_proposal. When approve_now is true and the caller holds
+        decision.approve on every scope in scope_refs, approves the proposal and inserts version 1 of the decision
+        in the same transaction while preserving the registry invariant that every decision version originates from
+        a recorded approval.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateHumanProposalRequest'
+      responses:
+        '201':
+          description: The created proposal and optional approval.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateHumanProposalAnswer'
+        '400':
+          $ref: '#/components/responses/InvalidQuery'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Timeout'
+  /v1/human-proposals/{id}/approval:
+    post:
+      operationId: approve_human_proposal
+      tags: [review]
+      summary: Approve or reject a human-authored decision proposal (ADR-0161).
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApprovalRequest'
+      responses:
+        '201':
+          description: The approval that was recorded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Approval'
+        '400':
+          $ref: '#/components/responses/InvalidQuery'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Timeout'
+  /v1/llm-policy:
+    get:
+      operationId: get_llm_policy
+      tags: [verification]
+      summary: Read the tenant opt-in policy for LLM authoring assist, engine llm evaluation, agent proposal relations, and llm-advisory checks on pull requests.
+      responses:
+        '200':
+          description: The tenant LLM policy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LLMPolicy'
+        '400':
+          $ref: '#/components/responses/InvalidQuery'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Timeout'
+    put:
+      operationId: set_llm_policy
+      tags: [verification]
+      summary: Update the tenant opt-in policy for LLM authoring assist, engine llm evaluation, agent proposal relations, and llm-advisory checks on pull requests.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LLMPolicy'
+      responses:
+        '200':
+          description: The updated tenant LLM policy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LLMPolicy'
+        '400':
+          $ref: '#/components/responses/InvalidQuery'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Timeout'
+  /v1/freshness-policies:
+    get:
+      operationId: list_freshness_policies
+      tags: [verification]
+      summary: List default check freshness thresholds by environment (ADR-0163).
+      responses:
+        '200':
+          description: The configured freshness thresholds of the tenant.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [freshness_policies]
+                properties:
+                  freshness_policies:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/FreshnessPolicy'
+        '400':
+          $ref: '#/components/responses/InvalidQuery'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Timeout'
+    put:
+      operationId: set_freshness_policy
+      tags: [verification]
+      summary: Set the default max_age_days freshness threshold for an environment (ADR-0163).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FreshnessPolicyRequest'
+      responses:
+        '200':
+          description: The updated freshness threshold.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FreshnessPolicy'
+        '400':
+          $ref: '#/components/responses/InvalidQuery'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Timeout'
+  /v1/agent-pins:
+    get:
+      operationId: list_agent_pins
+      tags: [verification]
+      summary: List SPKI public key pins registered for ipso-agent live verdict uploads (ADR-0162).
+      responses:
+        '200':
+          description: Registered agent pins of the tenant.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [agent_pins]
+                properties:
+                  agent_pins:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AgentPin'
+        '400':
+          $ref: '#/components/responses/InvalidQuery'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Timeout'
+    post:
+      operationId: register_agent_pin
+      tags: [verification]
+      summary: Register an Ed25519 or ECDSA P-256 SPKI pin for ipso-agent live verdict uploads (ADR-0162).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AgentPinRequest'
+      responses:
+        '201':
+          description: The registered agent pin.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentPin'
+        '400':
+          $ref: '#/components/responses/InvalidQuery'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Timeout'
+  /v1/agent-pins/{id}:
+    delete:
+      operationId: revoke_agent_pin
+      tags: [verification]
+      summary: Revoke an ipso-agent SPKI pin (ADR-0162).
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: The pin was revoked.
+        '400':
+          $ref: '#/components/responses/InvalidQuery'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Timeout'
+  /v1/verdicts/live:
+    post:
+      operationId: upload_live_verdicts
+      tags: [verification]
+      security:
+        - agentPinSignature: []
+      summary: Upload live infrastructure drift verdicts signed by a registered ipso-agent pin (ADR-0162).
+      description: >-
+        Authenticated exclusively via X-Ipso-Agent-Pin, X-Ipso-Timestamp, and X-Ipso-Signature over the canonical
+        payload digest. The tenant, repository, and environment are bound to the registered SPKI pin so an agent
+        cannot upload verdicts outside its pinned scope. A new upload with a verdict for the check index of an
+        `llm-advisory` check, in the decision version in force when it is stored, is 400 and nothing of it is
+        stored (ADR-0178).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerdictUpload'
+      responses:
+        '200':
+          description: This exact signed live upload was already stored.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadAnswer'
+        '201':
+          description: Stored.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadAnswer'
+        '400':
+          $ref: '#/components/responses/InvalidQuery'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Timeout'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: >-
+        A signed JWT from the configured issuer for this API's audience. It is read from the Authorization
+        header only. Which tenant and principal it speaks for is set by the login that the issuer and the
+        subject of the token are bound to (ADR-0093).
+    ciToken:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: >-
+        The OIDC token of a GitHub Actions job (issuer https://token.actions.githubusercontent.com), requested
+        for the audience this server's operator set for uploads. The repository, run, commit and workflow it
+        names are GitHub's word and are what the upload is recorded under. It is accepted only by
+        POST /v1/verdicts, and a token for the API is not accepted there.
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: __Host-ipso-session
+      description: >-
+        The cookie of a browser session, set by GET /auth/callback/{provider} after a person signs in
+        through an identity provider (ADR-0099). Those routes are outside this document. The cookie is
+        honoured only when sign-in is configured and no Authorization header is sent. A request that could
+        change state and comes from another site is 403, and a cookie that is repeated, malformed, unknown,
+        or expired is 401.
+    agentPinSignature:
+      type: apiKey
+      in: header
+      name: X-Ipso-Signature
+      description: >-
+        Detached Ed25519 or ECDSA P-256 signature over ipso-live-verdict-v1, X-Ipso-Timestamp, and the SHA-256
+        of the request body, paired with X-Ipso-Agent-Pin (ADR-0162). Accepted only by POST /v1/verdicts/live.
+  parameters:
+    Valid:
+      name: valid
+      in: query
+      required: false
+      description: The valid time. Absent means now, and the answer echoes the time used.
+      schema:
+        type: string
+        format: date-time
+    Known:
+      name: known
+      in: query
+      required: false
+      description: The transaction time. Absent means now, and the answer echoes the time used.
+      schema:
+        type: string
+        format: date-time
+    RequiredValid:
+      name: valid
+      in: query
+      required: true
+      schema:
+        type: string
+        format: date-time
+    RequiredKnown:
+      name: known
+      in: query
+      required: true
+      schema:
+        type: string
+        format: date-time
+    Limit:
+      name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 50
+    Before:
+      name: before
+      in: query
+      required: false
+      description: The last id of the previous page.
+      schema:
+        type: string
+        format: uuid
+    VerdictRepo:
+      name: repo
+      in: query
+      required: false
+      description: An owner/name, compared in lowercase. Absent matches every repository.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 140
+    AdvisoryDecision:
+      name: decision
+      in: query
+      required: false
+      description: A registry decision UUID. Absent matches every decision.
+      schema:
+        type: string
+        format: uuid
+    AdvisoryPullNumber:
+      name: pull_number
+      in: query
+      required: false
+      description: A positive pull request number. Absent matches every pull request.
+      schema:
+        type: integer
+        minimum: 1
+    AdvisoryAssessment:
+      name: assessment
+      in: query
+      required: false
+      description: Filter by advisory assessment word. Absent matches every assessment.
+      schema:
+        type: string
+        enum: [complies, deviates, unclear]
+    VerdictDecision:
+      name: decision
+      in: query
+      required: false
+      description: An EDR id or a slug. Absent matches every decision.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 128
+    Repo:
+      name: repo
+      in: query
+      required: true
+      description: A lowercase owner/name.
+      schema:
+        type: string
+        minLength: 1
+    Path:
+      name: path
+      in: query
+      required: false
+      description: A path relative to the repository root. Absent matches every path scope, which widens the answer.
+      schema:
+        type: string
+        maxLength: 4096
+    Env:
+      name: env
+      in: query
+      required: false
+      description: An environment. Absent matches every env scope, which widens the answer.
+      schema:
+        type: string
+  responses:
+    InvalidQuery:
+      description: The query, the path, or the body is not usable.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Unauthorized:
+      description: No bearer token or session cookie, or one that is not valid. A session cookie that is repeated, malformed, unknown, or expired is cleared in the answer.
+      headers:
+        WWW-Authenticate:
+          schema:
+            type: string
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Forbidden:
+      description: The token speaks for no principal of a tenant here, no role of the principal allows this operation, or a request that could change state came from another origin with a session cookie. The answer says nothing more about the resource.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    TooLarge:
+      description: The request body is over the cap.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    UnsupportedMediaType:
+      description: The request body is not application/json.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    RateLimited:
+      description: This tenant has no calls left for now.
+      headers:
+        Retry-After:
+          description: Seconds until a call would be allowed.
+          schema:
+            type: integer
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Internal:
+      description: The answer could not be read, or it was over the response cap and was refused whole.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Timeout:
+      description: The request ran past its deadline.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFound:
+      description: An id the request names is not one of this tenant's, or a premise has no open review reason.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Conflict:
+      description: The registry refuses the change because of what it already holds, such as a repeat, a scope that still has a child or a role binding, a supersession the decisions do not span, or a waiver outside its decision. The answer does not say which.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Unavailable:
+      description: The request ran past its deadline, or GitHub or the store could not say which installation covers the repository.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    Sha256:
+      type: string
+      pattern: '^[0-9a-f]{64}$'
+      description: A lowercase hex SHA-256.
+    VerdictCheck:
+      type: string
+      enum: [plan, ci, checkov, snyk, wiz, sonarqube, dependabot, pulumi, cloudformation, arm, depcruise, semgrep, archunit, importlinter, kyverno, gatekeeper, eslint, llm]
+      description: The ipso check command that wrote the report.
+    CheckVerdict:
+      type: object
+      additionalProperties: false
+      required: [decision_id, slug, check_index, mode, result, violations]
+      properties:
+        decision_id:
+          type: string
+          pattern: '^[0-7][0-9A-HJKMNP-TV-Z]{25}$'
+          description: The EDR id of the decision.
+        slug:
+          type: string
+          pattern: '^[a-z0-9]+(-[a-z0-9]+)*$'
+          maxLength: 128
+        check_index:
+          type: integer
+          minimum: 0
+          maximum: 1048575
+        mode:
+          type: string
+          enum: [block, warn, advise]
+        result:
+          type: string
+          enum: [pass, fail, waived, error]
+        violations:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+          description: The number of denials. 0 for pass and error, at least 1 for fail and waived.
+        model_id:
+          type: string
+          maxLength: 200
+        prompt_version:
+          type: string
+          maxLength: 64
+        fingerprints:
+          type: array
+          maxItems: 100000
+          items:
+            $ref: '#/components/schemas/Sha256'
+          description: >-
+            The digests of the violations of the check, sorted and distinct (ADR-0059). Version 2 reports have
+            the key on every verdict and version 1 reports on none, and the server enforces both. A pass and an
+            error have none. A waived verdict has none or one for each violation. A failed verdict has none or
+            every digest of the check, covered by the baseline of the runner or not, so at least as many as its
+            violations. It is empty when the runner sent none: no baseline, a waiver, an error, or a violation
+            that has no identity.
+    VerdictReport:
+      type: object
+      additionalProperties: false
+      required: [report_version, ipso_version, evaluated_at, env, build_sha256, verdicts]
+      description: >-
+        The report of ADR-0030, version 1 or 2, exactly as the command wrote it. Version 2 adds the digests of
+        the violations to each verdict (ADR-0122). Beyond the six keys every report
+        has, each check has its own keys, and the server refuses a report with any other set. plan has
+        plan_sha256. ci has commit_sha and evidence_sha256. checkov, snyk, wiz, sonarqube and dependabot have evidence_sha256. pulumi,
+        cloudformation and arm have adapter, equal to the check, and input_sha256. depcruise, semgrep,
+        archunit, importlinter, kyverno, gatekeeper and eslint have paths and their engine's version key
+        (depcruise_version, semgrep_version, archunit_version, importlinter_version, kyverno_version,
+        gator_version, eslint_version), which is empty when the engine did not run.
+      properties:
+        report_version:
+          type: integer
+          enum: [1, 2, 3]
+        ipso_version:
+          type: string
+          minLength: 1
+          maxLength: 64
+        evaluated_at:
+          type: string
+          format: date-time
+        env:
+          type: string
+          maxLength: 256
+        live:
+          type: boolean
+        target:
+          type: string
+          maxLength: 64
+        model_id:
+          type: string
+          maxLength: 200
+        prompt_version:
+          type: string
+          maxLength: 64
+        build_sha256:
+          $ref: '#/components/schemas/Sha256'
+        verdicts:
+          type: array
+          maxItems: 5000
+          items:
+            $ref: '#/components/schemas/CheckVerdict'
+        plan_sha256:
+          $ref: '#/components/schemas/Sha256'
+        evidence_sha256:
+          $ref: '#/components/schemas/Sha256'
+        input_sha256:
+          $ref: '#/components/schemas/Sha256'
+        commit_sha:
+          type: string
+          pattern: '^[0-9a-f]{40}$|^[0-9a-f]{64}$'
+        adapter:
+          type: string
+          enum: [pulumi, cloudformation, arm]
+        paths:
+          type: array
+          maxItems: 100
+          items:
+            type: string
+            minLength: 1
+            maxLength: 512
+        depcruise_version:
+          type: string
+          maxLength: 64
+        semgrep_version:
+          type: string
+          maxLength: 64
+        archunit_version:
+          type: string
+          maxLength: 64
+        importlinter_version:
+          type: string
+          maxLength: 64
+        kyverno_version:
+          type: string
+          maxLength: 64
+        gator_version:
+          type: string
+          maxLength: 64
+        eslint_version:
+          type: string
+          maxLength: 64
+    VerdictUpload:
+      type: object
+      additionalProperties: false
+      required: [check, report]
+      properties:
+        check:
+          $ref: '#/components/schemas/VerdictCheck'
+        report:
+          $ref: '#/components/schemas/VerdictReport'
+        sarif_sha256:
+          $ref: '#/components/schemas/Sha256'
+    UploadAnswer:
+      type: object
+      additionalProperties: false
+      required: [id, verdicts]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: The stored upload. For a repeat, the first one.
+        verdicts:
+          type: integer
+          minimum: 0
+    AdvisoryPlace:
+      type: object
+      additionalProperties: false
+      required: [path, start_line, end_line]
+      properties:
+        path:
+          type: string
+          minLength: 1
+        start_line:
+          type: integer
+          minimum: 1
+        end_line:
+          type: integer
+          minimum: 1
+    AdvisoryVerdict:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - repo
+        - pull_number
+        - pull_url
+        - head_sha
+        - base_sha
+        - decision_id
+        - decision_version
+        - check_index
+        - mode
+        - result
+        - assessment
+        - cited
+        - reason
+        - model_id
+        - prompt_version
+        - recorded_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        repo:
+          type: string
+        pull_number:
+          type: integer
+          minimum: 1
+        pull_url:
+          type: string
+          format: uri
+        head_sha:
+          type: string
+        base_sha:
+          type: string
+        decision_id:
+          type: string
+          format: uuid
+        decision_version:
+          type: integer
+          minimum: 1
+        decision_title:
+          type: string
+          description: Non-sensitive title of the stored decision version; omitted when sensitive or missing.
+        check_index:
+          type: integer
+          minimum: 0
+        mode:
+          type: string
+          enum: [advise]
+        result:
+          type: string
+          enum: [advisory]
+        assessment:
+          type: string
+          enum: [complies, deviates, unclear]
+        cited:
+          type: array
+          maxItems: 10
+          items:
+            $ref: '#/components/schemas/AdvisoryPlace'
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 300
+          description: Plain-text model reason bounded to 300 runes and scrubbed server-side on read for markup, links, mentions, and control characters. Clients must still render it as literal text and never interpret it as Markdown or HTML.
+        model_id:
+          type: string
+          minLength: 1
+          maxLength: 200
+        prompt_version:
+          type: string
+          minLength: 1
+          maxLength: 100
+        recorded_at:
+          type: string
+          format: date-time
+    StoredVerdict:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - upload_id
+        - decision_id
+        - slug
+        - check_index
+        - mode
+        - result
+        - violations
+        - repo
+        - sha
+        - ref
+        - event
+        - workflow_ref
+        - run_id
+        - run_attempt
+        - run_url
+        - check
+        - source_kind
+        - env
+        - ipso_version
+        - evaluated_at
+        - recorded_at
+        - build_sha256
+        - sarif_sha256
+        - evidence
+        - baseline
+        - waiver
+      properties:
+        id:
+          type: string
+          format: uuid
+        upload_id:
+          type: string
+          format: uuid
+        decision_id:
+          type: string
+        slug:
+          type: string
+        check_index:
+          type: integer
+        mode:
+          type: string
+          enum: [block, warn, advise]
+        result:
+          type: string
+          enum: [pass, fail, waived, error]
+        violations:
+          type: integer
+        repo:
+          type: string
+          description: The lowercase owner/name the signed token named.
+        sha:
+          type: string
+        ref:
+          type: string
+        event:
+          type: string
+          description: The GitHub event that started the workflow.
+        workflow_ref:
+          type: string
+        run_id:
+          type: integer
+          format: int64
+        run_attempt:
+          type: integer
+        run_url:
+          type: string
+          format: uri
+        check:
+          $ref: '#/components/schemas/VerdictCheck'
+        source_kind:
+          type: string
+          enum: [change, live]
+        model_id:
+          type: string
+        prompt_version:
+          type: string
+        env:
+          type: string
+        ipso_version:
+          type: string
+        evaluated_at:
+          type: string
+          format: date-time
+          description: The time the runner says it evaluated the checks.
+        recorded_at:
+          type: string
+          format: date-time
+          description: The time the server stored the upload.
+        build_sha256:
+          $ref: '#/components/schemas/Sha256'
+        sarif_sha256:
+          oneOf:
+            - $ref: '#/components/schemas/Sha256'
+            - type: 'null'
+          description: The digest of the SARIF file the same command wrote, or null.
+        evidence:
+          type: object
+          description: The hashes, paths and engine version only that check's report has.
+        baseline:
+          oneOf:
+            - $ref: '#/components/schemas/VerdictBaseline'
+            - type: 'null'
+          description: >-
+            The verdict read against the recorded baseline, or null when the run sent no digest for it. The
+            `result` above stays what the run reported.
+        waiver:
+          oneOf:
+            - $ref: '#/components/schemas/VerdictWaiver'
+            - type: 'null'
+          description: >-
+            The verdict read against the waivers recorded for its decision, or null when the run reported pass
+            or error. The `result` above stays what the run reported, and so does `baseline`.
+    VerdictWaiver:
+      type: object
+      additionalProperties: false
+      required: [result, expires_at]
+      description: >-
+        The reading of a verdict that is a fail or a waived against the waivers recorded for its decision, as
+        known at the time of the read (ADR-0123). The valid time is the time the server stored the upload. A
+        waiver covers it when its scope covers every path of the repository, so a waiver of a path never does,
+        and a waiver of an environment does only when the upload names that environment. The reason, the
+        approver, the ticket and the id of a waiver are not in it.
+      properties:
+        result:
+          type: string
+          enum: [waived, fail]
+          description: >-
+            waived when a waiver recorded by the time of the read covers the repository and the environment at
+            the time the upload was stored, and fail otherwise, which includes no decision or more than one for
+            the EDR id, and a waiver that was recorded after the time of the read.
+        expires_at:
+          oneOf:
+            - type: string
+              format: date-time
+            - type: 'null'
+          description: The latest end among the waivers that cover it, or null for fail.
+    VerdictBaseline:
+      type: object
+      additionalProperties: false
+      required: [result, fingerprints, waived]
+      description: >-
+        The reading of a verdict against the baseline recorded for its decision and repository, as known at the
+        time of the read (ADR-0122). The valid time is the time the server stored the upload.
+      properties:
+        result:
+          type: string
+          enum: ['waived(baseline)', fail]
+          description: >-
+            waived(baseline) when the baseline holds every digest the run sent, and fail otherwise, which
+            includes no recorded baseline, no decision or more than one for the EDR id, and a grandfather
+            period that does not cover the time the upload was stored.
+        fingerprints:
+          type: integer
+          minimum: 1
+          description: The number of digests the run sent.
+        waived:
+          type: integer
+          minimum: 0
+          description: The number of those digests the baseline holds.
+    Error:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error:
+          type: string
+          enum:
+            - invalid query
+            - unauthorized
+            - forbidden
+            - not found
+            - conflict
+            - too large
+            - unsupported media type
+            - rate limited
+            - timeout
+            - unavailable
+            - response too large
+            - internal
+    Decision:
+      type: object
+      additionalProperties: false
+      required: [id, version, body]
+      properties:
+        id:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          minimum: 1
+        body:
+          type: object
+          description: The decision record as stored.
+    ResolveRequest:
+      type: object
+      additionalProperties: false
+      required: [repo, env, paths]
+      properties:
+        repo:
+          type: string
+          minLength: 1
+          description: A lowercase owner/name.
+        env:
+          type: string
+          minLength: 1
+        paths:
+          type: array
+          minItems: 1
+          maxItems: 500
+          items:
+            type: string
+            minLength: 1
+            maxLength: 4096
+        valid:
+          type: string
+          format: date-time
+          description: The valid time. Absent means now.
+        known:
+          type: string
+          format: date-time
+          description: The transaction time. Absent means now.
+    ResolveAnswer:
+      type: object
+      additionalProperties: false
+      required: [valid, known, decisions, resolutions]
+      properties:
+        valid:
+          type: string
+          format: date-time
+        known:
+          type: string
+          format: date-time
+        decisions:
+          type: array
+          description: Each decision in force for any requested path, once.
+          items:
+            $ref: '#/components/schemas/Decision'
+        resolutions:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [path, decision_ids]
+            properties:
+              path:
+                type: string
+              decision_ids:
+                type: array
+                description: Ids of decisions in the top-level decisions list, in decision id order.
+                items:
+                  type: string
+                  format: uuid
+    DecisionPage:
+      type: object
+      additionalProperties: false
+      required: [valid, known, decisions]
+      properties:
+        valid:
+          type: string
+          format: date-time
+        known:
+          type: string
+          format: date-time
+        decisions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Decision'
+    Scope:
+      type: object
+      additionalProperties: false
+      required: [id, parent_id, kind, selector]
+      properties:
+        id:
+          type: string
+          format: uuid
+        parent_id:
+          type: [string, 'null']
+          format: uuid
+          description: Null for an org.
+        kind:
+          type: string
+          enum: [org, domain, service, repo, path, env]
+        selector:
+          type: string
+    ScopePage:
+      type: object
+      additionalProperties: false
+      required: [known, scopes]
+      properties:
+        known:
+          type: string
+          format: date-time
+        scopes:
+          type: array
+          items:
+            $ref: '#/components/schemas/Scope'
+    Waiver:
+      type: object
+      additionalProperties: false
+      required: [id, decision_id, scope_id, ticket_ref, valid_from, expires_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        decision_id:
+          type: string
+          format: uuid
+        scope_id:
+          type: string
+          format: uuid
+        ticket_ref:
+          type: string
+        valid_from:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+    WaiverPage:
+      type: object
+      additionalProperties: false
+      required: [valid, known, waivers]
+      properties:
+        valid:
+          type: string
+          format: date-time
+        known:
+          type: string
+          format: date-time
+        waivers:
+          type: array
+          items:
+            $ref: '#/components/schemas/Waiver'
+    CreateScopeRequest:
+      type: object
+      additionalProperties: false
+      required: [kind, selector]
+      properties:
+        parent_id:
+          type: [string, 'null']
+          format: uuid
+          description: Absent or null for an org, and the parent for every other kind.
+        kind:
+          type: string
+          enum: [org, domain, service, repo, path, env]
+        selector:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: Written in the grammar of its kind (ADR-0051).
+    ReparentScopeRequest:
+      type: object
+      additionalProperties: false
+      required: [parent_id]
+      properties:
+        parent_id:
+          type: string
+          format: uuid
+    SupersessionRequest:
+      type: object
+      additionalProperties: false
+      required: [from_decision, to_decision, effective_at]
+      properties:
+        from_decision:
+          type: string
+          format: uuid
+        to_decision:
+          type: string
+          format: uuid
+        effective_at:
+          type: string
+          format: date-time
+    Supersession:
+      type: object
+      additionalProperties: false
+      required: [id, from_decision, to_decision, effective_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        from_decision:
+          type: string
+          format: uuid
+        to_decision:
+          type: string
+          format: uuid
+        effective_at:
+          type: string
+          format: date-time
+    GrandfatherRequest:
+      type: object
+      additionalProperties: false
+      required: [valid_from]
+      properties:
+        valid_from:
+          type: string
+          format: date-time
+        valid_until:
+          type: [string, 'null']
+          format: date-time
+          description: Absent or null for a period with no deadline, which is a baseline.
+    GrandfatherPeriod:
+      type: object
+      additionalProperties: false
+      required: [decision_id, valid_from, valid_until]
+      properties:
+        decision_id:
+          type: string
+          format: uuid
+        valid_from:
+          type: string
+          format: date-time
+        valid_until:
+          type: [string, 'null']
+          format: date-time
+    BaselineRequest:
+      type: object
+      additionalProperties: false
+      required: [repo, fingerprints]
+      properties:
+        repo:
+          type: string
+          maxLength: 255
+          description: A lowercase owner/name.
+        fingerprints:
+          type: array
+          minItems: 1
+          maxItems: 100000
+          description: The registry holds up to 100,000, and the 1 MiB request body takes about 15,600 of them.
+          items:
+            $ref: '#/components/schemas/Sha256'
+    Baseline:
+      type: object
+      additionalProperties: false
+      required: [id, decision_id, repo, fingerprint_count]
+      properties:
+        id:
+          type: string
+          format: uuid
+        decision_id:
+          type: string
+          format: uuid
+        repo:
+          type: string
+        fingerprint_count:
+          type: integer
+          minimum: 1
+    WaiverRequest:
+      type: object
+      additionalProperties: false
+      required: [decision_id, scope_id, reason, valid_from, expires_at]
+      properties:
+        decision_id:
+          type: string
+          format: uuid
+        scope_id:
+          type: string
+          format: uuid
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        ticket_ref:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: The key of the waiver ticket. Omit it only when a tracker binding opens the ticket (ADR-0133). The stored row still has the key.
+        valid_from:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+          description: At most 90 days after valid_from (ADR-0054).
+    ClearanceRequest:
+      type: object
+      additionalProperties: false
+      description: A clearance has no field. Send an empty object.
+    Clearance:
+      type: object
+      additionalProperties: false
+      required: [id, decision_id, premise_id]
+      properties:
+        id:
+          type: string
+          format: uuid
+        decision_id:
+          type: string
+          format: uuid
+        premise_id:
+          type: string
+    PremiseHostRequest:
+      type: object
+      additionalProperties: false
+      required: [host, allowed]
+      properties:
+        host:
+          type: string
+          minLength: 1
+          maxLength: 253
+        allowed:
+          type: boolean
+    PremiseHost:
+      type: object
+      additionalProperties: false
+      required: [id, host, allowed]
+      properties:
+        id:
+          type: string
+          format: uuid
+        host:
+          type: string
+        allowed:
+          type: boolean
+    PremiseReason:
+      type: object
+      additionalProperties: false
+      description: An open review reason. A `json` probe carries `pointer`, `expected` and `observed`. A `prompt` probe carries `quote`, `model_id` and `prompt_version`.
+      required: [id, decision_id, premise_id, opened_at, kind, url]
+      properties:
+        id:
+          type: string
+          format: uuid
+        decision_id:
+          type: string
+          format: uuid
+        premise_id:
+          type: string
+        opened_at:
+          type: string
+          format: date-time
+          description: When the reason was opened.
+        kind:
+          type: string
+          enum: [json, prompt]
+          description: Whether the probe compared one value of a JSON document or asked a model about a document of prose.
+        url:
+          type: string
+          description: The URL the probe fetched.
+        pointer:
+          type: string
+          description: The JSON Pointer read from the response.
+        expected:
+          type: [string, number, boolean, object, array, 'null']
+          description: What the premise expects, as stored. At most 1024 bytes.
+        observed:
+          type: [string, number, boolean, object, array, 'null']
+          description: What the probe read, as stored, at most 1024 bytes. It comes from a public URL and is untrusted.
+        quote:
+          type: string
+          description: The passage of the document the answer rests on, found in it word for word, at most 512 bytes. It comes from a public URL and is untrusted.
+        model_id:
+          type: string
+          description: The model that gave the answer. The reason is AI-generated.
+        prompt_version:
+          type: string
+          description: The version of the prompt that was used.
+    PremiseReasonPage:
+      type: object
+      additionalProperties: false
+      required: [premise_reasons]
+      properties:
+        premise_reasons:
+          type: array
+          items:
+            $ref: '#/components/schemas/PremiseReason'
+    PremiseHostPage:
+      type: object
+      additionalProperties: false
+      required: [premise_hosts]
+      properties:
+        premise_hosts:
+          type: array
+          items:
+            $ref: '#/components/schemas/PremiseHost'
+    ExportRequest:
+      type: object
+      additionalProperties: false
+      required: [recipient]
+      properties:
+        recipient:
+          type: string
+          minLength: 1
+          maxLength: 4096
+          pattern: '^age1[0-9a-z]+$'
+          description: One native (age1...) or hybrid (age1pq1...) age public key. A private key, a list, a comment and a plugin recipient are 400, and the answer never quotes what was sent.
+    Export:
+      type: object
+      additionalProperties: false
+      required: [id, state, requested_by, created_at, finished_at, expires_at, bytes, sha256]
+      properties:
+        id:
+          type: string
+          format: uuid
+        state:
+          type: string
+          enum: [pending, running, ready, failed]
+          description: Pending until the worker takes it, running while it is made, ready when it can be downloaded, and failed when the worker could not make it. Ask again after a failure.
+        requested_by:
+          type: string
+          format: uuid
+          description: The person who asked.
+        created_at:
+          type: string
+          format: date-time
+        finished_at:
+          type: [string, 'null']
+          format: date-time
+          description: Null until the export is ready or failed.
+        expires_at:
+          type: string
+          format: date-time
+          description: After this the export is 404 and is deleted. It is 24 hours after the request while the export is made, and 24 hours after it finished.
+        bytes:
+          type: [integer, 'null']
+          format: int64
+          minimum: 1
+          description: The size of the archive, set when the export is ready.
+        sha256:
+          type: [string, 'null']
+          pattern: '^[0-9a-f]{64}$'
+          description: The SHA-256 of the archive in lowercase hexadecimal, set when the export is ready.
+    InvitationRequest:
+      type: object
+      additionalProperties: false
+      required: [name, role]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: The name of the new person. It has no control character and no space at either end, and it is all the server knows of them, because it keeps no email address (ADR-0093).
+        role:
+          type: string
+          enum: [viewer, contributor, decision-owner, approver, admin, auditor]
+          description: The one role the person is bound to, over the whole tenant. Roles on a scope are changed afterwards (ADR-0108).
+    Invitation:
+      type: object
+      additionalProperties: false
+      required: [id, name, role, created_by, created_at, expires_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        role:
+          type: string
+          enum: [viewer, contributor, decision-owner, approver, admin, auditor]
+        created_by:
+          type: string
+          format: uuid
+          description: The admin who made it.
+        created_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+          description: Seven days after it was made. After this the link is refused and the row is deleted.
+    InvitationCreated:
+      type: object
+      additionalProperties: false
+      required: [id, name, role, created_by, created_at, expires_at, token, url]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        role:
+          type: string
+          enum: [viewer, contributor, decision-owner, approver, admin, auditor]
+        created_by:
+          type: string
+          format: uuid
+        created_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+        token:
+          type: string
+          minLength: 43
+          maxLength: 43
+          pattern: '^[A-Za-z0-9_-]{43}$'
+          description: 32 random bytes as unpadded base64url. It is shown once, it is a credential until the invitation is used or expires, and the server never logs it.
+        url:
+          type: string
+          format: uri
+          description: The link to hand to the person, the public origin of this server and `/invitation#` and the token. The token is in the fragment, so a browser never sends it in a request.
+    InvitationPage:
+      type: object
+      additionalProperties: false
+      required: [invitations]
+      properties:
+        invitations:
+          type: array
+          items:
+            $ref: '#/components/schemas/Invitation'
+    RoleBindingRequest:
+      type: object
+      additionalProperties: false
+      required: [principal_id, role]
+      properties:
+        principal_id:
+          type: string
+          format: uuid
+          description: The person or agent this tenant already holds. A principal of another tenant is 404.
+        role:
+          type: string
+          enum: [viewer, contributor, decision-owner, approver, admin, auditor, agent]
+          description: One of the seven roles. An agent holds only `agent`, and a person never holds it.
+        scope_id:
+          type: string
+          format: uuid
+          description: The scope the binding covers, and every scope below it. Omit it to cover the whole tenant. Only `contributor`, `decision-owner`, `approver` and `agent` may name a scope.
+    RoleBinding:
+      type: object
+      additionalProperties: false
+      required: [id, principal_id, role, scope_id]
+      properties:
+        id:
+          type: string
+          format: uuid
+        principal_id:
+          type: string
+          format: uuid
+        role:
+          type: string
+          enum: [viewer, contributor, decision-owner, approver, admin, auditor, agent]
+        scope_id:
+          type: [string, 'null']
+          format: uuid
+          description: The scope the binding covers, and every scope below it. Null covers the whole tenant.
+    RoleBindingPage:
+      type: object
+      additionalProperties: false
+      required: [role_bindings]
+      properties:
+        role_bindings:
+          type: array
+          items:
+            $ref: '#/components/schemas/RoleBinding'
+    AuditLogLine:
+      type: object
+      additionalProperties: false
+      required: [format, seq, id, at, principal, responsible, action, subject, prev, hash]
+      description: One line of the audit log route, and exactly what its hash covers (ADR-0126).
+      properties:
+        format:
+          type: string
+          const: ipso-audit-log/1
+          description: The hashed form. A change to it is a new version.
+        seq:
+          type: integer
+          format: int64
+          minimum: 1
+          description: The place of the entry in the chain of the tenant, from 1 without a gap.
+        id:
+          type: string
+          format: uuid
+        at:
+          type: string
+          pattern: '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{6}Z$'
+          description: The time of the entry in UTC with six digits, as the hash covers it.
+        principal:
+          type: string
+          format: uuid
+          description: The person or agent that acted.
+        responsible:
+          type: string
+          format: uuid
+          description: The person answerable for it, the sponsor for an agent.
+        action:
+          type: string
+          description: What was done, such as api.record_waiver.
+        subject:
+          type: string
+          description: The ids it touched, never a reason, a ticket or a body.
+        prev:
+          $ref: '#/components/schemas/Sha256'
+          description: The hash of the entry before it, 64 zeros for the first.
+        hash:
+          $ref: '#/components/schemas/Sha256'
+          description: The SHA-256 of the nine fields, as the description of read_audit_log gives.
+    DecisionDraft:
+      type: object
+      additionalProperties: false
+      required: [body, scope_refs, valid_from]
+      description: The first version of the decision an approval writes.
+      properties:
+        body:
+          type: object
+          description: A JSON object with a slug of lowercase words joined by hyphens, a title, and at most 20 premises that the premise sweep can probe (ADR-0053, ADR-0098). Its stored text form is at most 1 MiB.
+        scope_refs:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            type: string
+            format: uuid
+        valid_from:
+          type: string
+          format: date-time
+    ApprovalRequest:
+      type: object
+      additionalProperties: false
+      required: [outcome]
+      properties:
+        outcome:
+          type: string
+          enum: [approved, rejected]
+        decision:
+          $ref: '#/components/schemas/DecisionDraft'
+          description: Required with an approval and refused with a rejection.
+    Approval:
+      type: object
+      additionalProperties: false
+      required: [id, proposal_id, outcome, decision_id]
+      properties:
+        id:
+          type: string
+          format: uuid
+        proposal_id:
+          type: string
+          format: uuid
+        outcome:
+          type: string
+          enum: [approved, rejected]
+        decision_id:
+          type: [string, 'null']
+          format: uuid
+          description: The decision the approval wrote, and null for a rejection.
+    CheckApprovalRequest:
+      type: object
+      additionalProperties: false
+      required: [outcome]
+      properties:
+        outcome:
+          type: string
+          enum: [approved, rejected]
+    CheckApproval:
+      type: object
+      additionalProperties: false
+      required: [id, proposal_id, outcome]
+      properties:
+        id:
+          type: string
+          format: uuid
+        proposal_id:
+          type: string
+          format: uuid
+        outcome:
+          type: string
+          enum: [approved, rejected]
+    CheckFixture:
+      type: object
+      additionalProperties: false
+      required: [tool, deny]
+      properties:
+        tool:
+          type: string
+          minLength: 1
+          maxLength: 50
+        path:
+          type: string
+          maxLength: 1024
+        content:
+          type: string
+          maxLength: 8192
+        added:
+          type: string
+          maxLength: 8192
+        command:
+          type: string
+          maxLength: 8192
+        deny:
+          type: boolean
+    CheckFixturesRequest:
+      type: object
+      additionalProperties: false
+      required: [fixtures]
+      properties:
+        fixtures:
+          type: array
+          minItems: 2
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/CheckFixture'
+    CheckFixtures:
+      type: object
+      additionalProperties: false
+      required: [id, decision_id, decision_version, fixtures_total]
+      properties:
+        id:
+          type: string
+          format: uuid
+        decision_id:
+          type: string
+          format: uuid
+        decision_version:
+          type: integer
+          minimum: 1
+        fixtures_total:
+          type: integer
+          minimum: 2
+          maximum: 50
+    Proposal:
+      type: object
+      additionalProperties: false
+      required: [id, kind, origin, status, trust_level, payload, confidence, model_id, prompt_version, repo, pr_number, source_url, captured_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum: [decision]
+        origin:
+          type: string
+          enum: [llm]
+        status:
+          type: string
+          enum: [pending]
+        trust_level:
+          type: string
+          enum: [untrusted]
+        payload:
+          type: object
+        confidence:
+          type: number
+          minimum: 0
+          maximum: 1
+        model_id:
+          type: string
+        prompt_version:
+          type: string
+        repo:
+          type: string
+        pr_number:
+          type: integer
+          minimum: 1
+        source_url:
+          type: string
+          format: uri
+        captured_at:
+          type: string
+          format: date-time
+        relations:
+          $ref: '#/components/schemas/ProposalRelations'
+    AgentProposal:
+      type: object
+      additionalProperties: false
+      required: [id, principal_id, status, payload, captured_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        principal_id:
+          type: string
+          format: uuid
+          description: The agent that proposed it. Its human sponsor is in the identity store.
+        status:
+          type: string
+          enum: [pending]
+        payload:
+          type: object
+        captured_at:
+          type: string
+          format: date-time
+        relations:
+          $ref: '#/components/schemas/ProposalRelations'
+    ProposalRelations:
+      type: object
+      additionalProperties: false
+      description: >-
+        How a model judged the pending proposal relates to decisions in force (ADR-0172). It is a hint for
+        the reviewer, labeled as AI-generated, and changes nothing: the proposal stays pending and its payload
+        is as it was. The field is absent when no annotation found a relation. Each decision is one the server
+        sent the model as a candidate, and its title is the one the model read.
+      required: [model_id, prompt_version, decisions]
+      properties:
+        model_id:
+          type: string
+          minLength: 1
+          maxLength: 200
+        prompt_version:
+          type: string
+          minLength: 1
+          maxLength: 100
+        decisions:
+          type: array
+          minItems: 1
+          maxItems: 5
+          items:
+            $ref: '#/components/schemas/ProposalRelation'
+    ProposalRelation:
+      type: object
+      additionalProperties: false
+      required: [decision_id, decision_version, title, relation]
+      properties:
+        decision_id:
+          type: string
+          format: uuid
+        decision_version:
+          type: integer
+          minimum: 1
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        relation:
+          type: string
+          enum: [duplicates, supersedes, conflicts]
+          description: >-
+            duplicates: the proposal states the decision again. supersedes: it says it replaces, reverses, or
+            retires the decision. conflicts: both cannot hold, and the proposal does not say it replaces it.
+    CheckProposal:
+      type: object
+      additionalProperties: false
+      required: [id, status, decision_id, decision_version, engine, target, spec, rego, fixtures, repaired, model_id, prompt_version, captured_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [pending]
+        decision_id:
+          type: string
+          format: uuid
+        decision_version:
+          type: integer
+          minimum: 1
+        engine:
+          type: string
+          enum: [opa, llm, semgrep]
+        target:
+          type: [string, 'null']
+          enum: [agent-edit, diff, terraform-plan, kubernetes-manifest, json-snapshot, text, null]
+          description: Null for a Semgrep template check.
+        ref:
+          type: string
+          pattern: '^ipso:[a-z0-9-]+/[a-z0-9-]+$'
+          description: The built-in template a template check names (ADR-0165). Absent for a Rego or llm check.
+        max_age_days:
+          type: integer
+          minimum: 1
+          maximum: 365
+        spec:
+          type: object
+          description: The rule of a Rego check, the llm specification of an llm check, or the catalog entry of a template check with its ref, title, and resources or languages.
+        rego:
+          type: [string, 'null']
+          description: Null for a template check.
+        fixtures:
+          type: array
+        repaired:
+          type: boolean
+        model_id:
+          type: string
+        prompt_version:
+          type: string
+        captured_at:
+          type: string
+          format: date-time
+    AcceptedCheck:
+      type: object
+      additionalProperties: false
+      required: [id, decision_id, edr_id, decision_version, version_in_force, engine, target, rego, rego_sha256]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: The id of the drafted check. ipso deliver names the check file after it.
+        decision_id:
+          type: string
+          format: uuid
+        edr_id:
+          type: [string, 'null']
+          pattern: '^[0-7][0-9A-HJKMNP-TV-Z]{25}$'
+          description: The id of the EDR file of the decision, when its body holds one that is a ULID.
+        decision_version:
+          type: integer
+          minimum: 1
+          description: The version of the decision the check was drafted and approved for.
+        version_in_force:
+          type: integer
+          minimum: 1
+          description: The version of the decision in force now.
+        engine:
+          type: string
+          enum: [opa, llm, semgrep]
+        target:
+          type: [string, 'null']
+          description: Null for a Semgrep template check.
+        ref:
+          type: string
+          pattern: '^ipso:[a-z0-9-]+/[a-z0-9-]+$'
+          description: The built-in template of a template check, which ipso deliver writes as the ref of the entry with no file (ADR-0165). Absent for a Rego or llm check, and when decision_version is not version_in_force.
+        max_age_days:
+          type: integer
+          minimum: 1
+          maximum: 365
+        rego:
+          type: [string, 'null']
+          description: The stored Rego, byte for byte. Null when decision_version is not version_in_force, engine is llm, or the check is a template check.
+        rego_sha256:
+          type: [string, 'null']
+          pattern: '^[0-9a-f]{64}$'
+          description: The sha256 of the rego in lowercase hex. Null when the rego is.
+        llm_spec:
+          type: [object, 'null']
+          description: The stored engine llm check artifact when engine is llm and decision_version equals version_in_force.
+        llm_spec_sha256:
+          type: [string, 'null']
+          pattern: '^[0-9a-f]{64}$'
+          description: The sha256 of canonical llm_spec JSON in lowercase hex.
+    AuditDecisions:
+      type: object
+      additionalProperties: false
+      required: [decisions]
+      properties:
+        decisions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Decision'
+    AuditMerge:
+      type: object
+      additionalProperties: false
+      required: [decisions, verdicts]
+      properties:
+        decisions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Decision'
+        verdicts:
+          oneOf:
+            - type: array
+              maxItems: 1000
+              items:
+                $ref: '#/components/schemas/StoredVerdict'
+            - type: 'null'
+          description: >-
+            The stored verdicts of the commit, newest first, or null when no upload of the repository and the commit
+            was stored by the transaction time. Null is unknown, never clean. An empty list means uploads exist and
+            hold no verdict. A commit with more than 1000 verdicts is refused whole with 500.
+    AuditBeliefs:
+      type: object
+      additionalProperties: false
+      required: [added, removed, changed]
+      properties:
+        added:
+          type: array
+          items:
+            $ref: '#/components/schemas/Decision'
+        removed:
+          type: array
+          items:
+            $ref: '#/components/schemas/Decision'
+        changed:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, then, now]
+            properties:
+              id:
+                type: string
+                format: uuid
+              then:
+                $ref: '#/components/schemas/Decision'
+              now:
+                $ref: '#/components/schemas/Decision'
+    AuditChain:
+      type: object
+      additionalProperties: false
+      required: [links, versions]
+      properties:
+        links:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, from, to, effective_at]
+            properties:
+              id:
+                type: string
+                format: uuid
+              from:
+                type: string
+                format: uuid
+              to:
+                type: string
+                format: uuid
+              effective_at:
+                type: string
+                format: date-time
+        versions:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [decision_id, version, valid_from, valid_to]
+            properties:
+              decision_id:
+                type: string
+                format: uuid
+              version:
+                type: integer
+                minimum: 1
+              valid_from:
+                type: string
+                format: date-time
+              valid_to:
+                type: [string, 'null']
+                format: date-time
+    AuditWaivers:
+      type: object
+      additionalProperties: false
+      required: [waivers]
+      properties:
+        waivers:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, decision_id, scope_id, ticket_ref, expires_at]
+            properties:
+              id:
+                type: string
+                format: uuid
+              decision_id:
+                type: string
+                format: uuid
+              scope_id:
+                type: string
+                format: uuid
+              ticket_ref:
+                type: string
+              expires_at:
+                type: string
+                format: date-time
+    VerifiabilityRequest:
+      type: object
+      additionalProperties: false
+      required: [title, statement]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 500
+        statement:
+          type: string
+          minLength: 1
+          maxLength: 8000
+        context:
+          type: string
+          maxLength: 8000
+        repo:
+          type: string
+          maxLength: 256
+        env:
+          type: string
+          maxLength: 256
+    CandidatePremise:
+      type: object
+      additionalProperties: false
+      required: [id, statement, every]
+      properties:
+        id:
+          type: string
+        statement:
+          type: string
+        every:
+          type: integer
+          minimum: 0
+    CandidateCheck:
+      type: object
+      additionalProperties: false
+      required: [engine]
+      properties:
+        engine:
+          type: string
+          enum: [opa, semgrep, checkov, kyverno, llm, llm-advisory]
+        target:
+          type: string
+        ref:
+          type: string
+        mode:
+          type: string
+          enum: [block, warn, advise]
+        max_age_days:
+          type: integer
+          minimum: 1
+          maximum: 365
+        rego:
+          type: string
+        llm_spec:
+          type: string
+        rationale:
+          type: string
+    VerifiabilityDiagnosis:
+      type: object
+      additionalProperties: false
+      required: [classification, summary, suggestions, candidate_checks, candidate_premises, ai_generated]
+      properties:
+        classification:
+          type: string
+          enum: [verifiable, ambiguous, human_attestation_only]
+        summary:
+          type: string
+        suggestions:
+          type: array
+          items:
+            type: string
+        candidate_premises:
+          type: array
+          items:
+            $ref: '#/components/schemas/CandidatePremise'
+        candidate_checks:
+          type: array
+          items:
+            $ref: '#/components/schemas/CandidateCheck'
+        ai_generated:
+          type: boolean
+        model_id:
+          type: string
+        prompt_version:
+          type: string
+    LLMEvaluateRequest:
+      type: object
+      additionalProperties: false
+      required: [target, rubric, redacted_input]
+      properties:
+        decision_id:
+          type: string
+        slug:
+          type: string
+        target:
+          type: string
+          enum: [diff, terraform-plan, kubernetes-manifest, json-snapshot, text]
+        rubric:
+          type: string
+          minLength: 1
+          maxLength: 8000
+        fixtures:
+          type: array
+          items:
+            type: object
+        redacted_input:
+          type: string
+          minLength: 1
+          maxLength: 262144
+        input_sha256:
+          $ref: '#/components/schemas/Sha256'
+    LLMFinding:
+      type: object
+      additionalProperties: false
+      required: [message, quote]
+      properties:
+        message:
+          type: string
+        quote:
+          type: string
+        location:
+          type: string
+    LLMEvaluateAnswer:
+      type: object
+      additionalProperties: false
+      required: [verdict, findings, model_id, prompt_version]
+      properties:
+        verdict:
+          type: string
+          enum: [pass, fail, error]
+        summary:
+          type: string
+        findings:
+          type: array
+          items:
+            $ref: '#/components/schemas/LLMFinding'
+        model_id:
+          type: string
+        prompt_version:
+          type: string
+    HumanProposal:
+      type: object
+      additionalProperties: false
+      required: [id, principal_id, status, payload, captured_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        principal_id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [pending]
+        payload:
+          type: object
+        captured_at:
+          type: string
+          format: date-time
+    CreateHumanProposalRequest:
+      type: object
+      additionalProperties: false
+      required: [title, statement, scope_refs]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 500
+        statement:
+          type: string
+          minLength: 1
+          maxLength: 8000
+        context:
+          type: string
+          maxLength: 8000
+        owner:
+          type: string
+          maxLength: 200
+        criticality:
+          type: string
+          enum: [blocking, warning, advisory]
+        review_by:
+          type: string
+          maxLength: 64
+        premises:
+          type: array
+          items:
+            type: object
+        checks:
+          type: array
+          items:
+            type: object
+        scope_refs:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            type: string
+            minLength: 1
+            maxLength: 256
+        approve_now:
+          type: boolean
+    CreateHumanProposalAnswer:
+      type: object
+      additionalProperties: false
+      required: [proposal_id, status]
+      properties:
+        proposal_id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [pending, approved]
+        decision_id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+    LLMPolicy:
+      type: object
+      additionalProperties: false
+      required: [allow_authoring_assist, allow_check_eval]
+      properties:
+        allow_authoring_assist:
+          type: boolean
+        allow_check_eval:
+          type: boolean
+        allow_agent_proposal_relations:
+          type: boolean
+          description: Compare each new agent proposal with the decisions in force through the LLM gateway and show the hint in the inbox (ADR-0172). Off when left out of a request; every response carries it.
+        advisory_repositories:
+          type: array
+          maxItems: 100
+          description: The repositories, as owner/name, whose pull requests send diff hunks through the LLM gateway to evaluate llm-advisory checks (ADR-0174). Names are stored in lowercase, sorted and once each. Empty when left out of a request; every response carries it.
+          items:
+            type: string
+            pattern: '^[A-Za-z0-9_.-]{1,39}/[A-Za-z0-9_.-]{1,100}$'
+        updated_at:
+          type: string
+          format: date-time
+    FreshnessPolicyRequest:
+      type: object
+      additionalProperties: false
+      required: [env, max_age_days]
+      properties:
+        env:
+          type: string
+          minLength: 1
+          maxLength: 256
+        max_age_days:
+          type: integer
+          minimum: 1
+          maximum: 365
+    FreshnessPolicy:
+      type: object
+      additionalProperties: false
+      required: [env, max_age_days, updated_at]
+      properties:
+        env:
+          type: string
+        max_age_days:
+          type: integer
+          minimum: 1
+          maximum: 365
+        updated_at:
+          type: string
+          format: date-time
+    AgentPinRequest:
+      type: object
+      additionalProperties: false
+      required: [name, repo, env, public_key]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        repo:
+          type: string
+          minLength: 3
+          maxLength: 256
+        env:
+          type: string
+          minLength: 1
+          maxLength: 256
+        public_key:
+          type: string
+          minLength: 16
+          maxLength: 4096
+    AgentPin:
+      type: object
+      additionalProperties: false
+      required: [id, name, repo, env, pin_sha256, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        repo:
+          type: string
+        env:
+          type: string
+        pin_sha256:
+          $ref: '#/components/schemas/Sha256'
+        created_at:
+          type: string
+          format: date-time
+    PremiseAlert:
+      type: object
+      additionalProperties: false
+      required: [premise_id, reason_code]
+      properties:
+        premise_id:
+          type: string
+        statement:
+          type: string
+        reason_code:
+          type: string
+        detail:
+          type: string
+    HealthVerdictRef:
+      type: object
+      additionalProperties: false
+      required: [source_kind, command, result, violations, evaluated_at, stale, max_age_days]
+      properties:
+        source_kind:
+          type: string
+          enum: [change, live]
+        command:
+          type: string
+        result:
+          type: string
+          enum: [pass, fail, waived, error]
+        violations:
+          type: integer
+        evaluated_at:
+          type: string
+          format: date-time
+        stale:
+          type: boolean
+        max_age_days:
+          type: integer
+          minimum: 1
+          maximum: 365
+        model_id:
+          type: string
+        prompt_version:
+          type: string
+    DecisionValidity:
+      type: object
+      additionalProperties: false
+      required: [state, status, open_premise_reasons]
+      properties:
+        state:
+          type: string
+          enum: [valid, needs_review, superseded, expired]
+        status:
+          type: string
+        valid_from:
+          type: string
+        valid_to:
+          type: string
+        review_by:
+          type: string
+        superseded_by:
+          type: string
+        open_premise_reasons:
+          type: array
+          items:
+            $ref: '#/components/schemas/PremiseAlert'
+    ScopeCompliance:
+      type: object
+      additionalProperties: false
+      required: [state]
+      properties:
+        repo:
+          type: string
+        env:
+          type: string
+        state:
+          type: string
+          enum: [compliant, violated, waived, stale, unverified]
+        latest_change:
+          $ref: '#/components/schemas/HealthVerdictRef'
+        latest_live:
+          $ref: '#/components/schemas/HealthVerdictRef'
+        waived:
+          type: boolean
+        baselined:
+          type: boolean
+    DecisionCompliance:
+      type: object
+      additionalProperties: false
+      required: [state, scopes]
+      properties:
+        state:
+          type: string
+          enum: [compliant, violated, waived, stale, unverified]
+        note:
+          type: string
+        scopes:
+          type: array
+          items:
+            $ref: '#/components/schemas/ScopeCompliance'
+    DecisionHealth:
+      type: object
+      additionalProperties: false
+      required: [id, slug, criticality, validity, compliance]
+      properties:
+        id:
+          type: string
+        slug:
+          type: string
+        title:
+          type: string
+        criticality:
+          type: string
+        sensitive:
+          type: boolean
+        validity:
+          $ref: '#/components/schemas/DecisionValidity'
+        compliance:
+          $ref: '#/components/schemas/DecisionCompliance'
+    DecisionHealthPage:
+      type: object
+      additionalProperties: false
+      required: [decisions]
+      properties:
+        decisions:
+          type: array
+          items:
+            $ref: '#/components/schemas/DecisionHealth'

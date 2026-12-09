@@ -1,0 +1,6 @@
+{
+  "title": "Reference",
+  "pages": ["index", "cli", "edr", "server", "[Control plane API](/reference/api)"],
+  "collapsible": true,
+  "defaultOpen": true
+}

@@ -1,0 +1,16 @@
+{
+  "title": "Control plane reference",
+  "pages": [
+    "architecture",
+    "roles",
+    "tenants",
+    "database",
+    "audit-log",
+    "verdicts",
+    "web-app",
+    "telemetry",
+    "evals"
+  ],
+  "collapsible": true,
+  "defaultOpen": true
+}

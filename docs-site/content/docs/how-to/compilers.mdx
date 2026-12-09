@@ -1,0 +1,14 @@
+---
+title: "Check compilers"
+description: "Extend checks with built-in templates and the engine compilers the CLI already runs."
+---
+
+This CLI does not ship an `ipso plugin new` scaffold. A check is an EDR plus one of the compilers already in the binary.
+
+- Built-in Terraform and OpenTofu templates: [Terraform plan templates](/how-to/cli/templates)
+- Semgrep templates and `ipso check semgrep`: [Semgrep templates](/how-to/cli/semgrep-templates)
+- ESLint: [ESLint rules](/how-to/cli/eslint-rules)
+- ArchUnit: [ArchUnit rules](/how-to/cli/archunit-rules)
+- Pulumi, CloudFormation, and Bicep: [Adapters](/how-to/cli/adapters)
+
+`ipso compile` writes the engine inputs under `.ipso/build/`. `ipso check <engine>` runs them. The command list and exit codes are in the [CLI reference](/reference/cli/cli-reference).

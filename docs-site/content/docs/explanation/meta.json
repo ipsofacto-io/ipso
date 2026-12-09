@@ -1,0 +1,6 @@
+{
+  "title": "Explanation",
+  "pages": ["index", "bitemporality", "scopes", "waivers", "advisory", "trust"],
+  "collapsible": true,
+  "defaultOpen": true
+}
