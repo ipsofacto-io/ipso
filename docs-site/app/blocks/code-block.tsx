@@ -1,5 +1,5 @@
 import { Copy, Check } from "@phosphor-icons/react";
-import { isValidElement, useState, type ReactNode } from "react";
+import { isValidElement, useEffect, useState, type ReactNode } from "react";
 
 type Kind = "plain" | "comment" | "string" | "keyword" | "number" | "prompt";
 
@@ -143,6 +143,9 @@ async function copyText(value: string): Promise<boolean> {
 
 export function DocsCode({ source, lang = "text" }: { source: string; lang?: string }) {
   const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    setCopied(false);
+  }, [source]);
   const lines = source.replace(/\n$/, "").split("\n");
   const label = labelOf(lang);
   const shell = isShell(lang);
