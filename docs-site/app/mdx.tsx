@@ -5,7 +5,6 @@ import { DocsPre } from "./blocks/code-block";
 
 import { BitemporalScrubber } from "./components/interactive/BitemporalScrubber";
 import { EdrGateSimulator } from "./components/interactive/EdrGateSimulator";
-import { QuickstartTerminal } from "./components/interactive/QuickstartTerminal";
 import { ScopeWaiverExplorer } from "./components/interactive/ScopeWaiverExplorer";
 import { HookScene, PipelineScene, ScopeScene, TerminalScene, TimelineScene } from "./components/interactive/scenes";
 
@@ -48,7 +47,6 @@ export const mdxComponents = {
   a: DocsAnchor,
   pre: DocsPre,
   table: DocsTable,
-  QuickstartTerminal,
   EdrGateSimulator,
   BitemporalScrubber,
   ScopeWaiverExplorer,

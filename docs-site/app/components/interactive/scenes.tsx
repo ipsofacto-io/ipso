@@ -1,162 +1,322 @@
-import { stepClass, StepScene } from "./StepScene";
+import { Status } from "../../brand/components/Status";
+import { MONTHS, Tick, onAxis, shortDate } from "./parts";
+import { QUICKSTART_STEPS } from "./quickstart";
+import { Reveal, Scene, useShown, useStepIndex, type SceneStep } from "./Scene";
 
-const pipeline = [
-  "The record states the decision.",
-  "The compiler turns that record into a check.",
-  "The gate fails the change when the check blocks.",
-  "A hook on one laptop is not the gate.",
-];
-
-const timeline = [
-  "Valid time is when the decision is in force.",
-  "Known time is when that fact was recorded.",
-  "A later record does not change what was known earlier.",
-  "The past row stays.",
-];
-
-const scope = [
-  "An organisation decision applies underneath it.",
-  "A domain decision adds to it.",
-  "A repository decision adds again.",
-  "A path decision adds again and erases nothing above it.",
-  "A waiver on one decision leaves the others in force.",
-];
-
-const hook = [
-  "An edit is about to run.",
-  "PreToolUse asks ipso before the tool writes.",
-  "A block denies the edit.",
-  "A warn asks a person where the agent can ask.",
-  "The pull request check remains the gate.",
-];
-
-const terminal = [
-  "Install the CLI.",
-  "ipso init writes .ipso/config.yaml.",
-  "Decision files live under docs/decisions/.",
-  "ipso check validates those files and does not run the engines.",
-];
-
-function Box({ step, x, y, width, height, label }: { step: number; x: number; y: number; width: number; height: number; label: string }) {
+function PublicAcl() {
   return (
-    <g className={stepClass(step)}>
-      <rect rx="8" ry="8" x={x} y={y} width={width} height={height} />
-      <text x={x + width / 2} y={y + height / 2 + 4} textAnchor="middle">
-        {label}
-      </text>
-    </g>
+    <code className="sc-diff">
+      + acl = &quot;<em>public-read</em>&quot;
+    </code>
   );
 }
+
+const pipelineSteps: SceneStep[] = [
+  { text: "The record states the decision: no public bucket ACL.", mascot: "idle" },
+  { text: "ipso compile turns that record into a check.", mascot: "verifying" },
+  { text: "On the pull request, the required check fails the change.", mascot: "rejected" },
+  { text: "A hook on one laptop runs the same check early. It is not the gate.", mascot: "rejected" },
+];
 
 export function PipelineScene() {
   return (
-    <StepScene label="Record, compiler, gate, and hook" steps={pipeline}>
-      <svg className="docs-scene-svg" viewBox="0 0 640 96">
-        <Box step={0} x={8} y={28} width={120} height={40} label="Record" />
-        <path d="M128 48 H156" />
-        <Box step={1} x={156} y={28} width={130} height={40} label="Compiler" />
-        <path d="M286 48 H314" />
-        <Box step={2} x={314} y={28} width={110} height={40} label="Gate" />
-        <path d="M424 48 H452" />
-        <Box step={3} x={452} y={28} width={176} height={40} label="Hook warns" />
-      </svg>
-    </StepScene>
+    <Scene label="Record, compiler, gate, and hook" title={<>The pull request check is <mark>the gate</mark>.</>} steps={pipelineSteps} className="sc-pipeline">
+      <div className="sc-grid">
+        <Reveal at={0} className="sc-card">
+          <span className="sc-label">record</span>
+          <span className="sc-mono">no-public-acl.md</span>
+          <span className="sc-kv">
+            <i>criticality</i> blocking
+          </span>
+          <span className="sc-kv">
+            <i>mode</i> block
+          </span>
+          <span className="sc-text">No public bucket ACL.</span>
+        </Reveal>
+        <Reveal at={1} className="sc-arrow" />
+        <Reveal at={1} className="sc-card">
+          <span className="sc-label">check</span>
+          <code className="sc-cmd">
+            <b>$</b> ipso compile
+          </code>
+          <span className="sc-mono">.ipso/build/</span>
+          <span className="sc-text">Deny a public-read ACL.</span>
+        </Reveal>
+        <Reveal at={2} className="sc-arrow" />
+        <Reveal at={2} className="sc-card">
+          <span className="sc-label">pull request</span>
+          <PublicAcl />
+          <span className="sc-kv">
+            <i>required</i> ipso check
+          </span>
+          <Reveal at={2} className="sc-stamp">
+            <Status tone="rejected" />
+          </Reveal>
+          <Reveal at={3} className="sc-badge">
+            authoritative
+          </Reveal>
+        </Reveal>
+        <Reveal at={3} className="sc-link">
+          <span>same check</span>
+        </Reveal>
+        <Reveal at={3} className="sc-card sc-aside">
+          <span className="sc-label">hook · one laptop</span>
+          <span className="sc-text">Checks an agent&apos;s edit before it is written.</span>
+          <span className="sc-tag">advisory</span>
+        </Reveal>
+      </div>
+    </Scene>
   );
 }
+
+interface RecordRowProps {
+  at: number;
+  knownStep: number;
+  title: string;
+  knownAt: string;
+  validFrom: string;
+  keptStep?: number;
+}
+
+function RecordRow({ at, knownStep, title, knownAt, validFrom, keptStep }: RecordRowProps) {
+  return (
+    <Reveal at={at} className="sc-tl-row">
+      <div className="sc-tl-name">
+        <span className="sc-tl-title">{title}</span>
+        <Reveal at={knownStep} className="sc-tl-meta">
+          known {shortDate(knownAt)}
+        </Reveal>
+      </div>
+      <div className="sc-tl-track">
+        <Reveal at={at} className={`sc-tl-valid ${onAxis(validFrom)}`}>
+          <span className="sc-tl-from">valid from&nbsp;</span>
+          {shortDate(validFrom)}
+        </Reveal>
+        <Reveal at={knownStep} className={`sc-tl-known ${onAxis(knownAt)}`} />
+      </div>
+      {keptStep === undefined ? null : (
+        <Reveal at={keptStep} className="sc-tl-ring">
+          <span>unchanged</span>
+        </Reveal>
+      )}
+    </Reveal>
+  );
+}
+
+const timelineSteps: SceneStep[] = [
+  { text: "Valid time is when the decision is in force: from 1 March.", mascot: "idle" },
+  { text: "Known time is when it was recorded: 15 January.", mascot: "verifying" },
+  { text: "On 1 September a superseding decision is recorded. It is a new row.", mascot: "verifying" },
+  { text: "The first row is not rewritten. What was known in January stays.", mascot: "verified" },
+];
 
 export function TimelineScene() {
   return (
-    <StepScene label="Valid time and known time" steps={timeline}>
-      <svg className="docs-scene-svg" viewBox="0 0 640 120">
-        <g className={stepClass(0)}>
-          <text x="8" y="36">valid time</text>
-          <path d="M120 32 H620" />
-          <circle cx="220" cy="32" r="7" />
-          <text x="236" y="36">in force</text>
-        </g>
-        <g className={stepClass(1)}>
-          <text x="8" y="84">known time</text>
-          <path d="M120 80 H620" />
-          <circle cx="280" cy="80" r="7" />
-          <text x="296" y="84">recorded</text>
-        </g>
-        <g className={stepClass(2)}>
-          <circle cx="460" cy="80" r="7" />
-          <text x="476" y="84">later</text>
-        </g>
-        <circle className={`${stepClass(3)} docs-node-ring`} cx="280" cy="80" r="12" />
-      </svg>
-    </StepScene>
+    <Scene label="Valid time and known time" title={<>Every decision has <mark>two dates</mark>.</>} steps={timelineSteps} className="sc-timeline">
+      <div className="sc-tl">
+        <div className="sc-tl-head">
+          <span className="sc-label">2026</span>
+          <div className="sc-tl-axis">
+            {MONTHS.map((month) => (
+              <span key={month}>{month}</span>
+            ))}
+          </div>
+        </div>
+        <RecordRow at={0} knownStep={1} title="No public buckets" knownAt="2026-01-15" validFrom="2026-03-01" keptStep={3} />
+        <RecordRow at={2} knownStep={2} title="No public buckets, including website hosting" knownAt="2026-09-01" validFrom="2026-09-01" />
+        <div className="sc-legend">
+          <span>
+            <i className="sc-key-known" /> known time
+          </span>
+          <span>
+            <i className="sc-key-valid" /> valid time
+          </span>
+        </div>
+      </div>
+    </Scene>
   );
 }
+
+function WaivableDecision() {
+  const waived = useShown(4);
+  return (
+    <Reveal at={2} className={waived ? "sc-dec sc-dec-waived" : "sc-dec"}>
+      <Tick off={waived} />
+      <span>
+        Buckets are not public.
+        {waived ? <em>waived until 1 Jul</em> : null}
+      </span>
+      <small>repo</small>
+    </Reveal>
+  );
+}
+
+function InForceTotal() {
+  const index = useStepIndex();
+  const count = index >= 3 ? 3 : index >= 2 ? 2 : 1;
+  const inForce = index >= 4 ? count - 1 : count;
+  return (
+    <p className="sc-total">
+      <b>{inForce}</b> in force{index >= 4 ? ", 1 waived" : ""}
+    </p>
+  );
+}
+
+const scopeSteps: SceneStep[] = [
+  { text: "The org decision applies to everything underneath it.", mascot: "idle" },
+  { text: "The platform domain adds nothing. The org decision still applies.", mascot: "idle" },
+  { text: "The payments repo adds a decision of its own.", mascot: "idle" },
+  { text: "The internal/ path adds one more and erases nothing above it.", mascot: "verified" },
+  { text: "A waiver pauses one decision until 1 July. The other two stay in force.", mascot: "needs-review" },
+];
 
 export function ScopeScene() {
   return (
-    <StepScene label="Organisation, domain, repository, path, and a waiver" steps={scope}>
-      <svg className="docs-scene-svg" viewBox="0 0 420 196">
-        <Box step={0} x={130} y={8} width={160} height={28} label="org" />
-        <path d="M210 36 V44" />
-        <Box step={1} x={110} y={44} width={200} height={28} label="domain" />
-        <path d="M210 72 V80" />
-        <Box step={2} x={90} y={80} width={240} height={28} label="repo" />
-        <path d="M210 108 V116" />
-        <Box step={3} x={70} y={116} width={280} height={28} label="path" />
-        <Box step={4} x={250} y={156} width={140} height={28} label="waiver" />
-      </svg>
-    </StepScene>
+    <Scene label="Organisation, domain, repository, path, and a waiver" title={<>A narrower scope <mark>adds</mark>. It never erases.</>} steps={scopeSteps} className="sc-scopes">
+      <div className="sc-scope">
+        <Reveal at={0} className="sc-box">
+          <span className="sc-box-head">
+            <span className="sc-label">org</span> acme
+          </span>
+          <span className="sc-chip">New datastores are PostgreSQL.</span>
+          <Reveal at={1} className="sc-box">
+            <span className="sc-box-head">
+              <span className="sc-label">domain</span> platform
+            </span>
+            <span className="sc-chip sc-chip-empty">No decision of its own.</span>
+            <Reveal at={2} className="sc-box">
+              <span className="sc-box-head">
+                <span className="sc-label">repo</span> payments
+              </span>
+              <span className="sc-chip">Buckets are not public.</span>
+              <Reveal at={4} className="sc-waiver">
+                waiver until 1 Jul
+              </Reveal>
+              <Reveal at={3} className="sc-box">
+                <span className="sc-box-head">
+                  <span className="sc-label">path</span> internal/
+                </span>
+                <span className="sc-chip">No cross-service import.</span>
+              </Reveal>
+            </Reveal>
+          </Reveal>
+        </Reveal>
+        <div className="sc-inforce">
+          <span className="sc-label">in force on internal/ledger.go</span>
+          <Reveal at={0} className="sc-dec">
+            <Tick />
+            <span>New datastores are PostgreSQL.</span>
+            <small>org</small>
+          </Reveal>
+          <WaivableDecision />
+          <Reveal at={3} className="sc-dec">
+            <Tick />
+            <span>No cross-service import.</span>
+            <small>path</small>
+          </Reveal>
+          <InForceTotal />
+        </div>
+      </div>
+    </Scene>
   );
 }
 
+const hookSteps: SceneStep[] = [
+  { text: "An agent is about to edit main.tf and make a bucket public.", mascot: "idle" },
+  { text: "PreToolUse asks ipso before the tool writes the file.", mascot: "verifying" },
+  { text: "With mode: block, the edit is denied. Nothing is written.", mascot: "rejected" },
+  { text: "With mode: warn, a person is asked, where the agent can ask.", mascot: "needs-review" },
+  { text: "The pull request check is still the gate for everyone else.", mascot: "verifying" },
+];
+
 export function HookScene() {
   return (
-    <StepScene label="An edit is checked before the tool runs" steps={hook}>
-      <svg className="docs-scene-svg" viewBox="0 0 700 96">
-        <Box step={0} x={8} y={28} width={100} height={40} label="Edit" />
-        <path d="M108 48 H128" />
-        <Box step={1} x={128} y={28} width={140} height={40} label="PreToolUse" />
-        <path d="M268 48 H288" />
-        <Box step={2} x={288} y={28} width={100} height={40} label="Block" />
-        <path d="M388 48 H408" />
-        <Box step={3} x={408} y={28} width={100} height={40} label="Warn" />
-        <path d="M508 48 H528" />
-        <Box step={4} x={528} y={28} width={160} height={40} label="Pull request" />
-      </svg>
-    </StepScene>
+    <Scene label="An edit is checked before the tool runs" title={<>The hook asks <mark>before the write</mark>.</>} steps={hookSteps} className="sc-hooks">
+      <div className="sc-hook">
+        <Reveal at={0} className="sc-bubble">
+          <span className="sc-who">agent · Edit</span>
+          <span className="sc-mono">main.tf</span>
+          <PublicAcl />
+        </Reveal>
+        <Reveal at={1} className="sc-arrow sc-arrow-y" />
+        <Reveal at={1} className="sc-card sc-hook-card">
+          <span className="sc-label">hook</span>
+          <span className="sc-mono">PreToolUse</span>
+          <span className="sc-text">ipso checks the edit on this laptop.</span>
+        </Reveal>
+        <div className="sc-fork">
+          <div className="sc-branch">
+            <Reveal at={2} className="sc-arrow sc-arrow-y" />
+            <Reveal at={2} className="sc-card sc-outcome">
+              <span className="sc-label">mode: block</span>
+              <Status tone="rejected">Edit denied</Status>
+            </Reveal>
+          </div>
+          <div className="sc-branch">
+            <Reveal at={3} className="sc-arrow sc-arrow-y" />
+            <Reveal at={3} className="sc-card sc-outcome">
+              <span className="sc-label">mode: warn</span>
+              <Status tone="needs-review">Asks a person</Status>
+            </Reveal>
+          </div>
+        </div>
+        <Reveal at={4} className="sc-gatebar">
+          <span className="sc-label">later, on the pull request</span>
+          <span className="sc-mono">ipso check · required</span>
+          <span className="sc-badge">the gate</span>
+        </Reveal>
+      </div>
+    </Scene>
+  );
+}
+
+const terminalLines = [
+  QUICKSTART_STEPS[0]!,
+  QUICKSTART_STEPS[1]!,
+  { command: "ls docs/decisions", output: "use-tls.md" },
+  QUICKSTART_STEPS[2]!,
+];
+
+const terminalSteps: SceneStep[] = [
+  { text: "Install the CLI.", mascot: "idle" },
+  { text: "ipso init writes .ipso/config.yaml.", mascot: "idle" },
+  { text: "Decision files live under docs/decisions/.", mascot: "idle" },
+  { text: "ipso check validates those files. It does not run the engines.", mascot: "verified" },
+];
+
+function TerminalLine({ at, command, output, ok }: { at: number; command: string; output: string; ok: boolean }) {
+  const index = useStepIndex();
+  return (
+    <Reveal at={at} className="sc-term-line">
+      <span className="sc-term-cmd">
+        <span className="sc-prompt">$ </span>
+        <span className="sc-typed">{command}</span>
+        {index === at ? <span className="sc-term-caret" /> : null}
+      </span>
+      <span className="sc-term-out" data-ok={ok}>
+        {ok ? <Tick /> : null}
+        {output}
+      </span>
+    </Reveal>
   );
 }
 
 export function TerminalScene() {
-  const lines = [
-    { step: 0, command: "brew install ipsofacto-io/tap/ipso" },
-    { step: 1, command: "ipso init" },
-    { step: 2, command: "ls docs/decisions" },
-    { step: 3, command: "ipso check" },
-  ];
   return (
-    <StepScene label="Install, init, and check" steps={terminal}>
-      <div className="docs-code docs-term">
-        <div className="docs-code-bar">
-          <span className="docs-term-dots" aria-hidden="true">
-            <i />
-            <i />
-            <i />
-          </span>
-          <span className="docs-code-title">Shell</span>
-          <span className="docs-code-side" />
+    <Scene label="Install, init, and check" title={<>From install to <mark>ipso check</mark>.</>} steps={terminalSteps} className="sc-terminal">
+      <div className="sc-term">
+        <div className="sc-term-bar">
+          <i />
+          <i />
+          <i />
+          <span>shell</span>
         </div>
-        <pre>
-          <code>
-            {lines.map((line, lineIndex) => (
-              <span key={line.command} className={`docs-code-line ${stepClass(line.step)}`}>
-                {lineIndex > 0 ? "\n" : null}
-                <span className="docs-term-prompt">$ </span>
-                {line.command}
-                {line.step === 3 ? <span className="docs-term-caret" /> : null}
-              </span>
-            ))}
-          </code>
-        </pre>
+        <div className="sc-term-body">
+          {terminalLines.map((line, lineIndex) => (
+            <TerminalLine key={line.command} at={lineIndex} command={line.command} output={line.output} ok={lineIndex === terminalLines.length - 1} />
+          ))}
+        </div>
       </div>
-    </StepScene>
+    </Scene>
   );
 }
