@@ -3,7 +3,7 @@ title: "Control-plane architecture"
 description: "Overview of the internal packages, security boundaries, background jobs, and ADR references inside ipso-server."
 ---
 
-This page is a pinned copy of a public file from ipsofacto-io/ipso-server at `a3edd9e51f42f5dd8c1178a7211260ae9ea232af`.
+This page is a pinned copy of a public file from ipsofacto-io/ipso-server at `f099263db39604411a6b032de57cb3858fe0a56e`.
 
 Copyright 2026 Luca Bertelli.
 
@@ -141,7 +141,7 @@ Pages cite design decisions as ADR-NNNN. The ADRs are in `ipsofacto-io/ipso-spec
   - Human-only writes (ADR-0109): scopes, supersessions, grandfather periods, baselines, waivers, proposal and check-proposal approvals (ADR-0116), premise clearances, and premise allowlist updates.
 - **Guard and limits:** Every request runs through a single authn/authz guard (embedded offline Rego policy). Tenant and principal come strictly from the token (query params `tenant`/`tenant_id` return `400`). Writes and agent calls are transactionally logged to `identity.action_log` (failing closed if logging fails). Limits: 10s request deadline, 1 MiB body cap, 4 MiB response cap, 10 req/s (burst 20) per tenant per process. `GET /healthz` returns `204` outside the guard.
 - **Startup checks (`--role=api`):** Verifies `internal/rls.Check`, confirms the `IPSO_TENANT_ID` row exists, fetches HTTPS OIDC discovery metadata, and refuses to start if `IPSO_MIGRATE_DATABASE_URL` is set (ADR-0094).
-- **Contract tests and web SPA:** Contract tests verify `api/openapi.yaml` matches mounted routes and integration traffic; `ci / pact` verifies the consumer pact in [api/pacts/ipso-web-ipso-server.json](https://github.com/ipsofacto-io/ipso-server/blob/a3edd9e51f42f5dd8c1178a7211260ae9ea232af/api/pacts/ipso-web-ipso-server.json) (ADR-0091). `web/` builds into `internal/webapp/dist/app` and is embedded by `go build` with a strict self-only CSP (ADR-0106, ADR-0107, [web-app.md](/reference/server/web-app)).
+- **Contract tests and web SPA:** Contract tests verify `api/openapi.yaml` matches mounted routes and integration traffic; `ci / pact` verifies the consumer pact in [api/pacts/ipso-web-ipso-server.json](https://github.com/ipsofacto-io/ipso-server/blob/f099263db39604411a6b032de57cb3858fe0a56e/api/pacts/ipso-web-ipso-server.json) (ADR-0091). `web/` builds into `internal/webapp/dist/app` and is embedded by `go build` with a strict self-only CSP (ADR-0106, ADR-0107, [web-app.md](/reference/server/web-app)).
 
 ## Remote MCP (`internal/mcpremote`)
 

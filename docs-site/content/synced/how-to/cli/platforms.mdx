@@ -1,10 +1,24 @@
 # Spacelift, env0, and Scalr
 
+## Context
+
+Spacelift, env0, and Scalr run Terraform or OpenTofu on their own workers and let you run commands around each phase. A hook runs `ipso check plan` on the worker, against the run's own plan, and a non-zero exit stops the run.
+
+## Problem
+
+There is no webhook and no ipso service. If the CLI is missing on the worker, or the run can edit the decision, the block does not hold.
+
+## Before you start
+
+Bake `ipso` into the runner image. There is no token. The plan stays on the worker. Validate on a test stack before you rely on the block.
+
+## Solution
+
 Spacelift, env0, and Scalr run Terraform or OpenTofu on their own workers and let you run commands around each phase. A hook runs `ipso check plan` on the worker, against the run's own plan, and a non-zero exit stops the run. There is no webhook, no ipso service, and no token, so the plan stays on the worker.
 
 > Validation status: the Scalr hook ran on Scalr on 2026-11-02, and a blocking violation stopped the apply, as [Validation on Scalr](#validation-on-scalr) records. The Spacelift and env0 hooks have not run on their platforms. [`ipsofacto-io/examples`](https://github.com/ipsofacto-io/examples/tree/main/platforms) runs the exact hook commands on a real Terraform plan and checks their exit codes, and the vendor column in each section says what the vendor documents. Validate on a test stack before you rely on the block, as the last section describes.
 
-## What every platform needs
+### What every platform needs
 
 **The CLI on the worker.** Bake `ipso` into your runner image. An install inside a hook can be lost between phases: Spacelift runs the phases after a pause in a new container.
 
@@ -20,7 +34,7 @@ Bake the layout and the public key into the runner image, and build the bundle i
 
 **Least privilege.** The hook needs no token and makes no network call. Do not give ipso cloud credentials: it reads a file. Workers usually hold cloud credentials for Terraform, so the hook's output is the only thing to watch. ipso prints resource addresses and messages to the run log, and a policy can quote an attribute. Keep sensitive values out of `deny` messages.
 
-## Spacelift
+### Spacelift
 
 Set the hook on the stack, under **Behavior**, or in `.spacelift/config.yml` if you accept that the same pull request can change it.
 
@@ -44,7 +58,7 @@ stacks:
 
 Spacelift's own [plan policies](https://docs.spacelift.io/concepts/policy/terraform-plan-policy) are Rego too, and they read Spacelift's input, not `.ipso/build`. They stay available beside this hook.
 
-## env0
+### env0
 
 Set the flow in `env0.yml` beside the template, or as a project-level flow that the template's repository cannot change.
 
@@ -66,7 +80,7 @@ For OpenTofu, the step is `opentofuPlan`.
 | The plan file | `ENV0_TF_PLAN_JSON`, a path to the plan as JSON. `${...:?}` fails closed if it is not set. |
 | The message | env0 shows `stderr` as the deployment error, so `1>&2` puts the verdict lines there |
 
-## Scalr
+### Scalr
 
 Add the hook in the workspace settings, or in the hooks registry to share it across workspaces. Both are outside the repository. Scalr can also run hooks that ship with a self-hosted agent, which apply to every run on that agent.
 
@@ -93,7 +107,7 @@ Attach it at **pre-apply**, and at **post-plan** if you want the verdict on plan
 
 A CLI-driven workspace is not a git checkout: Scalr puts the uploaded configuration in `/opt/workdir`, and the hook runs there. `git rev-parse` fails in it, so the script above fails every run, which is the safe direction. In such a workspace, replace the `cd` line with `cd /opt/workdir` and upload the decisions with the configuration. Other workspace types may differ, so check where your hook runs before you rely on it.
 
-### Validation on Scalr
+#### Validation on Scalr
 
 On 2026-11-02 the hook ran on Scalr's hosted runner, `scalr/runner:0.6.4` with Terraform 1.5.7, at pre-apply in a CLI-driven workspace. It installed `ipso` 0.4.0 from the release archive at a pinned SHA-256, then ran the commands above from `/opt/workdir`, with the decisions of the [Atlantis sample](https://github.com/ipsofacto-io/examples/tree/main/atlantis/sample) uploaded beside the configuration.
 
@@ -104,7 +118,7 @@ On 2026-11-02 the hook ran on Scalr's hosted runner, `scalr/runner:0.6.4` with T
 
 The invalid decision case of the last section did not run on Scalr; `platforms / hooks` covers its exit code. Terraform 1.16 cannot confirm a Scalr run from the CLI, because it asks Scalr's API for policy evaluations that Scalr does not serve, so both runs were approved in Scalr's UI.
 
-## Validate it on a test stack
+### Validate it on a test stack
 
 For each platform you adopt:
 
@@ -114,3 +128,15 @@ For each platform you adopt:
 4. Break a decision file. The run should stop.
 
 Record what you saw. A hook that is silently skipped looks the same as one that passed, so confirm the verdict lines are in the log.
+
+## Check the result
+
+The Scalr hook ran on Scalr on 2026-11-02, and a blocking violation stopped the apply. The Spacelift and env0 hooks have not run on their platforms. [`ipsofacto-io/examples`](https://github.com/ipsofacto-io/examples/tree/main/platforms) runs the exact hook commands on a real Terraform plan and checks their exit codes.
+
+## Limits
+
+An install inside a hook can be lost between phases. The vendor column in each section says what the vendor documents. This page does not claim a Spacelift or env0 run.
+
+## Next
+
+What every platform needs, and how to validate on a test stack, is under those headings.

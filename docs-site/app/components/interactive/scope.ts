@@ -6,7 +6,7 @@ export interface ScopeNode {
 
 export const SCOPE_NODES: ScopeNode[] = [
   { id: "org", label: "org acme", decision: "New datastores are PostgreSQL." },
-  { id: "team", label: "team platform", decision: "Inherits the org decision. No extra decision." },
+  { id: "domain", label: "domain platform", decision: "Inherits the org decision. No extra decision." },
   { id: "repo", label: "repo payments", decision: "Buckets are not public." },
   { id: "path", label: "path internal/", decision: "No cross-service import." },
 ];

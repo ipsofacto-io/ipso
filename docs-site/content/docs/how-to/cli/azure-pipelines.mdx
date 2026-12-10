@@ -1,7 +1,21 @@
 ---
 title: "Azure Pipelines"
-description: "The task in packaging/azure-pipelines runs one ipso check on a Linux or macOS agent. It writes the SARIF file and the verdict report under the agent temp directory, and the"
+description: "The task in packaging/azure-pipelines runs one ipso check on a Linux or macOS agent. It runs in your agent and calls no ipso service."
 ---
+
+## Context
+
+The task in [`packaging/azure-pipelines`](https://github.com/ipsofacto-io/ipso/tree/main/packaging/azure-pipelines) runs one ipso check on a Linux or macOS agent. It runs in your agent and calls no ipso service.
+
+## Problem
+
+The check has to fail the job when a decision fails, and the SARIF file still has to be published. The task holds no PAT and no `System.AccessToken`.
+
+## Before you start
+
+Windows agents are refused. Publishing the extension to the Marketplace is a manual step. Until that upload exists, a pipeline cannot reference `IpsoCheck@1`.
+
+## Solution
 
 The task in [`packaging/azure-pipelines`](https://github.com/ipsofacto-io/ipso/tree/main/packaging/azure-pipelines) runs one ipso check on a Linux or macOS agent. It writes the SARIF file and the verdict report under the agent temp directory, and the pipeline publishes that directory. It runs in your agent and calls no ipso service. It holds no PAT and no `System.AccessToken`.
 
@@ -9,7 +23,7 @@ Windows agents are refused. The task installs ipso 0.4.0 only, after the sha256 
 
 Publishing the extension to the Marketplace is a manual step. Until that upload exists, a pipeline cannot reference `IpsoCheck@1`.
 
-## Example pipeline
+### Example pipeline
 
 This job checks a plan that breaks a blocking decision, so the task fails the job. The publish step still runs. [`ipsofacto-io/examples`](https://github.com/ipsofacto-io/examples) has the same pipeline. It has not been run on Azure DevOps. `ci / azure-pipelines` in this repository proves the exit code and the files.
 
@@ -40,7 +54,7 @@ steps:
 
 Run the job without production secrets where you can. The report carries the plan hash and the verdicts. Resource addresses stay in the agent log, not in the published files.
 
-## What a step runs
+### What a step runs
 
 A step runs `ipso check`, then `ipso compile`, then <code>{"ipso check <command> <args> --report <file> --sarif <file>"}</code>. `--bundle` in `args` skips the compile. The first command that fails stops the run. When the check wrote files, they are still there, and then the task exits with the check's code.
 
@@ -48,7 +62,7 @@ A step runs `ipso check`, then `ipso compile`, then <code>{"ipso check <command>
 
 `depcruise`, `semgrep`, `archunit`, `importlinter`, `kyverno`, `gatekeeper`, and `eslint` need their pinned engine on `PATH`. Install it in an earlier step. The task does not install engines.
 
-## More than one run
+### More than one run
 
 Use one job per named run, or publish each evidence directory under its own artifact name. Two publishes of `ipso-evidence` in one job fail the second upload.
 
@@ -67,6 +81,18 @@ Use one job per named run, or publish each evidence directory under its own arti
       artifact: ipso-evidence-network
 ```
 
-## Private agents
+### Private agents
 
 An agent without `sha256sum` or `shasum` cannot install the pinned release. An air-gapped agent sets `cli-path` to a binary it already mirrored. That path skips the hash, so the pipeline is trusting its own file.
+
+## Check the result
+
+A plan that breaks a blocking decision fails the job. The publish step still runs. `ci / azure-pipelines` in this repository proves the exit code and the files. The example has not been run on Azure DevOps.
+
+## Limits
+
+The task installs ipso 0.4.0 only, after the checksum matches. `cli-path` skips that install, and that binary is not hashed.
+
+## Next
+
+The example pipeline is under Example pipeline. GitHub Actions is [github-action.md](/how-to/cli/github-action).

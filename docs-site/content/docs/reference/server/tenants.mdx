@@ -3,7 +3,7 @@ title: "Onboard, export, restore and offboard a tenant"
 description: "ipso-server tenant runs the life of a tenant from onboarding to deletion (ADR-0100). These are operator commands. Each prints a JSON report of counts and table names and never a"
 ---
 
-This page is a pinned copy of a public file from ipsofacto-io/ipso-server at `a3edd9e51f42f5dd8c1178a7211260ae9ea232af`.
+This page is a pinned copy of a public file from ipsofacto-io/ipso-server at `f099263db39604411a6b032de57cb3858fe0a56e`.
 
 Copyright 2026 Luca Bertelli.
 
@@ -212,7 +212,7 @@ ipso-server tenant restore --tenant <new id> --identity key.txt --in acme.age
 
 The target must exist and hold no rows but its own tenant row and key, and the schema of the archive must be this database's. The identity file must not be readable by others. One transaction writes the rows with their ids and their transaction time, and it commits only when the archive matches its trailer and no foreign key is left without its row. Any failure writes nothing. Every row takes the target's tenant id, whatever the archive says.
 
-Restore runs as the migration role with triggers and foreign-key triggers off for its own transaction. That needs one grant from the administrator who installed the database, once ([README](https://github.com/ipsofacto-io/ipso-server/blob/a3edd9e51f42f5dd8c1178a7211260ae9ea232af/README.md#database-schema)):
+Restore runs as the migration role with triggers and foreign-key triggers off for its own transaction. That needs one grant from the administrator who installed the database, once ([README](https://github.com/ipsofacto-io/ipso-server/blob/f099263db39604411a6b032de57cb3858fe0a56e/README.md#database-schema)):
 
 ```sql
 GRANT SET ON PARAMETER session_replication_role TO ipso_migrate;

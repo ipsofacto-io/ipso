@@ -22,9 +22,10 @@ describe("content security policy", () => {
   it("matches the documented policy", () => {
     const nonce = "abcdefghijklmnopqrstuvwx";
     expect(contentSecurityPolicy(nonce)).toBe(
-      `default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'nonce-${nonce}'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`,
+      `default-src 'none'; script-src 'self' 'nonce-${nonce}'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`,
     );
     expect(contentSecurityPolicy(nonce)).not.toContain("unsafe-inline");
+    expect(contentSecurityPolicy(nonce)).not.toContain("wasm-unsafe-eval");
     expect(contentSecurityPolicy(nonce, { development: true })).toContain("style-src 'self' 'unsafe-inline'");
     expect(contentSecurityPolicy(nonce, { development: true })).not.toMatch(/script-src[^;]*unsafe-inline/);
     expect(() => contentSecurityPolicy("not a nonce")).toThrow(/script nonce/);

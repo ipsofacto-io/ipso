@@ -1,5 +1,5 @@
 const POLICY =
-  "default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'nonce-NONCE'; style-src STYLE; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+  "default-src 'none'; script-src 'self' 'nonce-NONCE'; style-src STYLE; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 
 export interface SecurityPolicyOptions {
   /** Vite injects CSS as inline style tags in `react-router dev`; production keeps linked stylesheets only. */

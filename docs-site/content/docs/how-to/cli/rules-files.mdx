@@ -3,6 +3,20 @@ title: "Agent rules files"
 description: "ipso rules generate writes the decisions in force into the files AI coding agents read. The contract is ADR-0072 in ipsofacto-io/ipso-spec."
 ---
 
+## Context
+
+`ipso rules generate` writes the decisions in force into the files AI coding agents read. The contract is ADR-0072 in `ipsofacto-io/ipso-spec`.
+
+## Problem
+
+An agent that has no hook still needs to see what is in force. A generated file that a person cannot tell from hand-written text will be edited, or it will overwrite that text.
+
+## Before you start
+
+Run the commands from the repository root. Only records in force are written, by the same status and date rule as `ipso compile`.
+
+## Solution
+
 `ipso rules generate` writes the decisions in force into the files AI coding agents read. The contract is ADR-0072 in `ipsofacto-io/ipso-spec`.
 
 ```bash
@@ -12,7 +26,7 @@ ipso rules check
 
 Rules files are advisory context, and an agent can ignore them. Enforcement is the agent hook and the checks in CI.
 
-## What is written
+### What is written
 
 | Agent | File | How it is scoped |
 | --- | --- | --- |
@@ -28,13 +42,13 @@ A scope item with no `paths` covers the whole repository. Otherwise each glob in
 
 Only records in force are written, by the same status and date rule as `ipso compile`. Each entry holds the title, slug, criticality, state, globs, environments, the path of the record, and the Decision section, cut at 2000 characters. Context, Alternatives considered, Consequences, and Verification are never written.
 
-## Hand-written text
+### Hand-written text
 
 `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, and `.github/copilot-instructions.md` often hold text people wrote, so the command owns one marked block and keeps everything around it. Do not edit inside the markers. When a file has no block left and no other text, it is removed.
 
 The <code>{"ipso-<slug>"}</code> files are owned whole. Each carries a marker line, and a later run replaces or removes only files with that marker. A file at one of those paths without the marker stops the command.
 
-## Sensitive decisions
+### Sensitive decisions
 
 A record with the tag `sensitive` has its title and text left out. The generated entry holds its slug, criticality, state, globs, and the path of the record.
 
@@ -42,7 +56,7 @@ A record with the tag `sensitive` has its title and text left out. The generated
 tags: [sensitive]
 ```
 
-## Keep the files current
+### Keep the files current
 
 `ipso rules check` writes nothing. It prints <code>{"<path>: out of date"}</code> for each file that differs and exits `1`, so it can run in CI next to `ipso check`:
 
@@ -52,7 +66,7 @@ tags: [sensitive]
 
 A decision can also go out of force by date, so the check can fail on a day when no file changed. Run `ipso rules generate` and commit the result.
 
-## Refusals
+### Refusals
 
 The command exits `1` and writes nothing when:
 
@@ -64,3 +78,15 @@ The command exits `1` and writes nothing when:
 - a glob holds a character outside `A-Za-z0-9._/*?@+~=-`, or leaves the repository
 
 The command reads no network service. A record's `repo` and `org` are not compared with the checkout, the same way `ipso compile` treats them. `.git`, `.ipso`, `node_modules`, and `vendor` are not searched for old blocks and do not get new ones.
+
+## Check the result
+
+`ipso rules check` writes nothing. It prints <code>{"<path>: out of date"}</code> for each file that differs and exits `1`.
+
+## Limits
+
+Rules files are advisory context, and an agent can ignore them. Enforcement is the agent hook and the checks in CI. A record tagged `sensitive` has its title and text left out.
+
+## Next
+
+Run `ipso rules generate` and commit the result when the check fails, including on a day when a decision went out of force by date. The hook is [hooks.md](/how-to/cli/hooks).

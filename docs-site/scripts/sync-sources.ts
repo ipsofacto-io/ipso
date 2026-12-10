@@ -163,8 +163,17 @@ function linkContext(sources: Sources, copy: Copy, pages: ReadonlyMap<string, st
   const repository = copy.repo === "ipso" ? "ipsofacto-io/ipso" : `ipsofacto-io/${copy.repo}`;
   const commit = copy.repo === "ipso" ? "main" : sources[copy.repo].commit;
   const license = copy.repo === "ipso-server" ? readPinned(repoDir("ipso-server"), sources["ipso-server"].commit, "LICENSE").toString("utf8").trim() : "";
-  const preface = copy.repo === "ipso-server" ? `This page is a pinned copy of a public file from ipsofacto-io/ipso-server at \`${commit}\`.\n\nCopyright 2026 Luca Bertelli.\n\nIt is licensed under the Functional Source License, Version 1.1, ALv2 Future License. It is not covered by the Apache-2.0 license of ipso. The terms are:\n\n${license}` : undefined;
-  return { sourcePath: copy.from, repository, commit, pages, preface };
+  const howTo = copy.to.startsWith("content/docs/how-to/server/");
+  const notice = `This page is a pinned copy of a public file from ipsofacto-io/ipso-server at \`${commit}\`.`;
+  const terms = "It is licensed under the Functional Source License, Version 1.1, ALv2 Future License. It is not covered by the Apache-2.0 license of ipso.";
+  const preface =
+    copy.repo !== "ipso-server"
+      ? undefined
+      : howTo
+        ? `${notice} ${terms} The terms follow the guide.`
+        : `${notice}\n\nCopyright 2026 Luca Bertelli.\n\n${terms} The terms are:\n\n${license}`;
+  const closing = copy.repo === "ipso-server" && howTo ? `Copyright 2026 Luca Bertelli.\n\n${license}` : undefined;
+  return { sourcePath: copy.from, repository, commit, pages, preface, closing };
 }
 
 export function planFiles(sources = loadPins()): PlannedFile[] {

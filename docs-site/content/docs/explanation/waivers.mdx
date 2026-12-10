@@ -3,8 +3,28 @@ title: "Time-boxed waivers"
 description: "A waiver covers one decision for a window, and the window is part of the record."
 ---
 
-A waiver is a decision to accept a violation until `valid_to`. It is not a baseline. A baseline has no deadline and only covers fingerprints that already existed. A waiver has an expiry, and it is what you use when a control did not run or a finding has no file to fingerprint.
+## Context
 
-The waiver is known from the moment it was recorded. Asking "what did we know in February?" does not show a waiver recorded in June. The scrubber on [Bitemporality](/explanation/bitemporality) shows that. The scope tree below shows the other half: a waiver changes one decision, and the parent decisions stay in force.
+A check can fail for a reason a team accepts for a while: a control did not run, or a finding has no file to fingerprint. The acceptance has to expire, and it has to stay visible as a fact that was known from a date.
+
+## Problem
+
+Silencing the check with no deadline hides the finding forever. A baseline is the other tool, and it is the wrong one here: a baseline has no deadline and only covers fingerprints that already existed.
+
+## Proposed solution
+
+A waiver is a decision to accept a violation until `valid_to`. It is known from the moment it was recorded. It covers one decision. Parent decisions stay in force.
+
+## How it works
+
+Asking "what did we know in February?" does not show a waiver recorded in June. The scrubber on [Bitemporality](/explanation/bitemporality) shows that. The scope tree below shows the other half: a waiver changes one decision, and the parent decisions stay in force.
 
 <ScopeWaiverExplorer />
+
+## Limits
+
+A waiver is not a baseline. It does not cover every current fingerprint, and it does not outlive `valid_to`.
+
+## Next
+
+How to record the violations that already exist, with no deadline, is [Adopt a decision with a baseline](/how-to/baseline).

@@ -3,9 +3,23 @@ title: "Delivering accepted checks"
 description: "ipso deliver brings a check that a person accepted in a control plane into a repository, so the check is part of what ipso compile builds. The contract is ADR-0120 in"
 ---
 
+## Context
+
 `ipso deliver` brings a check that a person accepted in a control plane into a repository, so the check is part of what `ipso compile` builds. The contract is ADR-0120 in `ipsofacto-io/ipso-spec`, extended by ADR-0160 for `llm` checks and the `--repo` fetch, and by ADR-0165 for built-in templates.
 
-## Use
+## Problem
+
+An accepted check that stays only in the control plane is not what `ipso compile` builds on the next run in the repository.
+
+## Before you start
+
+A CLI session from `ipso login`, or `IPSO_TOKEN`, can fetch the first page. A file or `-` needs no connection and no credential. The read is `GET /v1/accepted-checks`, 50 checks a page, at most 100.
+
+## Solution
+
+`ipso deliver` brings a check that a person accepted in a control plane into a repository, so the check is part of what `ipso compile` builds. The contract is ADR-0120 in `ipsofacto-io/ipso-spec`, extended by ADR-0160 for `llm` checks and the `--repo` fetch, and by ADR-0165 for built-in templates.
+
+### Use
 
 The read is <code>{"GET /v1/accepted-checks?repo=<owner/name>"}</code>, under the role that reads the review queue, and it serves 50 checks a page, at most 100. `before` takes the id of the last check of the page. Delivery is repeatable, so each page can be delivered on its own.
 
@@ -24,7 +38,7 @@ curl -sS "$IPSO/v1/accepted-checks?repo=acme/api" -H "Authorization: Bearer $TOK
 ipso deliver accepted-checks.json
 ```
 
-## What it writes
+### What it writes
 
 For each check in force, `ipso deliver` adds one entry to the `checks` of the decision file whose `id` is the EDR id the answer names. What else it writes depends on the check.
 
@@ -54,7 +68,7 @@ A Rego or template entry has no `mode`, so the criticality of the decision decid
 
 The command only adds. It never changes or removes a check, and it never replaces a file. A second run finds the entry and the file and writes nothing. A template entry that is already in the decision file, delivered or written by hand, counts as delivered.
 
-## What stops it
+### What stops it
 
 Every check is verified before anything is written, and one problem stops the whole delivery with exit `1`:
 
@@ -66,10 +80,22 @@ Every check is verified before anything is written, and one problem stops the wh
 - A decision file is invalid, or two records in force share an id.
 - Rewriting a decision file would change anything but the one check.
 
-## What it reports and skips
+### What it reports and skips
 
 A check accepted for a version of its decision that is not the version in force is held: the command prints `held` on stderr with both versions and writes nothing. The same goes for a check whose decision names no EDR id, and for one whose EDR id no decision file in force in this checkout holds. These exit `0`.
 
-## Review
+### Review
 
 A delivered Rego file is code from model output that a person accepted in the control plane. The digest shows that it arrived whole. It does not show that nobody changed both the Rego and the digest on the way. A template check is a choice a model made from the built-in list, and its rule is the tested template of this ipso version. Review the files and the decision file in a pull request, as for any decision change.
+
+## Check the result
+
+Delivery is repeatable. `ipso compile` after a deliver builds the checks that were written. What it reports and skips is under What it reports and skips.
+
+## Limits
+
+What stops a deliver is under What stops it. The command does not accept a check. A person accepted it in the control plane first.
+
+## Next
+
+Review is the last part of the solution. Run `ipso compile` after the files change.

@@ -3,13 +3,23 @@ title: "First agent hook"
 description: "Stop a violating edit before an agent writes it, then keep the pull request check as the gate."
 ---
 
-A hook answers one agent on one machine. The pull request check is still the gate for everyone else.
+## Context
 
-<RiveScene file="/rive/hook.riv" artboard="Hook" stateMachine="Guard" label="An edit is checked before the tool runs">
-  <HookScene />
-</RiveScene>
+A hook answers one agent on one machine. Everyone else, and every other machine, still needs the pull request check.
 
-## Claude Code
+## What you will do
+
+You install the hook for one agent, see what a block and a warn do at edit time, and leave CI as the gate.
+
+## Before you start
+
+`ipso` is on `PATH`, and `ipso init` has already been run in the repository. The hook only acts where an `.ipso` directory exists, and it makes no network call.
+
+## Steps
+
+<HookScene />
+
+### Claude Code
 
 The plugin files live in `ipsofacto-io/agent-plugins`. With `ipso` on `PATH` and `ipso init` already run:
 
@@ -20,10 +30,14 @@ claude plugin install ipso@ipso
 
 `SessionStart` compiles the decisions into `.ipso/build`. `PreToolUse` checks an edit. A `block` violation is denied. A `warn` violation asks a person, where the agent can ask.
 
-## Other agents
+### Other agents
 
 Codex, Copilot, Cursor, and Kiro each have a hook file under `agents/` in that same repository. Copy the file into the path that agent expects. The enforcement matrix is in [Agent hooks](/how-to/cli/hooks).
 
-## The pull request
+## Check the result
 
-A hook does not replace CI. The required check is still `ipso check`, `ipso compile`, and the engine checks the repository uses.
+Edit a file the decision forbids. A `block` violation is denied. A `warn` violation asks a person where the agent can ask. An agent that cannot ask refuses the edit instead.
+
+## Next
+
+A hook does not replace CI. The required check is still `ipso check`, `ipso compile`, and the engine checks the repository uses. The per-agent matrix is in [Agent hooks](/how-to/cli/hooks).

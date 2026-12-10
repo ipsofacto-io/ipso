@@ -1,10 +1,24 @@
 # ArchUnit rule file
 
+## Context
+
+`engine: archunit` reads one JSON file named by `ref` and writes `ArchitectureTest.java`. Compile does not run a JVM.
+
+## Problem
+
+Import boundaries are easy to break from a new package, and a test the repository can edit is not the decision.
+
+## Before you start
+
+Add `.ipso/build` as a test source root only if you run the test yourself. `ipso check archunit` needs JDK 17 or newer on `PATH` and the three jars named in the page.
+
+## Solution
+
 `engine: archunit` reads one JSON file named by `ref` and writes `ArchitectureTest.java`. Compile does not run a JVM. The check mode is stamped on the manifest and does not change the test. `target` is ignored the same way.
 
 The generated class is `ipso.d<decision-id>.c<check-index>.ArchitectureTest`, with the decision id in lowercase. Every check can share `.ipso/build` as one test source root. The class imports the packages named in the file, skipping tests and jars, and runs one JUnit Jupiter test per rule.
 
-## File
+### File
 
 `packages` is a list of concrete package names, such as `com.acme.billing`. ArchUnit imports each package and its subpackages.
 
@@ -39,11 +53,11 @@ A package pattern is identifiers joined by `.` or `..`, with an optional `..` at
 }
 ```
 
-## Running the test
+### Running the test
 
 Add `.ipso/build` as a test source root and put ArchUnit 1.5.1 and JUnit Jupiter on the test classpath. The generated test does not use the ArchUnit JUnit engine. From the repository root, the compiled check for decision `<decision-id>` and check index `<index>` is `.ipso/build/<decision-id>/<index>/ArchitectureTest.java`.
 
-## Evaluate with ipso
+### Evaluate with ipso
 
 `ipso check archunit <classes-dir>... --jars <dir> [--env name] [--report file]` runs the compiled test for every in-force `archunit` check. Run `ipso compile` first, then build the project so the class directories exist.
 
@@ -60,3 +74,15 @@ Add `.ipso/build` as a test source root and put ArchUnit 1.5.1 and JUnit Jupiter
 `java` and `javac` come from `PATH` and must be JDK 17 or newer. The test is compiled with `--release 17`. Each check runs in its own JVM with 10 minutes for `javac` and the JVM together.
 
 A rule that fails prints one line per ArchUnit violation: `<slug>: checks[N] (mode): <rule-name> <message>`. A tree with no class file under the imported packages, a rule whose `that()` selection matches no class, or a layers rule in which every layer matches no class, is an error and is never waived. A layers rule in which only some layers are empty reports one violation for each empty layer. `--report` writes counts and hashes only, never rule names or class names.
+
+## Check the result
+
+A rule that fails prints one line per ArchUnit violation. A tree with no class file under the imported packages is an error and is never waived.
+
+## Limits
+
+`target` is ignored. The check mode is stamped on the manifest and does not change the test. `--report` writes counts and hashes only, never rule names or class names.
+
+## Next
+
+The class directories and the jar hashes are under Evaluate with ipso.

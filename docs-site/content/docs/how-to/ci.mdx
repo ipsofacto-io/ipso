@@ -3,10 +3,36 @@ title: "CI pipelines"
 description: "Run ipso in GitHub Actions, GitLab CI, and Azure Pipelines."
 ---
 
-A pipeline runs the same commands a person runs locally. Start with `ipso check` and `ipso compile`, then the engine checks the repository actually uses.
+## Context
+
+A pipeline is the authoritative gate. It runs the same commands a person runs locally, on the repository, for every pull request.
+
+## Problem
+
+A laptop hook does not run for every author. A missing CI job, or a job that did not succeed, is a control that did not run. Treating that as a pass hides the gap.
+
+## Before you start
+
+`ipso` can be installed on the runner. The repository has `.ipso/config.yaml` from `ipso init`, and the decisions you want in force are already files.
+
+## Solution
+
+Start with `ipso check` and `ipso compile`, then the engine checks the repository actually uses.
 
 - GitHub Actions, including the reusable action and SARIF upload: [GitHub Action](/how-to/cli/github-action)
 - GitLab CI: [GitLab](/how-to/cli/gitlab)
 - Azure Pipelines: [Azure Pipelines](/how-to/cli/azure-pipelines)
 
-`ipso check ci` evaluates a CI job evidence file for a commit. A missing job or a job that did not conclude `success` fails closed. That result cannot be baselined. Use a waiver with an expiry when a control did not run and a person accepts that for a period.
+`ipso check ci` evaluates a CI job evidence file for a commit. A missing job or a job that did not conclude `success` fails closed.
+
+## Check the result
+
+The required check fails when a blocking violation fails, and it fails when `ipso check ci` sees a missing job or a job that did not conclude `success`.
+
+## Limits
+
+A `ipso check ci` failure cannot be baselined. Use a waiver with an expiry when a control did not run and a person accepts that for a period.
+
+## Next
+
+The waiver is explained in [Time-boxed waivers](/explanation/waivers). A baseline for findings that already exist is [Adopt a decision with a baseline](/how-to/baseline).

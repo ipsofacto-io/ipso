@@ -312,6 +312,13 @@ func checkDoc(t *testing.T, rows []Template) {
 func renderDoc(rows []Template) string {
 	var b strings.Builder
 	b.WriteString("# Terraform plan templates\n\n")
+	b.WriteString("## Context\n\n")
+	b.WriteString("A check with `engine: opa` and `ref: ipso:<id>` compiles one of these templates instead of a Rego file you write.\n\n")
+	b.WriteString("## Problem\n\n")
+	b.WriteString("Each decision would otherwise repeat the same deny shape for a resource the plan should not create.\n\n")
+	b.WriteString("## Before you start\n\n")
+	b.WriteString("The check `target` must be `terraform-plan`. Schemas are hashicorp/aws 6.x and hashicorp/azurerm 5.x.\n\n")
+	b.WriteString("## Solution\n\n")
 	b.WriteString("A check with `engine: opa` and `ref: ipso:<id>` compiles one of these templates. The check `target` must be `terraform-plan`. Each template reads a Terraform or OpenTofu plan and denies with an object that carries `msg` and `address`.\n\n")
 	b.WriteString("Schemas are hashicorp/aws 6.x and hashicorp/azurerm 5.x.\n\n")
 	b.WriteString("| id | title | resources |\n")
@@ -319,6 +326,12 @@ func renderDoc(rows []Template) string {
 	for _, row := range rows {
 		fmt.Fprintf(&b, "| `%s` | %s | %s |\n", row.ID, row.Title, strings.Join(row.Resources, ", "))
 	}
+	b.WriteString("\n## Check the result\n\n")
+	b.WriteString("Each template reads a Terraform or OpenTofu plan and denies with an object that carries `msg` and `address`.\n\n")
+	b.WriteString("## Limits\n\n")
+	b.WriteString("A template covers the resources named in its row. It does not apply the plan, and it does not cover a resource the table does not name.\n\n")
+	b.WriteString("## Next\n\n")
+	b.WriteString("How to run `ipso check plan` is the Terraform plan guide in the docs site. Semgrep templates are [semgrep-templates.md](semgrep-templates.md).\n")
 	return b.String()
 }
 

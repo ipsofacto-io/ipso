@@ -120,7 +120,7 @@ try {
     const contentType = response.headers.get("content-type") ?? "";
     if (!contentType.includes(type)) throw new Error(`${path} content-type ${contentType}`);
     const policy = response.headers.get("content-security-policy") ?? "";
-    if (!policy.includes("wasm-unsafe-eval") || policy.includes("http:") || policy.includes("unsafe-inline")) throw new Error(`${path} CSP ${policy}`);
+    if (policy.includes("wasm-unsafe-eval") || policy.includes("http:") || policy.includes("unsafe-inline")) throw new Error(`${path} CSP ${policy}`);
     if (type === "text/html") {
       const html = await response.text();
       const nonce = /'nonce-([^']+)'/.exec(policy)?.[1];
@@ -132,7 +132,7 @@ try {
   if (!markdown.ok) throw new Error(`markdown returned ${markdown.status}`);
   if (!(markdown.headers.get("content-type") ?? "").includes("text/markdown")) throw new Error("markdown content-type");
   const markdownPolicy = markdown.headers.get("content-security-policy") ?? "";
-  if (!markdownPolicy.includes("wasm-unsafe-eval") || markdownPolicy.includes("http:") || markdownPolicy.includes("unsafe-inline")) {
+  if (markdownPolicy.includes("wasm-unsafe-eval") || markdownPolicy.includes("http:") || markdownPolicy.includes("unsafe-inline")) {
     throw new Error(`markdown CSP ${markdownPolicy}`);
   }
   if (!(markdown.headers.get("vary") ?? "").toLowerCase().includes("accept")) throw new Error("markdown vary");

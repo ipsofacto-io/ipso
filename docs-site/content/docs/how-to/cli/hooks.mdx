@@ -3,11 +3,25 @@ title: "Agent hooks"
 description: "ipso hook <agent> [event] answers an agent's hooks, for claude-code, codex, copilot, cursor, and kiro. ipsofacto-io/agent-plugins holds the plugin and install files. The contracts"
 ---
 
+## Context
+
+<code>{"ipso hook <agent> [event]"}</code> answers an agent's hooks, for `claude-code`, `codex`, `copilot`, `cursor`, and `kiro`. `ipsofacto-io/agent-plugins` holds the plugin and install files. The contracts are ADR-0074 and ADR-0075 in `ipsofacto-io/ipso-spec`.
+
+## Problem
+
+Every agent gets the same decision. What it can do with that decision differs: a deny on one agent is an ask, or a fail-open, on another. Copying one vendor's file into another vendor's path does not give you the same enforcement.
+
+## Before you start
+
+Run `ipso init` first. The hook acts only in a repository with an `.ipso` directory. It decides on this machine with no LLM and makes no network call.
+
+## Solution
+
 <code>{"ipso hook <agent> [event]"}</code> answers an agent's hooks, for `claude-code`, `codex`, `copilot`, `cursor`, and `kiro`. `ipsofacto-io/agent-plugins` holds the plugin and install files. The contracts are ADR-0074 and ADR-0075 in `ipsofacto-io/ipso-spec`.
 
 The hook acts only in a repository with an `.ipso` directory, so run `ipso init` first. It decides on this machine with no LLM and makes no network call.
 
-## Enforcement per agent
+### Enforcement per agent
 
 Every agent gets the same decision. What it can do with that decision differs, so this is what a person can rely on:
 
@@ -25,7 +39,7 @@ Only Claude Code passes on an `advise` message at edit time. Codex describes its
 
 With v0.4.0, a violating edit was denied in a live session of Codex, Copilot CLI, and Cursor, and refused in Kiro. The Copilot cloud agent has not been tried. The tests feed each vendor's documented events to the command.
 
-## Without a hook: the PR check
+### Without a hook: the PR check
 
 A hook is a convenience on one machine. The gate is a required check on the pull request, for every agent and every person, with or without hooks:
 
@@ -38,7 +52,7 @@ A hook is a convenience on one machine. The gate is a required check on the pull
 
 `ipsofacto-io/ipso-action` runs an engine check and uploads its SARIF, as [github-action.md](/how-to/cli/github-action) shows. Rules files from [rules-files.md](/how-to/cli/rules-files) tell an agent with no hook what is in force, and they are advisory.
 
-## PreToolUse
+### PreToolUse
 
 For a tool that edits a file or runs a shell command, including `Edit`, `Write`, `MultiEdit`, `NotebookEdit`, `Bash`, and Codex's `apply_patch`, the hook works out the content after the edit and runs the `agent-edit` checks whose scope covers the file. `docs/mcp.md` shows how to write one. A shell command has no path, so it reaches every `agent-edit` check through `input.command`.
 
@@ -57,7 +71,7 @@ A person decides what happens to a decision. An agent uses `decisions.propose` i
 
 The measured path is one process per edit with 20 `agent-edit` checks and a 24 KB file: p95 about 50 ms on a laptop. `ci / hook-latency` fails at 300 ms.
 
-## Stop
+### Stop
 
 The hook checks the working tree:
 
@@ -67,16 +81,24 @@ The hook checks the working tree:
 
 Blocking violations go back to the agent to fix. When the agent is already continuing because of this hook, the hook reports them and lets the session end, so the two cannot loop. An engine that is not installed is a note and not a violation. `archunit`, `importlinter`, and the checks that need a plan or an evidence file do not run here. CI runs them.
 
-## SessionStart
+### SessionStart
 
 Without a signed bundle, the hook runs `ipso compile`, because git ignores `.ipso/build` and a fresh clone has none. It then states the decisions in force by slug, title, criticality, and globs, cut at 9000 characters. A record tagged `sensitive` shows only its slug. If compile fails, edits stop for a person until it succeeds.
 
-## A signed bundle
+### A signed bundle
 
 Pass `--bundle`, `--digest`, and `--key`, or set the plugin options `bundle_dir`, `bundle_digest`, and `bundle_key`. The bundle is verified on every edit. A bad pin or signature asks a person. With a bundle, `SessionStart` does not compile, and the engines in `Stop` do not run, because they read the local build.
+
+## Check the result
+
+A `block` violation is denied where the agent can deny it. The table under Enforcement per agent is what a person can rely on. With v0.4.0, a violating edit was denied in a live session of Codex, Copilot CLI, and Cursor, and refused in Kiro. The Copilot cloud agent has not been tried.
 
 ## Limits
 
 The hook guards a cooperating agent and is not a sandbox. A shell command can hide what it touches, and a build the agent replaced from outside these tools is only caught by a signed bundle. A missing `ipso` binary is a non-blocking error in Claude Code, so the hook fails open with a notice. CI remains the gate.
 
 The hook is tested against the event formats the vendors document, and it has stopped a violating edit in a live session of Claude Code, Codex, Copilot CLI, Cursor, and Kiro.
+
+## Next
+
+A hook is a convenience on one machine. The gate is a required check on the pull request. `ipsofacto-io/ipso-action` runs an engine check and uploads its SARIF, as [github-action.md](/how-to/cli/github-action) shows.
