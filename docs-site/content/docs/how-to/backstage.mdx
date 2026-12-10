@@ -3,10 +3,34 @@ title: "Backstage"
 description: "Show the decisions in force for a catalog entity from a read-only token."
 ---
 
-The package is `@ipsofacto/backstage-plugin` in `packaging/backstage` of the ipso repository. Its CI tests the handler and the card renderer. It has not yet been loaded inside a running Backstage app, and npm publishing is manual.
+## Context
 
-The backend holds a read-only person token in `IPSO_TOKEN`. Do not put that token in `app-config.yaml`. `IPSO_BASE_URL` must be an `https` URL with no userinfo, query, or fragment.
+A Backstage catalog entity can show the decisions in force for its environment. The card reads the control plane. It does not compile or check the repository.
+
+## Problem
+
+The token that reads verdicts is a credential. Putting it in `app-config.yaml` publishes it to anyone who can read that file. A URL with a user, a query, or a fragment is not a base URL the plugin should call.
+
+## Before you start
+
+You have a Backstage app, a read-only person token, and an `https` base URL for the control plane. The package is `@ipsofacto/backstage-plugin` in `packaging/backstage` of the ipso repository.
+
+## Solution
+
+The backend holds the token in `IPSO_TOKEN`. Do not put that token in `app-config.yaml`. `IPSO_BASE_URL` must be an `https` URL with no userinfo, query, or fragment.
 
 Annotate the catalog entity with `ipsofacto.io/env`. Add `ipsofacto.io/repo` as `owner/name` when the GitHub project slug is not enough. The card calls `POST /v1/resolve` and `GET /v1/verdicts`. A decision counts as passing only when every mapped repo has a latest pass verdict for every check in that environment.
 
 The full annotation table is in the package README: [packaging/backstage](https://github.com/ipsofacto-io/ipso/blob/main/packaging/backstage/README.md).
+
+## Check the result
+
+The card lists the decisions for that entity and environment. A decision passes only when every mapped repo has a latest pass verdict for every check.
+
+## Limits
+
+Its CI tests the handler and the card renderer. It has not yet been loaded inside a running Backstage app, and npm publishing is manual. This page does not claim a production Backstage install.
+
+## Next
+
+The routes the card calls are under [Control plane API](/reference/api). Verdicts themselves are in [Verdicts](/reference/server/verdicts).

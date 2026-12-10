@@ -3,8 +3,32 @@ title: "Agent hooks"
 description: "Where hook files live, and what a block or a warn does for each agent."
 ---
 
-Run `ipso init` first. The hook only acts in a repository that has an `.ipso` directory, and it makes no network call.
+## Context
+
+An agent hook runs `ipso hook` on one machine, before a tool writes. The command decides from the local build. It does not call a control plane.
+
+## Problem
+
+Each agent names the hook differently, and each one can deny, ask, or fail open. Copying one vendor's file into another vendor's path does not give you the same enforcement.
+
+## Before you start
+
+Run `ipso init` first. The hook only acts in a repository that has an `.ipso` directory, and it makes no network call. `ipso` is on `PATH`.
+
+## Solution
 
 Install steps for Claude Code are in the [first agent hook](/tutorials/first-hook) tutorial. The per-agent matrix, `PreToolUse`, `Stop`, and `SessionStart` are in [Agent hooks](/how-to/cli/hooks).
 
-`ipso hook <agent>` is the command the hook files invoke. It is not a sandbox. CI remains the gate.
+`ipso hook <agent>` is the command the hook files invoke.
+
+## Check the result
+
+A `block` violation is denied where the agent can deny it. A `warn` violation asks a person where the agent can ask. The matrix on the CLI page is the list of what each agent actually does.
+
+## Limits
+
+The hook is not a sandbox. It does not see every tool, and an agent with no hook is not covered by it. CI remains the gate.
+
+## Next
+
+The lesson that installs Claude Code is [First agent hook](/tutorials/first-hook). The required pull request check is [CI pipelines](/how-to/ci).

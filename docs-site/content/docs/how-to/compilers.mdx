@@ -3,6 +3,20 @@ title: "Check compilers"
 description: "Extend checks with built-in templates and the engine compilers the CLI already runs."
 ---
 
+## Context
+
+A check is an Engineering Decision Record plus an engine the CLI already knows how to run. The binary compiles the record into that engine's input.
+
+## Problem
+
+A new policy language, or a scaffold command that emits a plugin, would be a second way to write the same check. The CLI does not ship that command.
+
+## Before you start
+
+`ipso init` has been run. You know which engine evaluates the decision: Terraform or OpenTofu, Semgrep, ESLint, ArchUnit, or an adapter such as Pulumi, CloudFormation, or Bicep.
+
+## Solution
+
 This CLI does not ship an `ipso plugin new` scaffold. A check is an EDR plus one of the compilers already in the binary.
 
 - Built-in Terraform and OpenTofu templates: [Terraform plan templates](/how-to/cli/templates)
@@ -11,4 +25,16 @@ This CLI does not ship an `ipso plugin new` scaffold. A check is an EDR plus one
 - ArchUnit: [ArchUnit rules](/how-to/cli/archunit-rules)
 - Pulumi, CloudFormation, and Bicep: [Adapters](/how-to/cli/adapters)
 
-`ipso compile` writes the engine inputs under `.ipso/build/`. `ipso check <engine>` runs them. The command list and exit codes are in the [CLI reference](/reference/cli/cli-reference).
+`ipso compile` writes the engine inputs under `.ipso/build/`. `ipso check <engine>` runs them.
+
+## Check the result
+
+`ipso compile` writes `.ipso/build/`. The matching `ipso check` command exits `0` when no blocking check failed.
+
+## Limits
+
+There is no plugin scaffold. An engine that is not in the list above is not a compiler this CLI runs.
+
+## Next
+
+The command list and exit codes are in the [CLI reference](/reference/cli/cli-reference).

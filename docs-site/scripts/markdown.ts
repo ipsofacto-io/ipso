@@ -54,6 +54,8 @@ export interface DocLinkContext {
   commit: string;
   pages: ReadonlyMap<string, string>;
   preface?: string;
+  /** License text that follows the guide, so the chapters stay first. */
+  closing?: string;
 }
 
 function plainText(value: string): string {
@@ -131,7 +133,8 @@ export function wrapMarkdown(source: string, mode: "doc" | "example", links?: Do
     .find((block) => block && !block.startsWith("#") && !block.startsWith("|") && !block.startsWith("```") && !block.startsWith(">") && !block.startsWith("-") && !block.startsWith("<!--"));
   const description = blurb(paragraph ?? title);
   const preface = links?.preface ? `${links.preface.trim()}\n\n` : "";
-  return frontmatter({ title, description, body: `${escapeMdx(`${preface}${linked}`).trim()}\n` });
+  const closing = links?.closing ? `\n\n${links.closing.trim()}\n` : "";
+  return frontmatter({ title, description, body: `${escapeMdx(`${preface}${linked}${closing}`).trim()}\n` });
 }
 
 function escapePlain(text: string): string {

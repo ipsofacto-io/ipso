@@ -3,12 +3,30 @@ title: "Scopes and precedence"
 description: "An org decision still applies inside a repo, and a path decision does not erase it."
 ---
 
-Scope is a tree: organisation, team, repository, path. A narrower scope adds decisions. It does not delete the ones above it.
+## Context
 
-<RiveScene file="/rive/scope.riv" artboard="Scope" stateMachine="Waiver" label="Organisation, team, repository, and path">
-  <ScopeScene />
-</RiveScene>
+A decision names where it applies: an organisation, a domain, a repository, or a path. Several of those can be in force for the same file.
+
+## Problem
+
+A repository rule is easy to read as a replacement for the organisation rule above it. A path rule is easy to read as a replacement for the repository. That reading drops the parent decision, and the parent is often the one that still has to hold.
+
+## Proposed solution
+
+Scope is a tree. A narrower scope adds decisions. It does not delete the ones above it. A waiver changes one decision and leaves the others in force.
+
+## How it works
+
+<ScopeScene />
 
 <ScopeWaiverExplorer />
 
 Turn the waiver on. The repository decision is waived until the date on the waiver. The organisation decision and the path decision still apply.
+
+## Limits
+
+The explorer uses one fixture tree. It does not apply the role policy, and it does not write a waiver to a control plane.
+
+## Next
+
+What a waiver is, and how it differs from a baseline, is [Time-boxed waivers](/explanation/waivers).

@@ -1,14 +1,28 @@
 # Atlantis
 
+## Context
+
+Atlantis runs `terraform plan` and `terraform apply` from pull request comments. One server-side workflow adds `ipso check plan` to its plan stage, so a plan that breaks a blocking decision cannot be applied.
+
+## Problem
+
+A comment that applies a plan can ship a resource the decision forbids, unless the plan stage fails first.
+
+## Before you start
+
+Put the `ipso` binary in the Atlantis image. ipso runs on the Atlantis server and calls no ipso service.
+
+## Solution
+
 [Atlantis](https://www.runatlantis.io/) runs `terraform plan` and `terraform apply` from pull request comments. One server-side workflow adds `ipso check plan` to its plan stage, so a plan that breaks a blocking decision cannot be applied. ipso runs on the Atlantis server and calls no ipso service.
 
 [`ipsofacto-io/examples`](https://github.com/ipsofacto-io/examples/tree/main/atlantis) runs this workflow on a real Atlantis whenever the sample changes, and you can run it on your machine with one command.
 
-## Install
+### Install
 
 Put the `ipso` binary in your Atlantis image. The [sample `Dockerfile`](https://github.com/ipsofacto-io/examples/blob/main/atlantis/Dockerfile) installs a release and checks its sha256.
 
-## The workflow
+### The workflow
 
 Add this to the [server-side repo config](https://www.runatlantis.io/docs/server-side-repo-config) that you pass with `--repo-config`:
 
@@ -40,7 +54,7 @@ workflows:
 
 `show` writes the plan as JSON to `$SHOWFILE` and keeps it out of the pull request comment. It runs the Terraform or OpenTofu binary that the project uses. The `run` step works from the repository root, because ipso reads `.ipso` and `docs/decisions` from there.
 
-## What blocks
+### What blocks
 
 | Result | Exit | What Atlantis does |
 | --- | --- | --- |
@@ -57,7 +71,7 @@ With `--parallel-plan`, projects of one pull request share a clone, so their `ip
 
 To keep a pull request from merging on a failed plan, make the `atlantis/plan` status required on the default branch, and add `mergeable` to `apply_requirements`.
 
-## Who can change the verdict
+### Who can change the verdict
 
 Atlantis runs the plan on the pull request's checkout, so `ipso compile` reads the decisions and policies from that same pull request. An author who can edit `docs/decisions` can add a waiver or lower a check's mode in the change that needs it. Pick one of these before you rely on the block:
 
@@ -79,7 +93,7 @@ Atlantis runs the plan on the pull request's checkout, so `ipso compile` reads t
 
 Keep `allowed_overrides: []` and `allow_custom_workflows: false` in both cases. A repository that can choose its workflow can drop this step, and a repository that can define one can run any command on your Atlantis server.
 
-## Where plan data goes
+### Where plan data goes
 
 The plan JSON stays in the Atlantis data directory, next to the plan file, until Atlantis deletes the pull request's workspace. ipso sends it nowhere.
 
@@ -94,6 +108,18 @@ Atlantis posts the output of a `run` step in the pull request comment. That incl
 
 The comment then shows only the exit status, the command, and the directory. The full output stays in the Atlantis job log.
 
-## More than one environment
+### More than one environment
 
 `--env` selects the decisions that apply in one environment. Use one server-side workflow per environment and choose it per repository with `workflow:`, or pass `--env "$WORKSPACE"` when your Terraform workspaces carry the environment names. Without `--env`, every plan check in force is evaluated.
+
+## Check the result
+
+[`ipsofacto-io/examples`](https://github.com/ipsofacto-io/examples/tree/main/atlantis) runs this workflow on a real Atlantis whenever the sample changes. A blocking decision stops the apply.
+
+## Limits
+
+Who can change the verdict, and where plan data goes, is under those headings. ipso does not call an ipso service.
+
+## Next
+
+Install and the workflow are under those headings. More than one environment is the last part of the solution.

@@ -3,19 +3,35 @@ title: "Five-minute quickstart"
 description: "Install ipso, create the config, and validate the decision files in a repository."
 ---
 
-This tutorial installs the CLI, creates `.ipso/config.yaml`, and checks the Engineering Decision Records already in the repository. It does not call a control plane.
+## Context
 
-<RiveScene file="/rive/terminal.riv" artboard="Terminal" stateMachine="Steps" label="Install, init, and check">
-  <TerminalScene />
-</RiveScene>
+A repository can already hold Engineering Decision Records. This lesson checks those files on your machine. It does not call a control plane, and it does not run the check engines.
+
+## What you will do
+
+You install the CLI, create `.ipso/config.yaml`, and run `ipso check` on the decision files.
+
+## Before you start
+
+You need a repository, and a way to install a binary: Homebrew, a Go install, or a release archive. Run the commands from the repository root.
+
+## Steps
+
+The picture plays the four commands. The terminal under it is the same sequence, one step at a time.
+
+<TerminalScene />
 
 <QuickstartTerminal />
-
-## What you do
 
 1. Install the CLI with `brew install ipsofacto-io/tap/ipso`. A Go install or a release binary works too.
 2. From the repository root, run `ipso init`. The first run prints `wrote .ipso/config.yaml`. A later run prints `.ipso/config.yaml already exists`.
 3. Put EDR files under `docs/decisions/`, which is the default glob.
 4. Run `ipso check`. A valid file prints `<path>: ok`.
 
-`ipso check` validates the files. It does not run the check engines. `ipso compile` is the next command when you want those engines.
+## Check the result
+
+`ipso check` exits `0` when every matched file is valid, and it prints `<path>: ok` for each one. It validates the files. It does not run the check engines.
+
+## Next
+
+`ipso compile` is the next command when you want those engines. The task page is [Gate a Terraform plan](/how-to/terraform-plan).

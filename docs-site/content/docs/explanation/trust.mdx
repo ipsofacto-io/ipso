@@ -3,10 +3,30 @@ title: "Trust and the security model"
 description: "What the CLI trusts, what the control plane trusts, and what this site does not load."
 ---
 
+## Context
+
+Three places evaluate a decision: the CLI on a machine, the control plane for a tenant, and this docs site, which only explains the model. Each one trusts a different input.
+
+## Problem
+
+A check that runs repository code, a tenant taken from a query string, or a docs page that loads a third-party script would each move the trust boundary to a place the reader cannot see.
+
+## Proposed solution
+
+The CLI validates, compiles, and checks offline, and it does not run repository code. The control plane takes the tenant from the credential. This site loads only its own origin, and the script policy is `'self'` plus a per-request nonce.
+
+## How it works
+
 The CLI validates, compiles, and checks offline. It does not run repository code. Engine checks call pinned tools and re-verify the compiled artifacts first. A signed bundle pins the digest and the key, so a replaced `.ipso/build` does not silently become policy.
 
 The control plane takes the tenant from the bearer token or the session, never from a query parameter. A write takes the person from that credential. Audit answers are the bitemporal queries, not a fresh edit of the old row.
 
-This site is a Cloudflare Worker on `docs.ipsoplatform.io`. Pages, fonts, the search index, and the Rive runtime are all from this origin. The content security policy allows `'wasm-unsafe-eval'` only so the self-hosted `rive.wasm` can compile, and each HTML response carries a script nonce (ADR-0187). There is no analytics, no third-party script, and no ask-an-LLM box. The stack is recorded as ADR-0186 and ADR-0187.
+This site is a Cloudflare Worker on `docs.ipsoplatform.io`. Pages, fonts, and the search index are served from this origin. Diagrams are HTML and SVG in the page, not a WebAssembly runtime. Each HTML response carries a script nonce (ADR-0187). There is no `'wasm-unsafe-eval'`, no analytics, no third-party script, and no ask-an-LLM box. The stack is recorded as ADR-0186, ADR-0187, and ADR-0189.
 
-Wrangler in this repository publishes the Worker and attaches the custom domain. OpenTofu in ipso-ops does not upload the script and does not attach the hostname. Rocket Loader, email obfuscation, RUM, and Zaraz for this host are confirmed outside that stack before the hostname is treated as public. The Wrangler deploy is a separate approval.
+## Limits
+
+Wrangler in this repository publishes the Worker and attaches the custom domain. OpenTofu in ipso-ops does not upload the script and does not attach the hostname. Rocket Loader, email obfuscation, RUM, and Zaraz for this host are confirmed outside that stack before the hostname is treated as public. The Wrangler deploy is a separate approval. Neither this page nor ADR-0186 applies that deploy.
+
+## Next
+
+The hostname, the chapter lists, and the step player are in section 16 of the specification, cited here as ADR-0186, ADR-0188, and ADR-0189.

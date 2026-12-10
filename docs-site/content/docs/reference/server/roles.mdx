@@ -3,7 +3,7 @@ title: "Roles"
 description: "Every route of the control plane API and every call of remote MCP asks a role policy before it runs (ADR-0108). The policy is Rego, embedded in the binary from"
 ---
 
-This page is a pinned copy of a public file from ipsofacto-io/ipso-server at `a3edd9e51f42f5dd8c1178a7211260ae9ea232af`.
+This page is a pinned copy of a public file from ipsofacto-io/ipso-server at `f099263db39604411a6b032de57cb3858fe0a56e`.
 
 Copyright 2026 Luca Bertelli.
 
@@ -115,7 +115,7 @@ under the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR
 CONDITIONS OF ANY KIND, either express or implied. See the License for the
 specific language governing permissions and limitations under the License.
 
-Every route of the control plane API and every call of remote MCP asks a role policy before it runs (ADR-0108). The policy is Rego, embedded in the binary from [internal/authz/policy.rego](https://github.com/ipsofacto-io/ipso-server/blob/a3edd9e51f42f5dd8c1178a7211260ae9ea232af/internal/authz/policy.rego) and compiled when the process starts, with no network and no clock. A policy that does not compile stops the process. Authentication still decides who calls. The policy decides what that principal may do.
+Every route of the control plane API and every call of remote MCP asks a role policy before it runs (ADR-0108). The policy is Rego, embedded in the binary from [internal/authz/policy.rego](https://github.com/ipsofacto-io/ipso-server/blob/f099263db39604411a6b032de57cb3858fe0a56e/internal/authz/policy.rego) and compiled when the process starts, with no network and no clock. A policy that does not compile stops the process. Authentication still decides who calls. The policy decides what that principal may do.
 
 A principal holds a role through a row of `identity.role_binding`. A principal with no binding is refused every route with 403 <code>{"{\"error\":\"forbidden\"}"}</code>, the same answer as a token that speaks for no principal, and the answer says nothing about the resource. The server logs one line with the tenant, the principal, the operation and the action.
 

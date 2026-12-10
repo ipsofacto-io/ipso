@@ -114,6 +114,7 @@ body {
 .docs-terminal-steps button,
 .docs-terminal-nav button,
 .docs-sim-controls button,
+.docs-step-play,
 .docs-code-copy,
 .docs-search button,
 .docs-nav-toggle {
@@ -146,6 +147,7 @@ body {
 .docs-terminal-steps button:hover,
 .docs-terminal-nav button:hover,
 .docs-sim-controls button:hover,
+.docs-step-play:hover,
 .docs-code-copy:hover {
   background: var(--docs-hover);
   color: var(--ink);
@@ -159,6 +161,7 @@ body {
 
 .docs-terminal-nav button,
 .docs-sim-controls button,
+.docs-step-play,
 .docs-search-close {
   border: 1px solid var(--line);
   background: var(--surface-raised);
@@ -1161,6 +1164,85 @@ caption {
   stroke: var(--fucsia);
   stroke-dasharray: 4 4;
   animation: docs-flow 1.2s linear infinite;
+}
+
+.docs-step-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-2);
+}
+
+.docs-step-count {
+  color: var(--ink-muted);
+  font-size: 13px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+.docs-step-picture .docs-node {
+  opacity: 0.4;
+}
+
+.docs-step-picture .docs-node.is-done {
+  opacity: 0.82;
+}
+
+.docs-step-picture .docs-node.is-active {
+  opacity: 1;
+}
+
+.docs-scene-svg .docs-node.is-active rect,
+.docs-scene-svg .docs-node.is-active circle {
+  stroke: var(--fucsia);
+}
+
+.docs-scene-svg .docs-node-ring {
+  fill: none;
+  stroke-width: 2;
+}
+
+.docs-steps {
+  counter-reset: docs-step;
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.docs-steps li {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink-muted);
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.docs-steps li.is-active {
+  color: var(--ink);
+  border-color: var(--fucsia);
+  background: var(--surface-raised);
+}
+
+.docs-steps li::before {
+  content: counter(docs-step) ". ";
+  counter-increment: docs-step;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.docs-prose .docs-steps {
+  padding-left: 0;
+  list-style: none;
+}
+
+.docs-prose .docs-steps li + li {
+  margin-top: 0;
 }
 
 .docs-scene-canvas {

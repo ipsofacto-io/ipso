@@ -8,6 +8,20 @@ import { compileSync } from "@mdx-js/mdx";
 import { cleanMarkdown, escapeMdx, pageUrl, resolveDocHref, wrapMarkdown, type DocLinkContext } from "./markdown.ts";
 
 describe("synced markdown", () => {
+  it("puts a closing license after the guide body", () => {
+    const wrapped = wrapMarkdown("# Install\n\n## Context\n\nThe chart.\n", "doc", {
+      sourcePath: "docs/install.md",
+      repository: "ipsofacto-io/ipso-server",
+      commit: "a".repeat(40),
+      pages: new Map(),
+      preface: "Pinned copy. The terms follow the guide.",
+      closing: "Copyright 2026 Luca Bertelli.\n\n# Functional Source License",
+    });
+    const body = wrapped.split("---").slice(2).join("---");
+    expect(body.indexOf("Pinned copy.")).toBeLessThan(body.indexOf("## Context"));
+    expect(body.indexOf("## Context")).toBeLessThan(body.indexOf("Functional Source License"));
+  });
+
   it("wraps a heading and keeps the body", () => {
     const wrapped = wrapMarkdown("# CLI reference\n\nRun commands from the repository root.\n", "doc");
     expect(wrapped).toContain('title: "CLI reference"');

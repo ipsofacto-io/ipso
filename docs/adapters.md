@@ -1,5 +1,19 @@
 # Pulumi, CloudFormation, CDK, and Bicep
 
+## Context
+
+`ipso check pulumi`, `ipso check cloudformation`, and `ipso check arm` evaluate repository Rego against the output of other IaC tools, with the same modes, waivers, baselines, reports, and SARIF as `ipso check plan`.
+
+## Problem
+
+Those tools do not emit a Terraform plan. A policy written for `terraform-plan` does not see a Pulumi preview or a Bicep build unless a check reads that file.
+
+## Before you start
+
+Each check reads a file the tool wrote and calls nothing: it runs no tool, resolves no parameter, and evaluates no expression. Produce the file with the command in the table.
+
+## Solution
+
 `ipso check pulumi`, `ipso check cloudformation`, and `ipso check arm` evaluate repository Rego against the output of other IaC tools, with the same modes, waivers, baselines, reports, and SARIF as `ipso check plan`. Each one reads a file the tool wrote and calls nothing: it runs no tool, resolves no parameter, and evaluates no expression.
 
 | Tool | Write the input with | Check with | Check target |
@@ -12,7 +26,7 @@
 
 [`ipsofacto-io/examples`](https://github.com/ipsofacto-io/examples/tree/main/adapters) runs all four real tools on every pull request, with one example that passes and one that fails for each.
 
-## Write a decision
+### Write a decision
 
 A check names the target and one repository Rego file. A check for one target is not evaluated for another, so a Terraform plan check never reads a CloudFormation template.
 
@@ -25,7 +39,7 @@ checks:
 
 Run `ipso compile` first, as for a plan. The built-in templates of [templates.md](templates.md) target Terraform plans only, because attribute names differ between tools.
 
-## What a policy reads
+### What a policy reads
 
 Every adapter writes the same shape, a subset of `terraform show -json`:
 
@@ -64,7 +78,7 @@ deny contains violation if {
 }
 ```
 
-## Pulumi
+### Pulumi
 
 The input is the JSON that `pulumi preview --json` prints.
 
@@ -79,7 +93,7 @@ Limits:
 - A failed preview writes no `steps`, and that fails the input.
 - Pulumi's own [CrossGuard](https://www.pulumi.com/docs/iac/crossguard/) runs earlier and sees more. This path is for decisions you want recorded and waived in ipso.
 
-## CloudFormation and CDK
+### CloudFormation and CDK
 
 The input is one template, in YAML or JSON. `cdk synth` writes JSON, one file per stack.
 
@@ -96,7 +110,7 @@ Limits:
 - YAML anchors, aliases, merge keys, and repeated keys fail the input. CloudFormation refuses aliases too.
 - CDK assets, such as Lambda code, are not read. Each stack is one run, and `--input` names it.
 
-## Bicep and ARM
+### Bicep and ARM
 
 The input is one ARM template in JSON. `bicep build` writes that, so a check needs no Azure account.
 
@@ -111,10 +125,22 @@ Limits:
 - A `copy` loop is one resource, and a `condition` is not applied.
 - A linked template fails the input, because its contents live at a URL. `existing` references are skipped, because they declare nothing.
 
-## A check that selects nothing
+### A check that selects nothing
 
 `no checks selected` exits `0`, as it does for a plan. A misspelled target compiles and is then never evaluated. Look for the line, or check `verdicts` in the report, when you add a decision.
 
-## Where the data goes
+### Where the data goes
 
 Plan and template data stays where the command runs. The report holds the sha256 of the input as read, and verdict counts. It does not hold addresses, values, or messages.
+
+## Check the result
+
+[`ipsofacto-io/examples`](https://github.com/ipsofacto-io/examples/tree/main/adapters) runs all four real tools on every pull request, with one example that passes and one that fails for each.
+
+## Limits
+
+A check that selects nothing is under that heading. The data stays in the file you passed. ipso does not call the cloud.
+
+## Next
+
+Write a decision, then the per-tool sections, are under those headings.

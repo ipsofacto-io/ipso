@@ -3,13 +3,35 @@ title: "Gate a Terraform plan"
 description: "Compile an in-force decision and evaluate a Terraform or OpenTofu plan with ipso check plan."
 ---
 
-Use this when a plan should fail closed on a decision you already accepted.
+## Context
+
+A plan JSON is the input `ipso check plan` evaluates. The decision is already an EDR in the repository. The check runs locally and does not call Terraform.
+
+## Problem
+
+A plan can introduce a resource the decision forbids. Reviewing the plan by eye misses it, and a later apply keeps the resource.
+
+## Before you start
+
+`ipso` is installed, `ipso init` has been run, and the decision file is an EDR with `engine: opa` and `target: terraform-plan`. You can produce a plan JSON with `terraform show -json` or `tofu show -json`.
+
+## Solution
 
 1. Write the EDR with `engine: opa` and `target: terraform-plan`. A built-in template uses `ref: ipso:<id>`, for example `ipso:aws/s3-no-public-acl`. The template list is [Terraform plan templates](/how-to/cli/templates).
 2. Run `ipso compile`. That writes `.ipso/build/`.
 3. Produce a plan JSON with `terraform show -json` or `tofu show -json`.
 4. Run `ipso check plan plan.json`.
 
-Exit `0` means no blocking check failed. Exit `1` means a blocking violation or a check error. Add `--sarif plan.sarif` when the pipeline uploads Code Scanning results.
+Add `--sarif plan.sarif` when the pipeline uploads Code Scanning results. A signed bundle replaces the local build: pass `--bundle`, `--digest`, and `--key` to `ipso check plan`.
 
-A signed bundle replaces the local build: pass `--bundle`, `--digest`, and `--key` to `ipso check plan`.
+## Check the result
+
+Exit `0` means no blocking check failed. Exit `1` means a blocking violation or a check error.
+
+## Limits
+
+`ipso check plan` does not run Terraform or OpenTofu, and it does not apply the plan. It evaluates the JSON you give it.
+
+## Next
+
+The same check in a pipeline is [CI pipelines](/how-to/ci). Platform hooks that run it on a worker are [Platforms and packaging](/how-to/cli/platforms).

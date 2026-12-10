@@ -1,16 +1,15 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { auditAnswers } from "./bitemporal";
 import { BitemporalScrubber } from "./BitemporalScrubber";
 import { EdrGateSimulator } from "./EdrGateSimulator";
 import { GATE_FINGERPRINT } from "./gate";
 import { QuickstartTerminal } from "./QuickstartTerminal";
-import { RiveScene } from "./RiveScene";
 import { effectiveDecisions } from "./scope";
 import { ScopeWaiverExplorer } from "./ScopeWaiverExplorer";
-import { PipelineScene } from "./scenes";
+import { HookScene, PipelineScene, ScopeScene, TerminalScene, TimelineScene } from "./scenes";
 
 describe("interactive scenes", () => {
   it("steps through the quickstart and shows the init line", async () => {
@@ -55,13 +54,53 @@ describe("interactive scenes", () => {
     expect(screen.getByText("Waived until 2026-07-01")).toBeInTheDocument();
   });
 
-  it("falls back to the SVG when no rive file is set", () => {
+  it("lists every pipeline step and pauses", async () => {
+    const user = userEvent.setup();
+    render(<PipelineScene />);
+    expect(screen.getByText("The record states the decision.")).toBeInTheDocument();
+    expect(screen.getByText("A hook on one laptop is not the gate.")).toBeInTheDocument();
+    const pause = await screen.findByRole("button", { name: "Pause" });
+    await user.click(pause);
+    expect(screen.getByRole("button", { name: "Play" })).toBeInTheDocument();
+  });
+
+  it("stops on the last step instead of looping", async () => {
+    vi.useFakeTimers();
+    try {
+      render(<TimelineScene />);
+      for (let step = 0; step < 6; step += 1) {
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(2400);
+        });
+      }
+      expect(screen.getByRole("button", { name: "Play" })).toBeInTheDocument();
+      expect(screen.getByText("The past row stays.")).toHaveAttribute("aria-current", "step");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("does not autoplay when reduced motion is requested", () => {
+    const query = {
+      matches: true,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    };
+    vi.stubGlobal("matchMedia", () => query);
+    render(<ScopeScene />);
+    expect(screen.getByRole("button", { name: "Play" })).toBeInTheDocument();
+    expect(screen.getByText("A waiver on one decision leaves the others in force.")).toBeInTheDocument();
+    vi.unstubAllGlobals();
+  });
+
+  it("renders the hook and the quickstart sequences", () => {
     render(
-      <RiveScene artboard="Pipeline" stateMachine="Flow" label="Record, compiler, and gate">
-        <PipelineScene />
-      </RiveScene>,
+      <>
+        <HookScene />
+        <TerminalScene />
+      </>,
     );
-    expect(screen.getByText("Record")).toBeInTheDocument();
-    expect(screen.getByText("Gate")).toBeInTheDocument();
+    expect(screen.getByText("PreToolUse asks ipso before the tool writes.")).toBeInTheDocument();
+    expect(screen.getByText("ipso check validates those files and does not run the engines.")).toBeInTheDocument();
   });
 });

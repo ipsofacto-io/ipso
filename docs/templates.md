@@ -1,5 +1,19 @@
 # Terraform plan templates
 
+## Context
+
+A check with `engine: opa` and `ref: ipso:<id>` compiles one of these templates instead of a Rego file you write.
+
+## Problem
+
+Each decision would otherwise repeat the same deny shape for a resource the plan should not create.
+
+## Before you start
+
+The check `target` must be `terraform-plan`. Schemas are hashicorp/aws 6.x and hashicorp/azurerm 5.x.
+
+## Solution
+
 A check with `engine: opa` and `ref: ipso:<id>` compiles one of these templates. The check `target` must be `terraform-plan`. Each template reads a Terraform or OpenTofu plan and denies with an object that carries `msg` and `address`.
 
 Schemas are hashicorp/aws 6.x and hashicorp/azurerm 5.x.
@@ -26,3 +40,15 @@ Schemas are hashicorp/aws 6.x and hashicorp/azurerm 5.x.
 | `azure/storage-min-tls-1-2` | Storage accounts require TLS 1.2 | azurerm_storage_account |
 | `azure/storage-no-public-blob` | Storage accounts disallow public blob access | azurerm_storage_account |
 | `terraform/postgres-only` | New datastores are PostgreSQL | aws_db_instance, aws_rds_cluster, aws_dynamodb_table, aws_docdb_cluster, aws_neptune_cluster, aws_redshift_cluster, aws_elasticache_cluster, aws_elasticache_replication_group, aws_memorydb_cluster, azurerm_mssql_server, azurerm_mysql_flexible_server, azurerm_cosmosdb_account, azurerm_redis_cache, azurerm_postgresql_flexible_server |
+
+## Check the result
+
+Each template reads a Terraform or OpenTofu plan and denies with an object that carries `msg` and `address`.
+
+## Limits
+
+A template covers the resources named in its row. It does not apply the plan, and it does not cover a resource the table does not name.
+
+## Next
+
+How to run `ipso check plan` is the Terraform plan guide in the docs site. Semgrep templates are [semgrep-templates.md](semgrep-templates.md).

@@ -11,7 +11,6 @@ import { describe, expect, it } from "vitest";
 import { BitemporalScrubber } from "../components/interactive/BitemporalScrubber";
 import { EdrGateSimulator } from "../components/interactive/EdrGateSimulator";
 import { QuickstartTerminal } from "../components/interactive/QuickstartTerminal";
-import { RiveScene } from "../components/interactive/RiveScene";
 import { ScopeWaiverExplorer } from "../components/interactive/ScopeWaiverExplorer";
 import { PipelineScene } from "../components/interactive/scenes";
 import { DocsShell } from "../shell/DocsShell";
@@ -72,9 +71,7 @@ describe("the document shell", () => {
         <EdrGateSimulator />
         <BitemporalScrubber />
         <ScopeWaiverExplorer />
-        <RiveScene artboard="Pipeline" stateMachine="Flow" label="Record, compiler, and gate">
-          <PipelineScene />
-        </RiveScene>
+        <PipelineScene />
       </div>,
     );
     expect(reported(await axe.run(document, RULES))).toEqual([]);

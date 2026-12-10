@@ -3,14 +3,30 @@ title: "Bitemporality"
 description: "valid time and known time answer five audit questions without rewriting the past."
 ---
 
-A decision has a valid interval (`valid_from`, `valid_to`) and a moment it became known (`known_at`). Changing what you know today does not change what was true, or what you knew, at an earlier moment.
+## Context
 
-<RiveScene file="/rive/timeline.riv" artboard="Timeline" stateMachine="Scrub" label="Valid time and known time on two axes">
-  <TimelineScene />
-</RiveScene>
+An audit asks two different questions that look alike. What was in force on a date, and what did we know on a date. One clock cannot answer both.
 
-The scrubber below uses one fixture. "No public buckets" is known on 2026-01-15 and valid from 2026-03-01. A waiver for June 2026 is recorded on 2026-06-01. A superseding decision is known on 2026-09-01. Move `valid_at` and `known_at`. The five answers change. The past facts do not.
+## Problem
+
+A later correction, a waiver, or a superseding decision changes what you know today. If that write replaces the old row, you can no longer say what was true, or what you knew, at an earlier moment.
+
+## Proposed solution
+
+A decision has a valid interval (`valid_from`, `valid_to`) and a moment it became known (`known_at`). Changing what you know today adds a fact. It does not rewrite the past row.
+
+## How it works
+
+<TimelineScene />
+
+The scrubber uses one fixture. "No public buckets" is known on 2026-01-15 and valid from 2026-03-01. A waiver for June 2026 is recorded on 2026-06-01. A superseding decision is known on 2026-09-01. Move `valid_at` and `known_at`. The five answers change. The past facts do not.
 
 <BitemporalScrubber />
+
+## Limits
+
+The scrubber is fixture data for this page. It is not a tenant, and it does not write a row.
+
+## Next
 
 The control plane serves the same questions: decisions in force, belief then versus now, decisions in force at a merge, supersession history, and waivers as known at a time. Those routes are under [Control plane API](/reference/api).
