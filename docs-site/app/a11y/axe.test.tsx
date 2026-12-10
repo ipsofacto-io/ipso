@@ -10,9 +10,8 @@ import { describe, expect, it } from "vitest";
 
 import { BitemporalScrubber } from "../components/interactive/BitemporalScrubber";
 import { EdrGateSimulator } from "../components/interactive/EdrGateSimulator";
-import { QuickstartTerminal } from "../components/interactive/QuickstartTerminal";
 import { ScopeWaiverExplorer } from "../components/interactive/ScopeWaiverExplorer";
-import { PipelineScene } from "../components/interactive/scenes";
+import { HookScene, PipelineScene, ScopeScene, TerminalScene, TimelineScene } from "../components/interactive/scenes";
 import { DocsShell } from "../shell/DocsShell";
 
 const RULES: axe.RunOptions = {
@@ -62,16 +61,19 @@ describe("the document shell", () => {
     expect(reported(await axe.run(document, RULES))).toEqual([]);
   });
 
-  it("has no WCAG 2.2 A or AA violations in the five scenes", async () => {
+  it("has no WCAG 2.2 A or AA violations in the three interactive blocks and the five scenes", async () => {
     document.documentElement.lang = "en";
     document.title = "ipso docs";
     renderAt(
       <div>
-        <QuickstartTerminal />
         <EdrGateSimulator />
         <BitemporalScrubber />
         <ScopeWaiverExplorer />
         <PipelineScene />
+        <TimelineScene />
+        <ScopeScene />
+        <HookScene />
+        <TerminalScene />
       </div>,
     );
     expect(reported(await axe.run(document, RULES))).toEqual([]);

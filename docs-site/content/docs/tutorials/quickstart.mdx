@@ -17,16 +17,28 @@ You need a repository, and a way to install a binary: Homebrew, a Go install, or
 
 ## Steps
 
-The picture plays the four commands. The terminal under it is the same sequence, one step at a time.
+The picture plays the four commands. Under it, each step has its command ready to copy.
 
 <TerminalScene />
 
-<QuickstartTerminal />
+1. Install the CLI. A Go install or a release binary works too.
 
-1. Install the CLI with `brew install ipsofacto-io/tap/ipso`. A Go install or a release binary works too.
-2. From the repository root, run `ipso init`. The first run prints `wrote .ipso/config.yaml`. A later run prints `.ipso/config.yaml already exists`.
+   ```sh
+   brew install ipsofacto-io/tap/ipso
+   ```
+
+2. From the repository root, create the config. The first run prints `wrote .ipso/config.yaml`. A later run prints `.ipso/config.yaml already exists`.
+
+   ```sh
+   ipso init
+   ```
+
 3. Put EDR files under `docs/decisions/`, which is the default glob.
-4. Run `ipso check`. A valid file prints `<path>: ok`.
+4. Validate the decision files. A valid file prints `<path>: ok`.
+
+   ```sh
+   ipso check
+   ```
 
 ## Check the result
 

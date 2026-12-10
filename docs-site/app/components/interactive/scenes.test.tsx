@@ -5,63 +5,88 @@ import { describe, expect, it, vi } from "vitest";
 import { auditAnswers } from "./bitemporal";
 import { BitemporalScrubber } from "./BitemporalScrubber";
 import { EdrGateSimulator } from "./EdrGateSimulator";
-import { GATE_FINGERPRINT } from "./gate";
-import { QuickstartTerminal } from "./QuickstartTerminal";
-import { effectiveDecisions } from "./scope";
+import { effectiveDecisions, scopeSentence } from "./scope";
 import { ScopeWaiverExplorer } from "./ScopeWaiverExplorer";
+import { dwellMs } from "./Scene";
 import { HookScene, PipelineScene, ScopeScene, TerminalScene, TimelineScene } from "./scenes";
 
-describe("interactive scenes", () => {
-  it("steps through the quickstart and shows the init line", async () => {
-    const user = userEvent.setup();
-    render(<QuickstartTerminal />);
-    expect(screen.getByText("Installed ipso from ipsofacto-io/tap.")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Next step" }));
-    expect(screen.getByText("wrote .ipso/config.yaml")).toBeInTheDocument();
+describe("interactive blocks", () => {
+  it("answers the five questions from two dates without rewriting the record", () => {
+    expect(auditAnswers("2026-02-01", "2026-01-15").q1.short).toBe("Nothing in force");
+    const before = auditAnswers("2026-10-01", "2026-06-01");
+    expect(before.q1.short).toBe("No public buckets");
+    expect(before.q2.changed).toBe(true);
+    expect(before.q2.detail).toMatch(/including website hosting/);
+    expect(before.q3.short).toBe("No public buckets, including website hosting");
+    expect(before.q4.short).toBe("Not yet.");
+    const after = auditAnswers("2026-10-01", "2026-09-01");
+    expect(after.q1.short).toMatch(/including website hosting/);
+    expect(after.q2.changed).toBeUndefined();
+    expect(after.q4.short).toBe("Yes, on 1 Sep.");
+    expect(auditAnswers("2026-06-15", "2026-06-01").q5.short).toBe("Yes, on this day.");
+    expect(auditAnswers("2026-06-15", "2026-01-15").q5.short).toBe("No waiver is known yet.");
+    expect(auditAnswers("2026-06-15", "2026-01-15").q3.short).toMatch(/waived until 1 Jul/);
   });
 
-  it("rejects a public ACL and shows a filled receipt", async () => {
+  it("changes the answers when a known date is picked", async () => {
+    const user = userEvent.setup();
+    render(<BitemporalScrubber />);
+    expect(screen.getByText("Has that answer changed since?")).toBeInTheDocument();
+    expect(screen.getByText("Yes, it has changed.")).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "1 Jun" })).toBeChecked();
+    await user.click(screen.getByRole("radio", { name: "1 Sep" }));
+    expect(screen.getByText("Yes, on 1 Sep.")).toBeInTheDocument();
+    expect(screen.getByText("No, it is the same today.")).toBeInTheDocument();
+  });
+
+  it("rejects a public ACL and says why", async () => {
     const user = userEvent.setup();
     render(<EdrGateSimulator />);
-    await user.click(screen.getByRole("button", { name: "Public ACL" }));
+    expect(screen.getByText("The ACL is private, so the decision holds.")).toBeInTheDocument();
+    await user.click(screen.getByRole("radio", { name: "Public ACL" }));
     expect(screen.getByText("Rejected")).toBeInTheDocument();
-    expect(screen.getByText(new RegExp(GATE_FINGERPRINT))).toBeInTheDocument();
-    expect(screen.queryByText("[hash]")).not.toBeInTheDocument();
+    expect(screen.getByText("The ACL is public-read, which the decision forbids.")).toBeInTheDocument();
+    expect(screen.getByText("This snippet sets the ACL to public-read.")).toBeInTheDocument();
   });
 
-  it("answers Q1 from the valid time without rewriting the record", () => {
-    expect(auditAnswers("2026-02-01", "2026-01-15").q1).toMatch(/not in force|No decision is in force/);
-    expect(auditAnswers("2026-04-01", "2026-01-15").q1).toMatch(/no public buckets/i);
-    expect(auditAnswers("2026-10-01", "2026-09-01").q4).toMatch(/supersedes/i);
-    expect(auditAnswers("2026-04-01", "2026-01-15").q4).toMatch(/not known/);
-    expect(auditAnswers("2026-10-01", "2026-06-01").q1).toMatch(/no public buckets is in force/i);
-    expect(auditAnswers("2026-10-01", "2026-06-01").q3).toMatch(/including website hosting/);
-  });
-
-  it("renders the scrubber questions", () => {
-    render(<BitemporalScrubber />);
-    expect(screen.getByText("Q1. In force at this valid time, as known then")).toBeInTheDocument();
-    expect(screen.getByText("Q5. Waivers as known then")).toBeInTheDocument();
-  });
-
-  it("waives one decision and keeps the parent", async () => {
+  it("adds decisions deeper in the tree and waives one without the parent", async () => {
     const user = userEvent.setup();
-    expect(effectiveDecisions(false).every((row) => row.verdict === "applies")).toBe(true);
-    expect(effectiveDecisions(true).find((row) => row.scope === "repo payments")?.verdict).toBe("waived");
-    expect(effectiveDecisions(true).find((row) => row.scope === "org acme")?.verdict).toBe("applies");
+    expect(effectiveDecisions("org", false).map((row) => row.level)).toEqual(["org"]);
+    expect(effectiveDecisions("domain", false).map((row) => row.level)).toEqual(["org"]);
+    expect(effectiveDecisions("path", false).every((row) => !row.waived)).toBe(true);
+    expect(effectiveDecisions("path", true).find((row) => row.level === "repo")?.waived).toBe(true);
+    expect(effectiveDecisions("path", true).find((row) => row.level === "org")?.waived).toBe(false);
     render(<ScopeWaiverExplorer />);
-    await user.click(screen.getByRole("checkbox"));
-    expect(screen.getByText("Waived until 2026-07-01")).toBeInTheDocument();
+    expect(screen.getByText(scopeSentence("path", false))).toBeInTheDocument();
+    await user.click(screen.getByRole("switch"));
+    expect(screen.getByRole("switch")).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByText("waived until 1 Jul")).toBeInTheDocument();
+    expect(screen.getByText(scopeSentence("path", true))).toBeInTheDocument();
+    await user.click(screen.getByRole("radio", { name: "website/index.html" }));
+    expect(screen.getByText("This file is outside platform, so only the org decision applies. The waiver does not touch it.")).toBeInTheDocument();
   });
 
-  it("lists every pipeline step and pauses", async () => {
+  it("plays the pipeline from its first sentence and pauses", async () => {
     const user = userEvent.setup();
     render(<PipelineScene />);
-    expect(screen.getByText("The record states the decision.")).toBeInTheDocument();
-    expect(screen.getByText("A hook on one laptop is not the gate.")).toBeInTheDocument();
-    const pause = await screen.findByRole("button", { name: "Pause" });
-    await user.click(pause);
+    expect(screen.getByText("The record states the decision: no public bucket ACL.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Step 1 of 4" })).toHaveAttribute("aria-current", "step");
+    await user.click(screen.getByRole("button", { name: "Pause" }));
     expect(screen.getByRole("button", { name: "Play" })).toBeInTheDocument();
+  });
+
+  it("jumps to a step from the progress bar and steps back", async () => {
+    const user = userEvent.setup();
+    render(<HookScene />);
+    await user.click(screen.getByRole("button", { name: "Step 4 of 5" }));
+    expect(screen.getByText("With mode: warn, a person is asked, where the agent can ask.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Play" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Previous step" }));
+    expect(screen.getByText("With mode: block, the edit is denied. Nothing is written.")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Next step" }));
+    await user.click(screen.getByRole("button", { name: "Next step" }));
+    expect(screen.getByText("The pull request check is still the gate for everyone else.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Next step" })).toBeDisabled();
   });
 
   it("stops on the last step instead of looping", async () => {
@@ -70,27 +95,33 @@ describe("interactive scenes", () => {
       render(<TimelineScene />);
       for (let step = 0; step < 6; step += 1) {
         await act(async () => {
-          await vi.advanceTimersByTimeAsync(2400);
+          await vi.advanceTimersByTimeAsync(dwellMs("x".repeat(200)));
         });
       }
-      expect(screen.getByRole("button", { name: "Play" })).toBeInTheDocument();
-      expect(screen.getByText("The past row stays.")).toHaveAttribute("aria-current", "step");
+      expect(screen.getByRole("button", { name: "Replay" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Step 4 of 4" })).toHaveAttribute("aria-current", "step");
+      expect(screen.getByText("The first row is not rewritten. What was known in January stays.")).toBeInTheDocument();
     } finally {
       vi.useRealTimers();
     }
   });
 
-  it("does not autoplay when reduced motion is requested", () => {
+  it("shows the whole picture and every sentence when reduced motion is requested", () => {
     const query = {
       matches: true,
       addEventListener: () => undefined,
       removeEventListener: () => undefined,
     };
     vi.stubGlobal("matchMedia", () => query);
-    render(<ScopeScene />);
-    expect(screen.getByRole("button", { name: "Play" })).toBeInTheDocument();
-    expect(screen.getByText("A waiver on one decision leaves the others in force.")).toBeInTheDocument();
-    vi.unstubAllGlobals();
+    try {
+      render(<ScopeScene />);
+      expect(screen.getByRole("button", { name: "Play" })).toBeInTheDocument();
+      expect(screen.getByText("The org decision applies to everything underneath it.")).toBeInTheDocument();
+      expect(screen.getByText("A waiver pauses one decision until 1 July. The other two stay in force.")).toBeInTheDocument();
+      expect(screen.getByText("waiver until 1 Jul").closest(".sc-reveal")).toHaveAttribute("data-on", "true");
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("renders the hook and the quickstart sequences", () => {
@@ -100,7 +131,14 @@ describe("interactive scenes", () => {
         <TerminalScene />
       </>,
     );
-    expect(screen.getByText("PreToolUse asks ipso before the tool writes.")).toBeInTheDocument();
-    expect(screen.getByText("ipso check validates those files and does not run the engines.")).toBeInTheDocument();
+    expect(screen.getByText("An agent is about to edit main.tf and make a bucket public.")).toBeInTheDocument();
+    expect(screen.getByText("PreToolUse")).toBeInTheDocument();
+    expect(screen.getByText("Install the CLI.")).toBeInTheDocument();
+    expect(screen.getByText("docs/decisions/use-tls.md: ok")).toBeInTheDocument();
+  });
+
+  it("gives a long sentence more time than a short one", () => {
+    expect(dwellMs("Install the CLI.")).toBeLessThan(dwellMs("A waiver pauses one decision until 1 July. The other two stay in force."));
+    expect(dwellMs("x".repeat(500))).toBe(6500);
   });
 });

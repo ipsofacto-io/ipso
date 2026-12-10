@@ -7,6 +7,7 @@ import "./brand/styles/tokens.css";
 import "./brand/styles/base.css";
 import "./brand/styles/ipso.css";
 import "./styles/docs.css";
+import "./styles/scenes.css";
 
 export const links = () => [
   { rel: "icon", href: "/favicon.ico", sizes: "any" },
