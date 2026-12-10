@@ -114,12 +114,25 @@ func checkDoc(t *testing.T, rows []Template) {
 func renderDoc(rows []Template) string {
 	var b strings.Builder
 	b.WriteString("# Semgrep templates\n\n")
+	b.WriteString("## Context\n\n")
+	b.WriteString("A check with `engine: semgrep` and `ref: ipso:<id>` compiles one of these templates. Each template is one Semgrep rule.\n\n")
+	b.WriteString("## Problem\n\n")
+	b.WriteString("A decision about source code needs a rule. Writing that rule by hand repeats a pattern the CLI already ships.\n\n")
+	b.WriteString("## Before you start\n\n")
+	b.WriteString("Severity follows the check mode. The languages column is what the rule analyzes.\n\n")
+	b.WriteString("## Solution\n\n")
 	b.WriteString("A check with `engine: semgrep` and `ref: ipso:<id>` compiles one of these templates. Severity follows the check mode. Each template is one Semgrep rule.\n\n")
 	b.WriteString("| id | title | languages |\n")
 	b.WriteString("| --- | --- | --- |\n")
 	for _, row := range rows {
 		fmt.Fprintf(&b, "| `%s` | %s | %s |\n", row.ID, row.Title, strings.Join(row.Languages, ", "))
 	}
+	b.WriteString("\n## Check the result\n\n")
+	b.WriteString("`ipso check semgrep` runs the compiled rule. A match follows the check mode.\n\n")
+	b.WriteString("## Limits\n\n")
+	b.WriteString("A template covers the languages in its row. It is not a custom Semgrep rule, and it does not run a scanner other than Semgrep.\n\n")
+	b.WriteString("## Next\n\n")
+	b.WriteString("A hand-written ESLint file is [eslint-rules.md](eslint-rules.md). The command is in the CLI reference.\n")
 	return b.String()
 }
 
