@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.7.0](https://github.com/ipsofacto-io/ipso/compare/v0.6.0...v0.7.0) (2026-12-10)
+
+
+### Features
+
+* **docs:** add Cloudflare Workers docs site for IPSO-101 ([#83](https://github.com/ipsofacto-io/ipso/issues/83)) ([2df6283](https://github.com/ipsofacto-io/ipso/commit/2df62833f5a34880397390a5f04c8dce94cedbc2))
+* **docs:** restyle docs reading and terminal blocks ([#84](https://github.com/ipsofacto-io/ipso/issues/84)) ([c79f298](https://github.com/ipsofacto-io/ipso/commit/c79f2984ed604fe24b6878a87d20cbd9112125d2))
+* **premise:** accept prompt probes and add the fetch they need ([#79](https://github.com/ipsofacto-io/ipso/issues/79)) ([1adc462](https://github.com/ipsofacto-io/ipso/commit/1adc4624af9130b04fcbebe41f89395889ad8e8c))
+
 ## [0.6.0](https://github.com/ipsofacto-io/ipso/compare/v0.5.0...v0.6.0) (2026-11-26)
 
 
