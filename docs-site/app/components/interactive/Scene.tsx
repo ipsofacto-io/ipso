@@ -199,7 +199,7 @@ export function Scene({ label, title, steps, children, className }: SceneProps) 
           </div>
         )}
         <div className="sc-controls">
-          <button type="button" className="sc-play" onClick={toggle}>
+          <button type="button" className="sc-play" disabled={reducedMotion} onClick={toggle}>
             {playing ? <Pause size={14} weight="fill" aria-hidden="true" /> : atEnd ? <ArrowCounterClockwise size={14} weight="bold" aria-hidden="true" /> : <Play size={14} weight="fill" aria-hidden="true" />}
             {playing ? "Pause" : atEnd ? "Replay" : "Play"}
           </button>

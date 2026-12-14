@@ -1633,6 +1633,7 @@
   background: var(--surface-sunken);
 }
 
+.sc-play:disabled,
 .sc-nav:disabled {
   opacity: 0.35;
   cursor: default;
@@ -1653,6 +1654,14 @@
   border: 0;
   background: transparent;
   cursor: pointer;
+}
+
+.sc-seg:disabled {
+  cursor: default;
+}
+
+.sc-seg:disabled:hover::before {
+  background: var(--line);
 }
 
 .sc-seg::before,
