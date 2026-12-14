@@ -281,14 +281,14 @@ export function HookScene() {
 const terminalLines = [
   QUICKSTART_STEPS[0]!,
   QUICKSTART_STEPS[1]!,
-  { command: "cat > docs/decisions/money-is-int64.md", output: "wrote money-is-int64.md" },
+  { command: "# create docs/decisions/money-is-int64.md", output: "sample EDR (copy from the page)" },
   QUICKSTART_STEPS[2]!,
 ];
 
 const terminalSteps: SceneStep[] = [
   { text: "Install the CLI.", mascot: "idle" },
   { text: "ipso init writes .ipso/config.yaml.", mascot: "idle" },
-  { text: "Create the sample EDR under docs/decisions/.", mascot: "idle" },
+  { text: "Create the sample EDR from the page under docs/decisions/.", mascot: "idle" },
   { text: "ipso check validates those files. It does not run the engines.", mascot: "verified" },
 ];
 
