@@ -31,7 +31,7 @@ ipso render kustomize deploy/overlays/prod --out rendered/prod
 ipso check gatekeeper rendered/prod
 ```
 
-`ipsofacto-io/examples` runs both on every pull request, with a [sample chart and overlay](https://github.com/ipsofacto-io/examples/tree/main/kubernetes) that pass and two that fail.
+The [`ipsofacto-io/examples` Kubernetes sample](https://github.com/ipsofacto-io/examples/tree/main/kubernetes) runs both on every pull request, with a passing chart and overlay plus failing variants for Kyverno and Gatekeeper.
 
 ### What you need on PATH
 

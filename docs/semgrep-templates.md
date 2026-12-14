@@ -39,4 +39,4 @@ A template covers the languages in its row. It is not a custom Semgrep rule, and
 
 ## Next
 
-A hand-written ESLint file is [eslint-rules.md](eslint-rules.md). The command is in the CLI reference.
+A hand-written ESLint file is [eslint-rules.md](eslint-rules.md). See working Semgrep template examples in the [`ipsofacto-io/examples` TypeScript](https://github.com/ipsofacto-io/examples/tree/main/typescript) and [JVM](https://github.com/ipsofacto-io/examples/tree/main/jvm) folders. The command is in the CLI reference.
