@@ -145,12 +145,7 @@ export function Scene({ label, title, steps, children, className }: SceneProps) 
     const clamped = Math.min(Math.max(next, 0), last);
     setIndex(clamped);
     setPlaying(false);
-    if (prefersReducedMotion()) {
-      setShowAll(true);
-      setEnded(clamped >= last);
-      return;
-    }
-    setEnded(false);
+    setEnded(clamped >= last);
     setShowAll(false);
   }
 
@@ -206,13 +201,13 @@ export function Scene({ label, title, steps, children, className }: SceneProps) 
           </button>
           <div className="sc-segs">
             {steps.map((item, stepIndex) => {
-              const now = !showAll && stepIndex === index;
+              const now = stepIndex === index && (!showAll || stepIndex === last);
               return (
                 <button
                   key={item.text}
                   type="button"
                   className="sc-seg"
-                  data-state={showAll || stepIndex < index ? "done" : now ? "now" : "todo"}
+                  data-state={stepIndex < index || (showAll && stepIndex < last) ? "done" : now ? "now" : "todo"}
                   aria-label={`Step ${stepIndex + 1} of ${steps.length}`}
                   aria-current={now ? "step" : undefined}
                   onClick={() => goTo(stepIndex)}
@@ -225,7 +220,7 @@ export function Scene({ label, title, steps, children, className }: SceneProps) 
           <span className="sc-count" aria-hidden="true">
             {index + 1}/{steps.length}
           </span>
-          <button type="button" className="sc-nav" aria-label="Previous step" disabled={index === 0 && !showAll} onClick={() => goTo(index - 1)}>
+          <button type="button" className="sc-nav" aria-label="Previous step" disabled={index === 0} onClick={() => goTo(index - 1)}>
             <CaretLeft size={14} weight="bold" aria-hidden="true" />
           </button>
           <button type="button" className="sc-nav" aria-label="Next step" disabled={index === last} onClick={() => goTo(index + 1)}>
