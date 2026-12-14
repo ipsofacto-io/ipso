@@ -115,7 +115,7 @@ describe("interactive blocks", () => {
     vi.stubGlobal("matchMedia", () => query);
     try {
       render(<ScopeScene />);
-      expect(screen.getByRole("button", { name: "Play" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Replay" })).toBeInTheDocument();
       expect(screen.getByText("The org decision applies to everything underneath it.")).toBeInTheDocument();
       expect(screen.getByText("A waiver pauses one decision until 1 July. The other two stay in force.")).toBeInTheDocument();
       expect(screen.getByText("waiver until 1 Jul").closest(".sc-reveal")).toHaveAttribute("data-on", "true");
