@@ -331,7 +331,7 @@ func renderDoc(rows []Template) string {
 	b.WriteString("## Limits\n\n")
 	b.WriteString("A template covers the resources named in its row. It does not apply the plan, and it does not cover a resource the table does not name.\n\n")
 	b.WriteString("## Next\n\n")
-	b.WriteString("How to run `ipso check plan` is the Terraform plan guide in the docs site. Semgrep templates are [semgrep-templates.md](semgrep-templates.md).\n")
+	b.WriteString("How to run `ipso check plan` is the Terraform plan guide in the docs site. See a working plan check in the [`ipsofacto-io/examples` Terraform example](https://github.com/ipsofacto-io/examples/tree/main/terraform). Semgrep templates are [semgrep-templates.md](semgrep-templates.md).\n")
 	return b.String()
 }
 

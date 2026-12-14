@@ -57,4 +57,4 @@ Severity follows the check mode: `block` becomes `error`, and `warn` and `advise
 
 ## Next
 
-Running the compiled config by hand is under Running ESLint by hand. ArchUnit is [archunit-rules.md](archunit-rules.md).
+Running the compiled config by hand is under Running ESLint by hand. See a working ESLint check in the [`ipsofacto-io/examples` TypeScript example](https://github.com/ipsofacto-io/examples/tree/main/typescript). ArchUnit is [archunit-rules.md](archunit-rules.md).

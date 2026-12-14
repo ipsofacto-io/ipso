@@ -51,4 +51,4 @@ A template covers the resources named in its row. It does not apply the plan, an
 
 ## Next
 
-How to run `ipso check plan` is the Terraform plan guide in the docs site. Semgrep templates are [semgrep-templates.md](semgrep-templates.md).
+How to run `ipso check plan` is the Terraform plan guide in the docs site. See a working plan check in the [`ipsofacto-io/examples` Terraform example](https://github.com/ipsofacto-io/examples/tree/main/terraform). Semgrep templates are [semgrep-templates.md](semgrep-templates.md).
