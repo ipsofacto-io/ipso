@@ -270,7 +270,7 @@ export function HookScene() {
         </div>
         <Reveal at={4} className="sc-gatebar">
           <span className="sc-label">later, on the pull request</span>
-          <span className="sc-mono">ipso check plan · required</span>
+          <span className="sc-mono">required CI check</span>
           <span className="sc-badge">the gate</span>
         </Reveal>
       </div>
