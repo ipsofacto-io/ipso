@@ -101,12 +101,16 @@ export function Scene({ label, title, steps, children, className }: SceneProps) 
       (entries) => {
         const seen = entries.some((entry) => entry.isIntersecting);
         setVisible(seen);
-        if (seen && !autoStarted.current) {
+        if (!seen) {
+          setPlaying(false);
+          return;
+        }
+        if (!autoStarted.current && !prefersReducedMotion()) {
           autoStarted.current = true;
           setPlaying(true);
         }
       },
-      { threshold: 0.45 },
+      { threshold: 0 },
     );
     observer.observe(node);
     return () => observer.disconnect();
@@ -138,8 +142,14 @@ export function Scene({ label, title, steps, children, className }: SceneProps) 
   }, [running, index, step.text, run]);
 
   function goTo(next: number) {
-    setIndex(Math.min(Math.max(next, 0), last));
+    const clamped = Math.min(Math.max(next, 0), last);
+    setIndex(clamped);
     setPlaying(false);
+    if (prefersReducedMotion()) {
+      setShowAll(true);
+      setEnded(clamped >= last);
+      return;
+    }
     setEnded(false);
     setShowAll(false);
   }
@@ -159,6 +169,7 @@ export function Scene({ label, title, steps, children, className }: SceneProps) 
     if (index >= last) setIndex(0);
     setShowAll(false);
     setEnded(false);
+    setVisible(true);
     setRun((value) => value + 1);
     setPlaying(true);
   }
