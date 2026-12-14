@@ -114,6 +114,7 @@ export function Scene({ label, title, steps, children, className }: SceneProps) 
 
   const step = steps[index] ?? steps[0]!;
   const running = playing && visible;
+  const atEnd = index >= last || ended;
 
   useEffect(() => {
     if (!running) return;
@@ -189,8 +190,8 @@ export function Scene({ label, title, steps, children, className }: SceneProps) 
         )}
         <div className="sc-controls">
           <button type="button" className="sc-play" onClick={toggle}>
-            {playing ? <Pause size={14} weight="fill" aria-hidden="true" /> : ended ? <ArrowCounterClockwise size={14} weight="bold" aria-hidden="true" /> : <Play size={14} weight="fill" aria-hidden="true" />}
-            {playing ? "Pause" : ended ? "Replay" : "Play"}
+            {playing ? <Pause size={14} weight="fill" aria-hidden="true" /> : atEnd ? <ArrowCounterClockwise size={14} weight="bold" aria-hidden="true" /> : <Play size={14} weight="fill" aria-hidden="true" />}
+            {playing ? "Pause" : atEnd ? "Replay" : "Play"}
           </button>
           <div className="sc-segs">
             {steps.map((item, stepIndex) => {
