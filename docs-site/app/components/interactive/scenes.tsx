@@ -55,7 +55,7 @@ export function PipelineScene() {
           <span className="sc-label">pull request</span>
           <PublicAcl />
           <span className="sc-kv">
-            <i>required</i> ipso check
+            <i>required</i> ipso check plan
           </span>
           <Reveal at={2} className="sc-stamp">
             <Status tone="rejected" />
@@ -270,7 +270,7 @@ export function HookScene() {
         </div>
         <Reveal at={4} className="sc-gatebar">
           <span className="sc-label">later, on the pull request</span>
-          <span className="sc-mono">ipso check · required</span>
+          <span className="sc-mono">ipso check plan · required</span>
           <span className="sc-badge">the gate</span>
         </Reveal>
       </div>
