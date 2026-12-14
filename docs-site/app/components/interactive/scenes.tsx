@@ -234,7 +234,7 @@ const hookSteps: SceneStep[] = [
   { text: "PreToolUse asks ipso before the tool writes the file.", mascot: "verifying" },
   { text: "With mode: block, the edit is denied. Nothing is written.", mascot: "rejected" },
   { text: "With mode: warn, a person is asked, where the agent can ask.", mascot: "needs-review" },
-  { text: "Required CI checks are still the gate for everyone else.", mascot: "verifying" },
+  { text: "The hook is one laptop. Plan and tree engines on the PR stay the merge gate.", mascot: "verifying" },
 ];
 
 export function HookScene() {
@@ -270,8 +270,8 @@ export function HookScene() {
         </div>
         <Reveal at={4} className="sc-gatebar">
           <span className="sc-label">later, on the pull request</span>
-          <span className="sc-mono">required CI check</span>
-          <span className="sc-badge">the gate</span>
+          <span className="sc-mono">plan · tree engines</span>
+          <span className="sc-badge">merge gate</span>
         </Reveal>
       </div>
     </Scene>

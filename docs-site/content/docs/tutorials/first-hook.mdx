@@ -5,11 +5,11 @@ description: "Add an agent-edit check, prove a deny with ipso hook, then install
 
 ## Context
 
-A hook answers one agent on one machine before a tool writes a file. An `agent-edit` check is repository Rego that judges one proposed edit (`input.path`, `input.content`). `SessionStart` compiles decisions into `.ipso/build` when a session begins. `PreToolUse` runs those checks before the edit lands. `block` denies the edit. `warn` asks a person where the agent can ask; where it cannot ask, the edit is refused instead. Everyone else, and every other machine, still needs the pull request check.
+A hook answers one agent on one machine before a tool writes a file. An `agent-edit` check is repository Rego that judges one proposed edit (`input.path`, `input.content`). `SessionStart` compiles decisions into `.ipso/build` when a session begins. `PreToolUse` runs those checks before the edit lands. `block` denies the edit. `warn` asks a person where the agent can ask; where it cannot ask, the edit is refused instead. `agent-edit` is evaluated by the hook (and by MCP `checks.evaluate` on a diff). It is not what bare `ipso check` or `ipso check plan` runs on a pull request.
 
 ## What you will do
 
-You add one `agent-edit` check, prove a deny with `ipso hook` (no live agent required), then install the hook for Claude Code or another agent. CI stays the gate.
+You add one `agent-edit` check, prove a deny with `ipso hook` (no live agent required), then install the hook for Claude Code or another agent. Keep plan and tree engines on the pull request as the merge gate for those policies.
 
 ## Before you start
 
@@ -141,4 +141,4 @@ If you edit a file outside `scope.paths`, or you only have Terraform-plan checks
 
 ## Next
 
-A hook does not replace CI. Keep `ipso check`, `ipso compile`, and the plan or tree engines your repository uses as the merge gate. The `agent-edit` check in this lesson runs in the hook (and can be evaluated on a diff via MCP); bare `ipso check` only validates EDR files. The per-agent matrix is in [Agent hooks](/how-to/cli/hooks).
+A hook does not replace CI. Keep `ipso check`, `ipso compile`, and the plan or tree engines your repository uses as the merge gate for those engines. The `agent-edit` sample in this lesson is enforced on this machine by the hook; bare `ipso check` only validates EDR files and does not evaluate that Rego on a pull request. The per-agent matrix is in [Agent hooks](/how-to/cli/hooks).
