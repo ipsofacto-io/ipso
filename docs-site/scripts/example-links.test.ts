@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -7,7 +8,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const docsRoot = join(root, "content", "docs");
 
 const markdownLinkPattern = /\[[^\]]+\]\((https:\/\/github\.com\/ipsofacto-io\/examples[^)\s]*)\)/g;
-const validExampleUrlPattern = /^https:\/\/github\.com\/ipsofacto-io\/examples\/(tree|blob)\/main\/([A-Za-z0-9._/-]+)$/;
+const validExampleUrlPattern = /^https:\/\/github\.com\/ipsofacto-io\/examples\/(tree|blob)\/main\/([A-Za-z0-9._-]+(?:\/[A-Za-z0-9._-]+)*)$/;
 
 function walkMdx(dir: string): string[] {
   const files: string[] = [];
@@ -27,11 +28,18 @@ function stripCodeFences(markdown: string): string {
 }
 
 function findExamplesRepo(): string | null {
+  const configured = process.env.IPSO_EXAMPLES_DIR;
+  if (configured) {
+    if (!existsSync(configured)) {
+      throw new Error(`IPSO_EXAMPLES_DIR does not exist: ${configured}`);
+    }
+    return resolve(configured);
+  }
+
   const candidates = [
-    process.env.IPSO_EXAMPLES_DIR,
     resolve(root, "..", "..", "examples"),
     resolve(root, "..", "..", "..", "examples"),
-  ].filter((value): value is string => Boolean(value));
+  ];
 
   for (const candidate of candidates) {
     if (existsSync(join(candidate, ".git")) || existsSync(join(candidate, "README.md"))) {
@@ -41,12 +49,41 @@ function findExamplesRepo(): string | null {
   return null;
 }
 
+function resolveGitRef(examplesRepo: string): string | null {
+  if (!existsSync(join(examplesRepo, ".git"))) {
+    return null;
+  }
+  for (const ref of ["origin/main", "HEAD"]) {
+    try {
+      execFileSync("git", ["-C", examplesRepo, "rev-parse", "--verify", "--quiet", ref], {
+        stdio: "ignore",
+      });
+      return ref;
+    } catch {
+      // Try next candidate ref.
+    }
+  }
+  return null;
+}
+
+function gitObjectType(examplesRepo: string, ref: string, targetPath: string): string | null {
+  try {
+    return execFileSync("git", ["-C", examplesRepo, "cat-file", "-t", `${ref}:${targetPath}`], {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    }).trim();
+  } catch {
+    return null;
+  }
+}
+
 describe("docs-site example links", () => {
   it("links every ipsofacto-io/examples reference to a valid GitHub folder or file", () => {
     const mdxFiles = walkMdx(docsRoot);
     expect(mdxFiles.length).toBeGreaterThan(0);
 
     const examplesRepo = findExamplesRepo();
+    const examplesRef = examplesRepo ? resolveGitRef(examplesRepo) : null;
     const problems: string[] = [];
     const linkedTargets = new Set<string>();
 
@@ -64,28 +101,39 @@ describe("docs-site example links", () => {
           continue;
         }
         const [, kind, targetPath] = parsed;
-        if (targetPath.includes("..") || targetPath.startsWith("/")) {
+        if (targetPath.split("/").some((segment) => segment === "." || segment === "..")) {
           problems.push(`${rel}: invalid target path in ${url}`);
           continue;
         }
         linkedTargets.add(targetPath);
 
         if (examplesRepo) {
-          const onDisk = resolve(examplesRepo, targetPath);
-          if (!onDisk.startsWith(`${examplesRepo}/`)) {
-            problems.push(`${rel}: target escapes examples repo: ${url}`);
-            continue;
-          }
-          if (!existsSync(onDisk)) {
-            problems.push(`${rel}: target does not exist in examples repo: ${url}`);
-            continue;
-          }
-          const stats = statSync(onDisk);
-          if (kind === "tree" && !stats.isDirectory()) {
-            problems.push(`${rel}: tree link does not point to a directory: ${url}`);
-          }
-          if (kind === "blob" && !stats.isFile()) {
-            problems.push(`${rel}: blob link does not point to a file: ${url}`);
+          if (examplesRef) {
+            const objType = gitObjectType(examplesRepo, examplesRef, targetPath);
+            if (!objType) {
+              problems.push(`${rel}: target does not exist in examples@${examplesRef}: ${url}`);
+            } else if (kind === "tree" && objType !== "tree") {
+              problems.push(`${rel}: tree link does not point to a directory in examples@${examplesRef}: ${url}`);
+            } else if (kind === "blob" && objType !== "blob") {
+              problems.push(`${rel}: blob link does not point to a file in examples@${examplesRef}: ${url}`);
+            }
+          } else {
+            const onDisk = resolve(examplesRepo, targetPath);
+            if (!onDisk.startsWith(`${examplesRepo}/`)) {
+              problems.push(`${rel}: target escapes examples repo: ${url}`);
+              continue;
+            }
+            if (!existsSync(onDisk)) {
+              problems.push(`${rel}: target does not exist in examples repo: ${url}`);
+              continue;
+            }
+            const stats = statSync(onDisk);
+            if (kind === "tree" && !stats.isDirectory()) {
+              problems.push(`${rel}: tree link does not point to a directory: ${url}`);
+            }
+            if (kind === "blob" && !stats.isFile()) {
+              problems.push(`${rel}: blob link does not point to a file: ${url}`);
+            }
           }
         }
       }

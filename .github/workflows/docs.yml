@@ -22,6 +22,7 @@ jobs:
     env:
       IPSO_EDR_SPEC_DIR: ${{ github.workspace }}/.sources/edr-spec
       IPSO_SERVER_DIR: ${{ github.workspace }}/.sources/ipso-server
+      IPSO_EXAMPLES_DIR: ${{ github.workspace }}/.sources/examples
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -45,6 +46,12 @@ jobs:
           repository: ipsofacto-io/ipso-server
           ref: ${{ steps.pins.outputs.server }}
           path: .sources/ipso-server
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ipsofacto-io/examples
+          ref: main
+          path: .sources/examples
           persist-credentials: false
       - run: npm ci
       - run: npm run sync:check
