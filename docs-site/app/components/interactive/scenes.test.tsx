@@ -131,10 +131,10 @@ describe("interactive blocks", () => {
         <TerminalScene />
       </>,
     );
-    expect(screen.getByText("An agent is about to edit main.tf and make a bucket public.")).toBeInTheDocument();
+    expect(screen.getByText("An agent is about to write float64 into services/pay.go.")).toBeInTheDocument();
     expect(screen.getByText("PreToolUse")).toBeInTheDocument();
     expect(screen.getByText("Install the CLI.")).toBeInTheDocument();
-    expect(screen.getByText("docs/decisions/use-tls.md: ok")).toBeInTheDocument();
+    expect(screen.getByText("docs/decisions/money-is-int64.md: ok")).toBeInTheDocument();
   });
 
   it("gives a long sentence more time than a short one", () => {
