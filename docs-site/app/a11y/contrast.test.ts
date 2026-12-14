@@ -70,14 +70,17 @@ const text: [string, string, string][] = [
   ["rejected status", "--carminio", "--carminio-soft"],
   ["verified status", "--on-menta", "--menta"],
   ["primary button and skip link", "--on-action", "--action"],
-  ["current navigation item", "--ink", "--rosa-soft"],
+  ["callout and search hover", "--ink", "--rosa-soft"],
+  ["current navigation item", "--link", "--rosa-soft"],
   ["sidebar text", "--ink", "--surface-sunken"],
   ["code comments and sidebar labels", "--ink-muted", "--surface-sunken"],
+  ["sidebar pages", "--ink-muted", "--surface-sunken"],
   ["search results and code headings", "--ink-muted", "--surface-raised"],
   ["empty table of contents", "--ink-muted", "--surface"],
   ["GET and code", "--ink", "--surface-sunken"],
   ["write methods", "--fucsia", "--rosa-soft"],
   ["delete method", "--carminio", "--surface-sunken"],
+  ["verified notice", "--menta-strong", "--menta-soft"],
   ["valid-time label", "--surface", "--ink"],
 ];
 

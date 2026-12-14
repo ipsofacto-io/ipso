@@ -8,5 +8,5 @@
     "hcp-terraform-run-task"
   ],
   "collapsible": true,
-  "defaultOpen": true
+  "defaultOpen": false
 }
