@@ -208,7 +208,7 @@ export function Scene({ label, title, steps, children, className }: SceneProps) 
           <button type="button" className="sc-nav" aria-label="Previous step" disabled={index === 0 && !showAll} onClick={() => goTo(index - 1)}>
             <CaretLeft size={14} weight="bold" aria-hidden="true" />
           </button>
-          <button type="button" className="sc-nav" aria-label="Next step" disabled={index === last && !showAll} onClick={() => goTo(showAll ? 0 : index + 1)}>
+          <button type="button" className="sc-nav" aria-label="Next step" disabled={index === last} onClick={() => goTo(index + 1)}>
             <CaretRight size={14} weight="bold" aria-hidden="true" />
           </button>
         </div>
