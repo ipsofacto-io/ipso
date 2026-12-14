@@ -107,7 +107,7 @@ From the repository root, pipe a PreToolUse-shaped event to `ipso hook`. You do 
 printf '%s' '{"tool_name":"Write","tool_input":{"file_path":"services/pay.go","content":"package pay\nvar amount float64\n"}}' | ipso hook claude-code PreToolUse
 ```
 
-A `block` violation prints a deny (`permissionDecision` is `deny`). The same event with `int64` instead of `float64` prints nothing. For Cursor, use `ipso hook cursor preToolUse` with the same JSON. Details per agent are in [Agent hooks](/how-to/cli/hooks).
+On Claude Code, a `block` violation prints a deny (`permissionDecision` is `deny`). The same event with `int64` instead of `float64` prints nothing. For Cursor, use `ipso hook cursor preToolUse` with the same JSON: a deny uses the `permission` field, and a clean edit prints `{}`. Details per agent are in [Agent hooks](/how-to/cli/hooks).
 
 ### 3. Claude Code
 
