@@ -14,6 +14,6 @@ export const QUICKSTART_STEPS: QuickstartStep[] = [
   },
   {
     command: "ipso check",
-    output: "docs/decisions/use-tls.md: ok",
+    output: "docs/decisions/money-is-int64.md: ok",
   },
 ];

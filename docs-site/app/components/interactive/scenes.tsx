@@ -11,11 +11,19 @@ function PublicAcl() {
   );
 }
 
+function FloatMoney() {
+  return (
+    <code className="sc-diff">
+      + var amount <em>float64</em>
+    </code>
+  );
+}
+
 const pipelineSteps: SceneStep[] = [
   { text: "The record states the decision: no public bucket ACL.", mascot: "idle" },
   { text: "ipso compile turns that record into a check.", mascot: "verifying" },
   { text: "On the pull request, the required check fails the change.", mascot: "rejected" },
-  { text: "A hook on one laptop runs the same check early. It is not the gate.", mascot: "rejected" },
+  { text: "A hook on one laptop can stop an agent edit early. It is not the gate.", mascot: "rejected" },
 ];
 
 export function PipelineScene() {
@@ -47,7 +55,7 @@ export function PipelineScene() {
           <span className="sc-label">pull request</span>
           <PublicAcl />
           <span className="sc-kv">
-            <i>required</i> ipso check
+            <i>required</i> ipso check plan
           </span>
           <Reveal at={2} className="sc-stamp">
             <Status tone="rejected" />
@@ -57,7 +65,7 @@ export function PipelineScene() {
           </Reveal>
         </Reveal>
         <Reveal at={3} className="sc-link">
-          <span>same check</span>
+          <span>early check</span>
         </Reveal>
         <Reveal at={3} className="sc-card sc-aside">
           <span className="sc-label">hook · one laptop</span>
@@ -222,11 +230,11 @@ export function ScopeScene() {
 }
 
 const hookSteps: SceneStep[] = [
-  { text: "An agent is about to edit main.tf and make a bucket public.", mascot: "idle" },
+  { text: "An agent is about to write float64 into services/pay.go.", mascot: "idle" },
   { text: "PreToolUse asks ipso before the tool writes the file.", mascot: "verifying" },
   { text: "With mode: block, the edit is denied. Nothing is written.", mascot: "rejected" },
   { text: "With mode: warn, a person is asked, where the agent can ask.", mascot: "needs-review" },
-  { text: "The pull request check is still the gate for everyone else.", mascot: "verifying" },
+  { text: "The hook is one laptop. Plan and tree engines on the PR stay the merge gate.", mascot: "verifying" },
 ];
 
 export function HookScene() {
@@ -234,9 +242,9 @@ export function HookScene() {
     <Scene label="An edit is checked before the tool runs" title={<>The hook asks <mark>before the write</mark>.</>} steps={hookSteps} className="sc-hooks">
       <div className="sc-hook">
         <Reveal at={0} className="sc-bubble">
-          <span className="sc-who">agent · Edit</span>
-          <span className="sc-mono">main.tf</span>
-          <PublicAcl />
+          <span className="sc-who">agent · Write</span>
+          <span className="sc-mono">services/pay.go</span>
+          <FloatMoney />
         </Reveal>
         <Reveal at={1} className="sc-arrow sc-arrow-y" />
         <Reveal at={1} className="sc-card sc-hook-card">
@@ -262,8 +270,8 @@ export function HookScene() {
         </div>
         <Reveal at={4} className="sc-gatebar">
           <span className="sc-label">later, on the pull request</span>
-          <span className="sc-mono">ipso check · required</span>
-          <span className="sc-badge">the gate</span>
+          <span className="sc-mono">plan · tree engines</span>
+          <span className="sc-badge">merge gate</span>
         </Reveal>
       </div>
     </Scene>
@@ -273,14 +281,14 @@ export function HookScene() {
 const terminalLines = [
   QUICKSTART_STEPS[0]!,
   QUICKSTART_STEPS[1]!,
-  { command: "ls docs/decisions", output: "use-tls.md" },
+  { command: "# create docs/decisions/money-is-int64.md", output: "sample EDR (copy from the page)" },
   QUICKSTART_STEPS[2]!,
 ];
 
 const terminalSteps: SceneStep[] = [
   { text: "Install the CLI.", mascot: "idle" },
   { text: "ipso init writes .ipso/config.yaml.", mascot: "idle" },
-  { text: "Decision files live under docs/decisions/.", mascot: "idle" },
+  { text: "Create the sample EDR from the page under docs/decisions/.", mascot: "idle" },
   { text: "ipso check validates those files. It does not run the engines.", mascot: "verified" },
 ];
 

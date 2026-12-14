@@ -1,43 +1,144 @@
 ---
 title: "First agent hook"
-description: "Stop a violating edit before an agent writes it, then keep the pull request check as the gate."
+description: "Add an agent-edit check, prove a deny with ipso hook, then install the hook for your agent."
 ---
 
 ## Context
 
-A hook answers one agent on one machine. Everyone else, and every other machine, still needs the pull request check.
+A hook answers one agent on one machine before a tool writes a file. An `agent-edit` check is repository Rego that judges one proposed edit (`input.path`, `input.content`). `SessionStart` compiles decisions into `.ipso/build` when a session begins. `PreToolUse` runs those checks before the edit lands. `block` denies the edit. `warn` asks a person where the agent can ask; where it cannot ask, the edit is refused instead. `agent-edit` is evaluated by the hook (and by MCP `checks.evaluate` on a diff). It is not what bare `ipso check` or `ipso check plan` runs on a pull request.
 
 ## What you will do
 
-You install the hook for one agent, see what a block and a warn do at edit time, and leave CI as the gate.
+You add one `agent-edit` check, prove a deny with `ipso hook` (no live agent required), then install the hook for Claude Code or another agent. Keep plan and tree engines on the pull request as the merge gate for those policies.
 
 ## Before you start
 
-`ipso` is on `PATH`, and `ipso init` has already been run in the repository. The hook only acts where an `.ipso` directory exists, and it makes no network call.
+- `ipso` is on `PATH`, and `ipso init` has already been run in the repository (see [Five-minute quickstart](/tutorials/quickstart)).
+- The repository has at least one accepted EDR (status `accepted`, inside its valid dates: that is “in force”). The hook only acts where an `.ipso` directory exists, and it makes no network call.
+- Plan or Semgrep checks alone do not stop PreToolUse. You need a check with `engine: opa`, `target: agent-edit`, and `mode: block` or `mode: warn`. The sample below is that check.
 
 ## Steps
 
 <HookScene />
 
-### Claude Code
+### 1. Add an agent-edit decision
 
-The plugin files live in `ipsofacto-io/agent-plugins`. With `ipso` on `PATH` and `ipso init` already run:
+Replace `docs/decisions/money-is-int64.md` with this full file (it is the quickstart sample plus `paths` and the `agent-edit` check), and create `policy/no-float.rego`.
+
+`docs/decisions/money-is-int64.md`:
+
+```md
+---
+edr: 1
+id: 01M9STC8KCHJP5Y0HKRDA4CXB1
+slug: money-is-int64
+title: "Money fields use int64"
+status: accepted
+owner: team:platform
+scope:
+  - org: example
+    repo: "example/demo"
+    paths: ["services/**"]
+valid_from: 2026-01-01
+valid_to: null
+review_by: 2027-01-01
+supersedes: []
+criticality: blocking
+checks:
+  - engine: opa
+    target: agent-edit
+    ref: policy/no-float.rego
+    mode: block
+waivers: []
+sources:
+  - type: spec
+    url: https://example.com/money
+tags: [sample]
+---
+
+# Money fields use int64
+
+## Context
+
+Floating money loses cents.
+
+## Decision
+
+Money fields use int64, not float64.
+
+## Alternatives considered
+
+- float64: rounding errors.
+
+## Consequences
+
+Reviews reject float64 money fields. Agent edits that introduce float64 under services/ are denied.
+
+## Verification
+
+`ipso hook` on a Write under services/.
+```
+
+`policy/no-float.rego`:
+
+```rego
+package ipso.nofloat
+
+import rego.v1
+
+deny contains "money is a float" if {
+    contains(input.content, "float64")
+}
+```
+
+How PreToolUse uses these checks is in [Agent hooks](/how-to/cli/hooks). Input fields for Rego are also summarized under [Local MCP](/reference/cli/mcp).
+
+Compile so `.ipso/build` exists:
+
+```bash
+ipso compile
+```
+
+### 2. Prove the deny with the CLI
+
+From the repository root, pipe a PreToolUse-shaped event to `ipso hook`. You do not need Claude Code or Cursor for this step.
+
+```bash
+printf '%s' '{"tool_name":"Write","tool_input":{"file_path":"services/pay.go","content":"package pay\nvar amount float64\n"}}' | ipso hook claude-code PreToolUse
+```
+
+On Claude Code, a `block` violation prints a deny (`permissionDecision` is `deny`). The same event with `int64` instead of `float64` prints nothing. For Cursor, use `ipso hook cursor preToolUse` with the same JSON: a deny uses the `permission` field, and a clean edit prints `{}`. Details per agent are in [Agent hooks](/how-to/cli/hooks).
+
+### 3. Claude Code
+
+When you want the same deny inside the editor, install the plugin from `ipsofacto-io/agent-plugins`:
 
 ```bash
 claude plugin marketplace add ipsofacto-io/agent-plugins
 claude plugin install ipso@ipso
 ```
 
-`SessionStart` compiles the decisions into `.ipso/build`. `PreToolUse` checks an edit. A `block` violation is denied. A `warn` violation asks a person, where the agent can ask.
+`SessionStart` compiles into `.ipso/build`. `PreToolUse` checks an edit. A `block` violation is denied. A `warn` violation asks a person, where the agent can ask.
 
-### Other agents
+### 4. Other agents
 
-Codex, Copilot, Cursor, and Kiro each have a hook file under `agents/` in that same repository. Copy the file into the path that agent expects. The enforcement matrix is in [Agent hooks](/how-to/cli/hooks).
+Codex, Copilot, Cursor, and Kiro each have a hook file under `agents/` in that same repository. Copy the file into the path that agent expects, then restart the agent:
+
+| Agent | Copy from `ipsofacto-io/agent-plugins` | Into your repository |
+| --- | --- | --- |
+| Cursor | `agents/cursor/.cursor/hooks.json` | `.cursor/hooks.json` |
+| Codex | `agents/codex/.codex/hooks.json` | `.codex/hooks.json` |
+| Copilot | `agents/copilot/.github/hooks/ipso.json` | `.github/hooks/ipso.json` |
+| Kiro | `agents/kiro/.kiro/hooks/ipso.json` | `.kiro/hooks/ipso.json` |
+
+The enforcement matrix (what `block` and `warn` do per agent) is in [Agent hooks](/how-to/cli/hooks).
 
 ## Check the result
 
-Edit a file the decision forbids. A `block` violation is denied. A `warn` violation asks a person where the agent can ask. An agent that cannot ask refuses the edit instead.
+Success for this lesson is the CLI deny in step 2. After you install a hook, the same `float64` edit under `services/` is denied (or asks, if you set `mode: warn`) in the agent. An agent that cannot ask refuses the edit instead.
+
+If you edit a file outside `scope.paths`, or you only have Terraform-plan checks, the hook does not deny. Keep the `agent-edit` check and paths from step 1.
 
 ## Next
 
-A hook does not replace CI. The required check is still `ipso check`, `ipso compile`, and the engine checks the repository uses. The per-agent matrix is in [Agent hooks](/how-to/cli/hooks).
+A hook does not replace CI. Keep `ipso check`, `ipso compile`, and the plan or tree engines your repository uses as the merge gate for those engines. The `agent-edit` sample in this lesson is enforced on this machine by the hook; bare `ipso check` only validates EDR files and does not evaluate that Rego on a pull request. The per-agent matrix is in [Agent hooks](/how-to/cli/hooks).

@@ -80,12 +80,15 @@ export function Scene({ label, title, steps, children, className }: SceneProps) 
   const [ended, setEnded] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const [run, setRun] = useState(0);
+  const [reducedMotion, setReducedMotion] = useState(false);
 
   useEffect(() => {
     if (prefersReducedMotion()) {
       autoStarted.current = true;
+      setReducedMotion(true);
       setIndex(last);
       setShowAll(true);
+      setEnded(true);
     }
     const node = figure.current;
     if (!node || typeof IntersectionObserver === "undefined") {
@@ -98,14 +101,19 @@ export function Scene({ label, title, steps, children, className }: SceneProps) 
     }
     const observer = new IntersectionObserver(
       (entries) => {
-        const seen = entries.some((entry) => entry.isIntersecting);
+        const entry = entries[entries.length - 1];
+        const seen = entry?.isIntersecting === true;
         setVisible(seen);
-        if (seen && !autoStarted.current) {
+        if (!seen) {
+          setPlaying(false);
+          return;
+        }
+        if (!autoStarted.current && !prefersReducedMotion()) {
           autoStarted.current = true;
           setPlaying(true);
         }
       },
-      { threshold: 0.45 },
+      { threshold: 0 },
     );
     observer.observe(node);
     return () => observer.disconnect();
@@ -113,6 +121,7 @@ export function Scene({ label, title, steps, children, className }: SceneProps) 
 
   const step = steps[index] ?? steps[0]!;
   const running = playing && visible;
+  const atEnd = index >= last || ended;
 
   useEffect(() => {
     if (!running) return;
@@ -136,9 +145,11 @@ export function Scene({ label, title, steps, children, className }: SceneProps) 
   }, [running, index, step.text, run]);
 
   function goTo(next: number) {
-    setIndex(Math.min(Math.max(next, 0), last));
+    if (reducedMotion) return;
+    const clamped = Math.min(Math.max(next, 0), last);
+    setIndex(clamped);
     setPlaying(false);
-    setEnded(false);
+    setEnded(clamped >= last);
     setShowAll(false);
   }
 
@@ -147,9 +158,17 @@ export function Scene({ label, title, steps, children, className }: SceneProps) 
       setPlaying(false);
       return;
     }
+    if (reducedMotion) {
+      setIndex(last);
+      setShowAll(true);
+      setEnded(true);
+      setPlaying(false);
+      return;
+    }
     if (index >= last) setIndex(0);
     setShowAll(false);
     setEnded(false);
+    setVisible(true);
     setRun((value) => value + 1);
     setPlaying(true);
   }
@@ -180,21 +199,22 @@ export function Scene({ label, title, steps, children, className }: SceneProps) 
           </div>
         )}
         <div className="sc-controls">
-          <button type="button" className="sc-play" onClick={toggle}>
-            {playing ? <Pause size={14} weight="fill" aria-hidden="true" /> : ended ? <ArrowCounterClockwise size={14} weight="bold" aria-hidden="true" /> : <Play size={14} weight="fill" aria-hidden="true" />}
-            {playing ? "Pause" : ended ? "Replay" : "Play"}
+          <button type="button" className="sc-play" disabled={reducedMotion} onClick={toggle}>
+            {playing ? <Pause size={14} weight="fill" aria-hidden="true" /> : atEnd ? <ArrowCounterClockwise size={14} weight="bold" aria-hidden="true" /> : <Play size={14} weight="fill" aria-hidden="true" />}
+            {playing ? "Pause" : atEnd ? "Replay" : "Play"}
           </button>
           <div className="sc-segs">
             {steps.map((item, stepIndex) => {
-              const now = !showAll && stepIndex === index;
+              const now = stepIndex === index && (!showAll || stepIndex === last);
               return (
                 <button
                   key={item.text}
                   type="button"
                   className="sc-seg"
-                  data-state={showAll || stepIndex < index ? "done" : now ? "now" : "todo"}
+                  data-state={stepIndex < index || (showAll && stepIndex < last) ? "done" : now ? "now" : "todo"}
                   aria-label={`Step ${stepIndex + 1} of ${steps.length}`}
                   aria-current={now ? "step" : undefined}
+                  disabled={reducedMotion}
                   onClick={() => goTo(stepIndex)}
                 >
                   <span ref={now ? fill : undefined} className="sc-seg-fill" />
@@ -205,10 +225,10 @@ export function Scene({ label, title, steps, children, className }: SceneProps) 
           <span className="sc-count" aria-hidden="true">
             {index + 1}/{steps.length}
           </span>
-          <button type="button" className="sc-nav" aria-label="Previous step" disabled={index === 0 && !showAll} onClick={() => goTo(index - 1)}>
+          <button type="button" className="sc-nav" aria-label="Previous step" disabled={reducedMotion || index === 0} onClick={() => goTo(index - 1)}>
             <CaretLeft size={14} weight="bold" aria-hidden="true" />
           </button>
-          <button type="button" className="sc-nav" aria-label="Next step" disabled={index === last && !showAll} onClick={() => goTo(showAll ? 0 : index + 1)}>
+          <button type="button" className="sc-nav" aria-label="Next step" disabled={reducedMotion || index === last} onClick={() => goTo(index + 1)}>
             <CaretRight size={14} weight="bold" aria-hidden="true" />
           </button>
         </div>

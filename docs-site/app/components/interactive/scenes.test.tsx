@@ -85,7 +85,7 @@ describe("interactive blocks", () => {
     expect(screen.getByText("With mode: block, the edit is denied. Nothing is written.")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Next step" }));
     await user.click(screen.getByRole("button", { name: "Next step" }));
-    expect(screen.getByText("The pull request check is still the gate for everyone else.")).toBeInTheDocument();
+    expect(screen.getByText("The hook is one laptop. Plan and tree engines on the PR stay the merge gate.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Next step" })).toBeDisabled();
   });
 
@@ -115,7 +115,7 @@ describe("interactive blocks", () => {
     vi.stubGlobal("matchMedia", () => query);
     try {
       render(<ScopeScene />);
-      expect(screen.getByRole("button", { name: "Play" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Replay" })).toBeInTheDocument();
       expect(screen.getByText("The org decision applies to everything underneath it.")).toBeInTheDocument();
       expect(screen.getByText("A waiver pauses one decision until 1 July. The other two stay in force.")).toBeInTheDocument();
       expect(screen.getByText("waiver until 1 Jul").closest(".sc-reveal")).toHaveAttribute("data-on", "true");
@@ -131,10 +131,10 @@ describe("interactive blocks", () => {
         <TerminalScene />
       </>,
     );
-    expect(screen.getByText("An agent is about to edit main.tf and make a bucket public.")).toBeInTheDocument();
+    expect(screen.getByText("An agent is about to write float64 into services/pay.go.")).toBeInTheDocument();
     expect(screen.getByText("PreToolUse")).toBeInTheDocument();
     expect(screen.getByText("Install the CLI.")).toBeInTheDocument();
-    expect(screen.getByText("docs/decisions/use-tls.md: ok")).toBeInTheDocument();
+    expect(screen.getByText("docs/decisions/money-is-int64.md: ok")).toBeInTheDocument();
   });
 
   it("gives a long sentence more time than a short one", () => {

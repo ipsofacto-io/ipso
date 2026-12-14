@@ -1,31 +1,39 @@
 ---
 title: "Five-minute quickstart"
-description: "Install ipso, create the config, and validate the decision files in a repository."
+description: "Install ipso, create the config, add one Engineering Decision Record, and validate it."
 ---
 
 ## Context
 
-A repository can already hold Engineering Decision Records. This lesson checks those files on your machine. It does not call a control plane, and it does not run the check engines.
+An Engineering Decision Record (EDR) is a Markdown file with YAML frontmatter that states a decision a person can verify. This lesson installs the CLI, writes one EDR, and runs `ipso check` on your machine. It does not call a control plane (the optional server and API), and it does not run the check engines (the policy runners such as OPA or Semgrep that `ipso compile` prepares).
 
 ## What you will do
 
-You install the CLI, create `.ipso/config.yaml`, and run `ipso check` on the decision files.
+You install the CLI, create `.ipso/config.yaml`, add one EDR under `docs/decisions/`, and run `ipso check` until that file prints `: ok`.
 
 ## Before you start
 
-You need a repository, and a way to install a binary: Homebrew, a Go install, or a release archive. Run the commands from the repository root.
+You need a git repository root to run from (an empty new repo is enough), and a way to install a binary: Homebrew, Go, or a release archive.
 
 ## Steps
 
-The picture plays the four commands. Under it, each step has its command ready to copy.
+The picture shows install, init, creating the sample EDR, and `ipso check`. Under it, each step has the real command (or file) ready to copy.
 
 <TerminalScene />
 
-1. Install the CLI. A Go install or a release binary works too.
+1. Install the CLI. Homebrew is the shortest path on macOS or Linux with Homebrew:
 
    ```sh
    brew install ipsofacto-io/tap/ipso
    ```
+
+   Without Homebrew, use Go or a release binary:
+
+   ```sh
+   go install github.com/ipsofacto-io/ipso/cmd/ipso@latest
+   ```
+
+   Or download an archive from the [ipso releases](https://github.com/ipsofacto-io/ipso/releases) page and put `ipso` on your `PATH`.
 
 2. From the repository root, create the config. The first run prints `wrote .ipso/config.yaml`. A later run prints `.ipso/config.yaml already exists`.
 
@@ -33,7 +41,55 @@ The picture plays the four commands. Under it, each step has its command ready t
    ipso init
    ```
 
-3. Put EDR files under `docs/decisions/`, which is the default glob.
+3. Create an EDR under `docs/decisions/` (the default glob). An EDR is Markdown with YAML frontmatter; the shape is in [EDR v1.1](/reference/edr/v1.1). Save this file as `docs/decisions/money-is-int64.md`. The `id` field is a ULID (a stable 26-character id). Keep the sample id below for this try; generate a fresh ULID when you commit a real decision:
+
+   ```md
+   ---
+   edr: 1
+   id: 01M9STC8KCHJP5Y0HKRDA4CXB1
+   slug: money-is-int64
+   title: "Money fields use int64"
+   status: accepted
+   owner: team:platform
+   scope:
+     - org: example
+       repo: "example/demo"
+   valid_from: 2026-01-01
+   valid_to: null
+   review_by: 2027-01-01
+   supersedes: []
+   criticality: blocking
+   checks: []
+   waivers: []
+   sources:
+     - type: spec
+       url: https://example.com/money
+   tags: [sample]
+   ---
+
+   # Money fields use int64
+
+   ## Context
+
+   Floating money loses cents.
+
+   ## Decision
+
+   Money fields use int64, not float64.
+
+   ## Alternatives considered
+
+   - float64: rounding errors.
+
+   ## Consequences
+
+   Reviews reject float64 money fields.
+
+   ## Verification
+
+   Schema review, and agent-edit checks when you add them.
+   ```
+
 4. Validate the decision files. A valid file prints `<path>: ok`.
 
    ```sh
@@ -42,8 +98,10 @@ The picture plays the four commands. Under it, each step has its command ready t
 
 ## Check the result
 
-`ipso check` exits `0` when every matched file is valid, and it prints `<path>: ok` for each one. It validates the files. It does not run the check engines.
+`ipso check` exits `0` when every matched file is valid, and it prints `<path>: ok` for each one. For the sample above you should see `docs/decisions/money-is-int64.md: ok`. It validates the files. It does not run the check engines.
+
+If no file matches the glob, the command still exits `0` and prints `no EDR files found`. That is not a validated-file success. Add at least one EDR under `docs/decisions/` and run `ipso check` again.
 
 ## Next
 
-`ipso compile` is the next command when you want those engines. The task page is [Gate a Terraform plan](/how-to/terraform-plan).
+Install a hook so an agent is stopped before it writes a violating edit: [First agent hook](/tutorials/first-hook). When you want engines on a Terraform plan, use [Gate a Terraform plan](/how-to/terraform-plan).
