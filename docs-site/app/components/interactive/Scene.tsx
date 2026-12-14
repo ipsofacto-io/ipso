@@ -99,7 +99,8 @@ export function Scene({ label, title, steps, children, className }: SceneProps) 
     }
     const observer = new IntersectionObserver(
       (entries) => {
-        const seen = entries.some((entry) => entry.isIntersecting);
+        const entry = entries[entries.length - 1];
+        const seen = entry?.isIntersecting === true;
         setVisible(seen);
         if (!seen) {
           setPlaying(false);
@@ -155,7 +156,6 @@ export function Scene({ label, title, steps, children, className }: SceneProps) 
       return;
     }
     if (prefersReducedMotion()) {
-      setIndex(last);
       setShowAll(true);
       setEnded(true);
       setPlaying(false);
