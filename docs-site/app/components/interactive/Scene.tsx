@@ -80,10 +80,12 @@ export function Scene({ label, title, steps, children, className }: SceneProps) 
   const [ended, setEnded] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const [run, setRun] = useState(0);
+  const [reducedMotion, setReducedMotion] = useState(false);
 
   useEffect(() => {
     if (prefersReducedMotion()) {
       autoStarted.current = true;
+      setReducedMotion(true);
       setIndex(last);
       setShowAll(true);
       setEnded(true);
@@ -143,6 +145,7 @@ export function Scene({ label, title, steps, children, className }: SceneProps) 
   }, [running, index, step.text, run]);
 
   function goTo(next: number) {
+    if (reducedMotion) return;
     const clamped = Math.min(Math.max(next, 0), last);
     setIndex(clamped);
     setPlaying(false);
@@ -155,7 +158,8 @@ export function Scene({ label, title, steps, children, className }: SceneProps) 
       setPlaying(false);
       return;
     }
-    if (prefersReducedMotion()) {
+    if (reducedMotion) {
+      setIndex(last);
       setShowAll(true);
       setEnded(true);
       setPlaying(false);
@@ -210,6 +214,7 @@ export function Scene({ label, title, steps, children, className }: SceneProps) 
                   data-state={stepIndex < index || (showAll && stepIndex < last) ? "done" : now ? "now" : "todo"}
                   aria-label={`Step ${stepIndex + 1} of ${steps.length}`}
                   aria-current={now ? "step" : undefined}
+                  disabled={reducedMotion}
                   onClick={() => goTo(stepIndex)}
                 >
                   <span ref={now ? fill : undefined} className="sc-seg-fill" />
@@ -220,10 +225,10 @@ export function Scene({ label, title, steps, children, className }: SceneProps) 
           <span className="sc-count" aria-hidden="true">
             {index + 1}/{steps.length}
           </span>
-          <button type="button" className="sc-nav" aria-label="Previous step" disabled={index === 0} onClick={() => goTo(index - 1)}>
+          <button type="button" className="sc-nav" aria-label="Previous step" disabled={reducedMotion || index === 0} onClick={() => goTo(index - 1)}>
             <CaretLeft size={14} weight="bold" aria-hidden="true" />
           </button>
-          <button type="button" className="sc-nav" aria-label="Next step" disabled={index === last} onClick={() => goTo(index + 1)}>
+          <button type="button" className="sc-nav" aria-label="Next step" disabled={reducedMotion || index === last} onClick={() => goTo(index + 1)}>
             <CaretRight size={14} weight="bold" aria-hidden="true" />
           </button>
         </div>
