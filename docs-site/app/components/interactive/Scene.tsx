@@ -86,6 +86,7 @@ export function Scene({ label, title, steps, children, className }: SceneProps) 
       autoStarted.current = true;
       setIndex(last);
       setShowAll(true);
+      setEnded(true);
     }
     const node = figure.current;
     if (!node || typeof IntersectionObserver === "undefined") {
@@ -144,6 +145,13 @@ export function Scene({ label, title, steps, children, className }: SceneProps) 
 
   function toggle() {
     if (playing) {
+      setPlaying(false);
+      return;
+    }
+    if (prefersReducedMotion()) {
+      setIndex(last);
+      setShowAll(true);
+      setEnded(true);
       setPlaying(false);
       return;
     }

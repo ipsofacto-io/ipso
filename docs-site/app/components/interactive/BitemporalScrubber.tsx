@@ -127,7 +127,13 @@ export function BitemporalScrubber() {
           </div>
         </div>
         <Flag kind="valid" label="in force on" at={validAt} />
-        <Fact title={FIRST.title} recorded={FIRST.knownAt} knownAt={knownAt} validAt={validAt} hit={reading.decision === "first" ? "in force" : null}>
+        <Fact
+          title={FIRST.title}
+          recorded={FIRST.knownAt}
+          knownAt={knownAt}
+          validAt={validAt}
+          hit={reading.decision === "first" ? (reading.waived ? "waived" : "in force") : null}
+        >
           <span className={`sc-tl-valid ${onAxis(FIRST.validFrom)}`} data-on="true">
             <span className="sc-tl-from">from&nbsp;</span>
             {shortDate(FIRST.validFrom)}
