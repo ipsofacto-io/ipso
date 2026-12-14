@@ -85,7 +85,7 @@ describe("interactive blocks", () => {
     expect(screen.getByText("With mode: block, the edit is denied. Nothing is written.")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Next step" }));
     await user.click(screen.getByRole("button", { name: "Next step" }));
-    expect(screen.getByText("The pull request check is still the gate for everyone else.")).toBeInTheDocument();
+    expect(screen.getByText("Required CI checks are still the gate for everyone else.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Next step" })).toBeDisabled();
   });
 

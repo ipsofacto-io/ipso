@@ -141,4 +141,4 @@ If you edit a file outside `scope.paths`, or you only have Terraform-plan checks
 
 ## Next
 
-A hook does not replace CI. The required check is still `ipso check`, `ipso compile`, and the engine checks the repository uses. The per-agent matrix is in [Agent hooks](/how-to/cli/hooks).
+A hook does not replace CI. Keep `ipso check`, `ipso compile`, and the plan or tree engines your repository uses as the merge gate. The `agent-edit` check in this lesson runs in the hook (and can be evaluated on a diff via MCP); bare `ipso check` only validates EDR files. The per-agent matrix is in [Agent hooks](/how-to/cli/hooks).

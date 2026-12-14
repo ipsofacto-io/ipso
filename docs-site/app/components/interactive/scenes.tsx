@@ -23,7 +23,7 @@ const pipelineSteps: SceneStep[] = [
   { text: "The record states the decision: no public bucket ACL.", mascot: "idle" },
   { text: "ipso compile turns that record into a check.", mascot: "verifying" },
   { text: "On the pull request, the required check fails the change.", mascot: "rejected" },
-  { text: "A hook on one laptop runs the same check early. It is not the gate.", mascot: "rejected" },
+  { text: "A hook on one laptop can stop an agent edit early. It is not the gate.", mascot: "rejected" },
 ];
 
 export function PipelineScene() {
@@ -65,7 +65,7 @@ export function PipelineScene() {
           </Reveal>
         </Reveal>
         <Reveal at={3} className="sc-link">
-          <span>same check</span>
+          <span>early check</span>
         </Reveal>
         <Reveal at={3} className="sc-card sc-aside">
           <span className="sc-label">hook · one laptop</span>
@@ -234,7 +234,7 @@ const hookSteps: SceneStep[] = [
   { text: "PreToolUse asks ipso before the tool writes the file.", mascot: "verifying" },
   { text: "With mode: block, the edit is denied. Nothing is written.", mascot: "rejected" },
   { text: "With mode: warn, a person is asked, where the agent can ask.", mascot: "needs-review" },
-  { text: "The pull request check is still the gate for everyone else.", mascot: "verifying" },
+  { text: "Required CI checks are still the gate for everyone else.", mascot: "verifying" },
 ];
 
 export function HookScene() {
