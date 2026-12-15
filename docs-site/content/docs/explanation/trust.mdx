@@ -5,7 +5,7 @@ description: "What the CLI trusts, what the control plane trusts, and what this 
 
 ## Context
 
-Three places evaluate a decision: the CLI on a machine, the control plane for a tenant, and this docs site, which only explains the model. Each one trusts a different input.
+The CLI checks decisions locally. The control plane records decisions for a tenant. This site explains both tools without connecting to your repository or tenant.
 
 ## Problem
 
@@ -21,12 +21,12 @@ The CLI validates, compiles, and checks offline. It does not run repository code
 
 The control plane takes the tenant from the bearer token or the session, never from a query parameter. A write takes the person from that credential. Audit answers are the bitemporal queries, not a fresh edit of the old row.
 
-This site is a Cloudflare Worker on `docs.ipsoplatform.io`. Pages, fonts, and the search index are served from this origin. Diagrams are HTML and SVG in the page, not a WebAssembly runtime. Each HTML response carries a script nonce (ADR-0187). There is no `'wasm-unsafe-eval'`, no analytics, no third-party script, and no ask-an-LLM box. The stack is recorded as ADR-0186, ADR-0187, and ADR-0189.
+Pages, fonts and search results come from `docs.ipsoplatform.io`. Search retrieves passages from public documentation. It does not send questions to a model. The site loads no analytics or third-party scripts.
 
 ## Limits
 
-Wrangler in this repository publishes the Worker and attaches the custom domain. OpenTofu in ipso-ops does not upload the script and does not attach the hostname. Rocket Loader, email obfuscation, RUM, and Zaraz for this host are confirmed outside that stack before the hostname is treated as public. The Wrangler deploy is a separate approval. Neither this page nor ADR-0186 applies that deploy.
+Search terms travel to the documentation host. Use a command name or an error code, not a token, a private plan or a customer record.
 
 ## Next
 
-The hostname, the chapter lists, and the step player are in section 16 of the specification, cited here as ADR-0186, ADR-0188, and ADR-0189.
+Read the [CLI security reference](/reference/cli/security) for the network access each command needs.

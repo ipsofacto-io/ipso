@@ -1,8 +1,9 @@
 import { createContext, createRequestHandler, RouterContextProvider, type ServerBuild } from "react-router";
 
+import { addDiscoveryHeaders } from "../app/discovery";
 import contentIndex from "../app/generated/content-index.json";
 import { httpsRedirectUrl } from "../app/https-redirect";
-import { markdownResponse } from "../app/markdown-response";
+import { markdownResponse, requestedPage } from "../app/markdown-response";
 import { scriptNonceContext } from "../app/request-context";
 import { applySecurityHeaders } from "../app/security";
 
@@ -33,12 +34,13 @@ export default {
     if (https) return Response.redirect(https, 301);
     const nonce = scriptNonce();
     const security = { development: import.meta.env.DEV === true };
-    const markdown = markdownResponse(contentIndex.pages, request);
-    if (markdown) return applySecurityHeaders(markdown, nonce, security);
+    const page = requestedPage(contentIndex.pages, request);
     const loadContext = new RouterContextProvider();
     loadContext.set(cloudflareContext, { env, ctx });
     loadContext.set(scriptNonceContext, nonce);
-    const response = await requestHandler(request, loadContext);
-    return applySecurityHeaders(response, nonce, security);
+    const response = markdownResponse(page, request) ?? (await requestHandler(request, loadContext));
+    const secured = applySecurityHeaders(response, nonce, security);
+    addDiscoveryHeaders(secured.headers, response.ok ? page?.url : undefined);
+    return secured;
   },
 };

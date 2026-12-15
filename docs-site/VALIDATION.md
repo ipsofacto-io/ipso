@@ -1,6 +1,6 @@
 # Five-person quickstart validation
 
-IPSO-101 stays open until five people who do not maintain ipso finish the five-minute quickstart on the published site. This note is the protocol. It does not record those five runs, and it does not send telemetry.
+Five people who do not maintain ipso should finish the five-minute quickstart on the published site. This note is the protocol. It does not record those five runs, and it does not send telemetry.
 
 ## Who
 
@@ -11,12 +11,13 @@ Five people outside the ipso maintainers. Each person uses their own machine and
 From an empty scratch directory, not this repository:
 
 ```sh
-brew install ipsofacto-io/tap/ipso
+go install github.com/ipsofacto-io/ipso/cmd/ipso@v0.6.0
 ipso init
+# Create the sample record from the quickstart before checking it.
 ipso check
 ```
 
-They may use a release binary or `go install` instead of Homebrew. They record which one.
+They may use a release binary instead of `go install`. They record which one.
 
 ## What they write back
 

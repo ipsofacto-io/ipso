@@ -2,7 +2,7 @@
 
 ## Context
 
-`ipso hook <agent> [event]` answers an agent's hooks, for `claude-code`, `codex`, `copilot`, `cursor`, and `kiro`. `ipsofacto-io/agent-plugins` holds the plugin and install files. The contracts are ADR-0074 and ADR-0075 in `ipsofacto-io/ipso-spec`.
+`ipso hook <agent> [event]` answers an agent's hooks, for `claude-code`, `codex`, `copilot`, `cursor`, and `kiro`. `ipsofacto-io/agent-plugins` holds the plugin and install files.
 
 ## Problem
 
@@ -14,7 +14,7 @@ Run `ipso init` first. The hook acts only in a repository with an `.ipso` direct
 
 ## Solution
 
-`ipso hook <agent> [event]` answers an agent's hooks, for `claude-code`, `codex`, `copilot`, `cursor`, and `kiro`. `ipsofacto-io/agent-plugins` holds the plugin and install files. The contracts are ADR-0074 and ADR-0075 in `ipsofacto-io/ipso-spec`.
+`ipso hook <agent> [event]` answers an agent's hooks, for `claude-code`, `codex`, `copilot`, `cursor`, and `kiro`. `ipsofacto-io/agent-plugins` holds the plugin and install files.
 
 The hook acts only in a repository with an `.ipso` directory, so run `ipso init` first. It decides on this machine with no LLM and makes no network call.
 

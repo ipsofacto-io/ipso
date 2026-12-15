@@ -2,7 +2,7 @@
 
 ## Context
 
-`ipso rules generate` writes the decisions in force into the files AI coding agents read. The contract is ADR-0072 in `ipsofacto-io/ipso-spec`.
+`ipso rules generate` writes the decisions in force into the files AI coding agents read.
 
 ## Problem
 
@@ -14,7 +14,7 @@ Run the commands from the repository root. Only records in force are written, by
 
 ## Solution
 
-`ipso rules generate` writes the decisions in force into the files AI coding agents read. The contract is ADR-0072 in `ipsofacto-io/ipso-spec`.
+`ipso rules generate` writes the decisions in force into the files AI coding agents read.
 
 ```bash
 ipso rules generate

@@ -72,16 +72,22 @@ const text: [string, string, string][] = [
   ["primary button and skip link", "--on-action", "--action"],
   ["current navigation item", "--ink", "--rosa-soft"],
   ["sidebar text", "--ink", "--surface-sunken"],
-  ["verified notice", "--menta-strong", "--menta-soft"],
-  ["fucsia method on the page", "--fucsia", "--surface"],
-  ["fucsia method on a card", "--fucsia", "--surface-raised"],
-  ["delete method", "--carminio", "--surface-raised"],
+  ["code comments and sidebar labels", "--ink-muted", "--surface-sunken"],
+  ["search results and code headings", "--ink-muted", "--surface-raised"],
+  ["empty table of contents", "--ink-muted", "--surface"],
+  ["GET and code", "--ink", "--surface-sunken"],
+  ["write methods", "--fucsia", "--rosa-soft"],
+  ["delete method", "--carminio", "--surface-sunken"],
+  ["valid-time label", "--surface", "--ink"],
 ];
 
 const ui: [string, string, string][] = [
   ["focus ring", "--focus", "--surface"],
+  ["search and copy focus", "--focus", "--surface-raised"],
+  ["sidebar and code focus", "--focus", "--surface-sunken"],
   ["border", "--line-strong", "--surface-raised"],
-  ["current navigation bar", "--fucsia", "--rosa-soft"],
+  ["selected theme", "--fucsia", "--rosa-soft"],
+  ["selection check", "--on-rosa", "--rosa"],
 ];
 
 describe("contrast of the paints the docs use", () => {
@@ -100,7 +106,20 @@ describe("contrast of the paints the docs use", () => {
     });
   }
 
-  it("does not add a raw hex colour in the docs stylesheet", () => {
-    expect(docs).not.toMatch(/#[0-9a-fA-F]{3,8}/);
+  it("uses theme tokens instead of fixed colours, including in terminals", () => {
+    expect(docs).not.toMatch(/#[0-9a-fA-F]{3,8}|\brgba?\(/i);
+  });
+
+  it("keeps verification colours off code, decorations and HTTP methods", () => {
+    for (const [, selectors, declarations] of docs.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      if (/\.docs-(?:term|code|tok|method)|\.sc-(?:tl|key|tick|term)/.test(selectors ?? "")) {
+        expect(declarations, selectors).not.toMatch(/--(?:on-)?menta\b/);
+      }
+    }
+  });
+
+  it("shows keyboard focus on the visible mobile menu label and keeps search focus", () => {
+    expect(docs).toMatch(/\.docs-nav-check:focus-visible\s*~\s*\.docs-topbar\s+\.docs-nav-toggle\s*\{[^}]*outline: 2px solid var\(--focus\)/);
+    expect(docs).not.toMatch(/\.docs-search input:focus(?:-visible)?\s*\{[^}]*outline:\s*(?:none|0)/);
   });
 });

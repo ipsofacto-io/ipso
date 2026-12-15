@@ -5,8 +5,8 @@ export interface QuickstartStep {
 
 export const QUICKSTART_STEPS: QuickstartStep[] = [
   {
-    command: "brew install ipsofacto-io/tap/ipso",
-    output: "Installed ipso from ipsofacto-io/tap.",
+    command: "go install github.com/ipsofacto-io/ipso/cmd/ipso@v0.6.0",
+    output: "Make sure the Go binary directory is on PATH.",
   },
   {
     command: "ipso init",

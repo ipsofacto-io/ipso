@@ -132,7 +132,16 @@ function readCopy(sources: Sources, copy: Copy): Buffer {
     return readFileSync(join(docsRoot, file));
   }
   const pin = sources[copy.repo];
-  return readPinned(repoDir(copy.repo), pin.commit, copy.from);
+  const bytes = readPinned(repoDir(copy.repo), pin.commit, copy.from);
+  if (copy.repo !== "edr-spec" || !/^spec\/edr-v(?:0\.2|1\.0)\.md$/.test(copy.from)) return bytes;
+
+  // Keep the frozen text upstream. Adapt only the non-normative attribution, before either mirror is written.
+  const source = bytes.toString("utf8");
+  const adapted = source.replace(/ Those obligations are the probe rules in ADR-\d{4}\. They are not schema checks\./,
+    " These obligations are not schema checks.");
+  if (adapted === source) throw new Error(`Review the historical edition of ${copy.from}`);
+  const note = `> Adapted from [${copy.from}](https://github.com/ipsofacto-io/edr-spec/blob/${pin.commit}/${copy.from}) by the ipso project under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). A non-normative citation was removed. The requirements are unchanged.`;
+  return Buffer.from(`${adapted.trimEnd()}\n\n${note}\n`);
 }
 
 function schemaPage(): string {
@@ -202,7 +211,7 @@ export function planFiles(sources = loadPins()): PlannedFile[] {
   const edrCc = readPinned(repoDir("edr-spec"), edrCommit, "LICENSE-CC-BY");
   const edrApache = readPinned(repoDir("edr-spec"), edrCommit, "LICENSE-APACHE");
   const edrNotice = Buffer.from(
-    `# License of the copied edr-spec files\n\nThese files are a pinned copy of public files from \`ipsofacto-io/edr-spec\` at \`${edrCommit}\`. Spec text and examples stay under CC-BY-4.0 (\`LICENSE-CC-BY\`). JSON Schema files stay under Apache-2.0 (\`LICENSE-APACHE\`). They are not relicensed by the Apache-2.0 license of \`ipso\` beyond that Apache copy.\n`,
+    `# License of the copied edr-spec files\n\nThese files use public files from \`ipsofacto-io/edr-spec\` at \`${edrCommit}\`. The v0.2 and v1.0 texts are attributed adaptations with one non-normative citation omitted. Spec text and examples stay under CC-BY-4.0 (\`LICENSE-CC-BY\`). JSON Schema files stay under Apache-2.0 (\`LICENSE-APACHE\`). They are not relicensed by the Apache-2.0 license of \`ipso\` beyond that Apache copy.\n`,
   );
   for (const dir of ["content/synced/reference/edr", "content/synced/reference/edr/examples"]) {
     planned.push({ path: `${dir}/LICENSE-CC-BY`, bytes: edrCc });

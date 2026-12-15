@@ -142,10 +142,16 @@ async function copyText(value: string): Promise<boolean> {
 }
 
 export function DocsCode({ source, lang = "text" }: { source: string; lang?: string }) {
-  const [copied, setCopied] = useState(false);
+  const [result, setResult] = useState<"idle" | "copied" | "failed">("idle");
+  const copied = result === "copied";
   useEffect(() => {
-    setCopied(false);
+    setResult("idle");
   }, [source]);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = window.setTimeout(() => setResult("idle"), 2500);
+    return () => window.clearTimeout(timer);
+  }, [copied]);
   const lines = source.replace(/\n$/, "").split("\n");
   const label = labelOf(lang);
   const shell = isShell(lang);
@@ -156,7 +162,7 @@ export function DocsCode({ source, lang = "text" }: { source: string; lang?: str
       className="docs-code-copy"
       aria-label={copied ? "Copied" : `Copy ${label}`}
       onClick={() => {
-        void copyText(source.replace(/\n$/, "")).then((ok) => setCopied(ok));
+        void copyText(source.replace(/\n$/, "")).then((ok) => setResult(ok ? "copied" : "failed"));
       }}
     >
       {copied ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
@@ -174,6 +180,9 @@ export function DocsCode({ source, lang = "text" }: { source: string; lang?: str
         <span className="docs-code-title">{label}</span>
         {copyButton}
       </figcaption>
+      <span role="status" className={result === "failed" ? "docs-copy-error" : "docs-sr"}>
+        {copied ? "Copied" : result === "failed" ? "Could not copy. Select the code and copy it manually." : ""}
+      </span>
       <pre tabIndex={0} aria-label={`${label} snippet`}>
         <code>
           {lines.map((line, index) => (

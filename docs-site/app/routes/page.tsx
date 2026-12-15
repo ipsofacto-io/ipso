@@ -1,6 +1,7 @@
 import { findNeighbour } from "fumadocs-core/page-tree";
 import { useLoaderData } from "react-router";
 
+import { pageLinks, socialMeta } from "../discovery";
 import { MdxContent } from "../mdx";
 import { DocsShell, type Neighbour, type TocItem } from "../shell/DocsShell";
 import { textOf } from "../shell/toc";
@@ -34,6 +35,8 @@ export function meta({ loaderData }: { loaderData: LoaderData | undefined }) {
   return [
     { title: `${loaderData.title} | ipso docs` },
     { name: "description", content: loaderData.description },
+    ...socialMeta(loaderData.url, loaderData.title, loaderData.description),
+    ...pageLinks(loaderData.url),
   ];
 }
 

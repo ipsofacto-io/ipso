@@ -13,7 +13,7 @@ You install the CLI, create `.ipso/config.yaml`, add one EDR under `docs/decisio
 
 ## Before you start
 
-You need a git repository root to run from (an empty new repo is enough), and a way to install a binary: Homebrew, Go, or a release archive.
+You need a Git repository (an empty new repo is enough) and either Go or a release archive.
 
 ## Steps
 
@@ -21,19 +21,13 @@ The picture shows install, init, creating the sample EDR, and `ipso check`. Unde
 
 <TerminalScene />
 
-1. Install the CLI. Homebrew is the shortest path on macOS or Linux with Homebrew:
+1. Download the archive for your operating system and processor from [ipso releases](https://github.com/ipsofacto-io/ipso/releases), verify the checksum, extract it and put `ipso` on your `PATH`. If you have Go, you can install it instead:
 
    ```sh
-   brew install ipsofacto-io/tap/ipso
+   go install github.com/ipsofacto-io/ipso/cmd/ipso@v0.6.0
    ```
 
-   Without Homebrew, use Go or a release binary:
-
-   ```sh
-   go install github.com/ipsofacto-io/ipso/cmd/ipso@latest
-   ```
-
-   Or download an archive from the [ipso releases](https://github.com/ipsofacto-io/ipso/releases) page and put `ipso` on your `PATH`.
+   With Go, make sure `GOBIN` (by default the `bin` directory under `go env GOPATH`) is on your `PATH`.
 
 2. From the repository root, create the config. The first run prints `wrote .ipso/config.yaml`. A later run prints `.ipso/config.yaml already exists`.
 

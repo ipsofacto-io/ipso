@@ -1,6 +1,6 @@
 # Local MCP server
 
-`ipso mcp` serves the decisions of one checkout to an AI coding agent over stdio. The contract is ADR-0073 in `ipsofacto-io/ipso-spec`. It targets MCP 2026-07-28 and also answers clients on 2025-11-25, 2025-06-18, and 2025-03-26. It needs no login and makes no network call.
+`ipso mcp` serves the decisions of one checkout to an AI coding agent over stdio. It targets MCP 2026-07-28 and also answers clients on 2025-11-25, 2025-06-18, and 2025-03-26. It needs no login and makes no network call.
 
 The server reads the directory it starts in, so the client must start it at the repository root.
 

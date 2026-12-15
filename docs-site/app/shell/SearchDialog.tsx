@@ -25,7 +25,12 @@ export function SearchDialog() {
   }, []);
 
   useEffect(() => {
-    if (open) input.current?.focus();
+    if (!open) return;
+    const previous = document.activeElement;
+    input.current?.focus();
+    return () => {
+      if (previous instanceof HTMLElement) previous.focus();
+    };
   }, [open]);
 
   useEffect(() => {
@@ -75,6 +80,15 @@ export function SearchDialog() {
             role="dialog"
             aria-modal="true"
             aria-labelledby={titleId}
+            onKeyDown={(event) => {
+              if (event.key !== "Tab") return;
+              const first = input.current;
+              const last = event.currentTarget.querySelector<HTMLButtonElement>(".docs-search-close");
+              if (event.shiftKey ? event.target === first : event.target === last) {
+                event.preventDefault();
+                (event.shiftKey ? last : first)?.focus();
+              }
+            }}
             onClick={(event) => event.stopPropagation()}
           >
             <h2 id={titleId} className="docs-sr">
@@ -95,8 +109,8 @@ export function SearchDialog() {
                 </li>
               ))}
             </ul>
-            {status === "done" && hits.length === 0 ? <p>No matches.</p> : null}
-            {status === "error" ? <p>Search is unavailable.</p> : null}
+            {status === "done" && hits.length === 0 ? <p role="status">No matches. Try a shorter query.</p> : null}
+            {status === "error" ? <p role="alert">Search is unavailable. Try again or browse the sidebar.</p> : null}
             <button type="button" className="docs-search-close" onClick={() => setOpen(false)}>
               Close
             </button>
