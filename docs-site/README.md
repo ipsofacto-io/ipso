@@ -1,6 +1,6 @@
 # ipso docs site
 
-Source for `docs.ipsoplatform.io`. Headless Fumadocs (`fumadocs-core` and `fumadocs-mdx`) on React Router and Vite, rendered by a Cloudflare Worker. Styling is the pinned ipso brand kit and plain CSS. The stack is ADR-0186 and ADR-0187.
+Source for `docs.ipsoplatform.io`. Headless Fumadocs (`fumadocs-core` and `fumadocs-mdx`) on React Router and Vite, rendered by a Cloudflare Worker. Styling is the pinned ipso brand kit and plain CSS.
 
 ## Commands
 
@@ -24,6 +24,12 @@ npm run dev
 
 ## What is not in this directory
 
-`wrangler.jsonc` here publishes the script and attaches `docs.ipsoplatform.io`. That deploy is a separate approval, and `workers_dev` is false. OpenTofu in ipso-ops does not upload the script and does not attach the hostname. Rocket Loader, email obfuscation, RUM, and Zaraz for this host are confirmed outside that stack before the hostname is treated as public.
+`wrangler.jsonc` configures the Worker and its custom domain, `docs.ipsoplatform.io`. Deploying requires separate approval. The public site must serve the reviewed HTML without third-party script injection.
 
-Search is an Orama index built into the Worker at `/api/search`. `Accept: text/markdown` returns the page as Markdown. `/llms.txt` and `/llms-full.txt` are the agent indexes. There is no ask-an-LLM route.
+Search is an Orama index built into the Worker at `/api/search`. `Accept: text/markdown` returns the page as Markdown. `/llms.txt` and `/llms-full.txt` are the agent indexes. `/.well-known/search?q=quickstart` returns bounded Markdown results with canonical sources. `/sitemap.xml` lists published pages. There is no ask-an-LLM route.
+
+## Publication checks
+
+Write public guides and API descriptions as standalone instructions. Keep private references out of page titles, prose, metadata and examples. The frozen EDR v0.2 and v1.0 editions are attributed adaptations, with their requirements preserved. Edit upstream files before updating pins. Never edit generated pages by hand.
+
+After the build, run `node scripts/publication.mjs` and `npm run smoke` to check inputs, indexes, bundles, discovery routes and both representations of each page.

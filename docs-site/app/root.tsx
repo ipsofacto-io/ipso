@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from "react";
 import { Links, Meta, Outlet, Scripts, ScrollRestoration, isRouteErrorResponse } from "react-router";
 
+import { discoveryLinks } from "./discovery";
 import { applyThemePreference, readThemePreference } from "./theme";
 import "./fonts";
 import "./brand/styles/tokens.css";
@@ -14,6 +15,7 @@ export const links = () => [
   { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
   { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
   { rel: "manifest", href: "/site.webmanifest" },
+  ...discoveryLinks,
 ];
 
 export function meta() {

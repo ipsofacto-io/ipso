@@ -145,7 +145,7 @@ Each premise object requires `id`, `statement`, `every`, and `probe`. Unknown ke
 
 `probe` requires `url` and `pointer`, and exactly one of `equals` or `semver`. Unknown keys are invalid, including `script`, `header`, and `authorization`. A probe with both comparisons, or with neither, is invalid.
 
-`url` matches `https://` followed by one or more non-whitespace characters, the same pattern as a source URL. This schema does not reject userinfo, a fragment, a port other than 443, or a host that is an IP address. An `https` URL with any of those is valid in this version. This version does not fetch the URL. A consumer that fetches the URL MUST take it verbatim and MUST refuse userinfo, a fragment, a host that is not a DNS name, a port other than 443, a redirect, and any resolved address that is not a public unicast address. It MUST send no cookies and no `Authorization` header. The time limit is 10 seconds and the body limit is 1 MiB. Those obligations are the probe rules in ADR-0053. They are not schema checks.
+`url` matches `https://` followed by one or more non-whitespace characters, the same pattern as a source URL. This schema does not reject userinfo, a fragment, a port other than 443, or a host that is an IP address. An `https` URL with any of those is valid in this version. This version does not fetch the URL. A consumer that fetches the URL MUST take it verbatim and MUST refuse userinfo, a fragment, a host that is not a DNS name, a port other than 443, a redirect, and any resolved address that is not a public unicast address. It MUST send no cookies and no `Authorization` header. The time limit is 10 seconds and the body limit is 1 MiB. These obligations are not schema checks.
 
 `pointer` is a JSON Pointer (RFC 6901). The empty pointer is valid and refers to the whole JSON document. A non-empty pointer is a sequence of `/` and reference tokens. `~` in a token is escaped as `~0`, and `/` in a token is escaped as `~1`.
 
@@ -200,3 +200,5 @@ This document follows SemVer, `MAJOR.MINOR.PATCH`, and the `edr` key carries the
 From 1.0.0 on, a published schema file never changes, and its `$id` names that file alone. `https://ipsoplatform.io/schema/edr/v1.json` names the 1.0.0 schema. It is not an alias for the latest 1.x schema. Each release is recorded in `CHANGELOG.md`, and `MIGRATING.md` covers the move from an earlier version.
 
 A validator written for one 1.x version may reject a document that uses a later minor's addition, such as a new key or a new enum value. A consumer states which version it validates.
+
+> Adapted from [spec/edr-v1.0.md](https://github.com/ipsofacto-io/edr-spec/blob/43bdcc330c17bbd34f41eae5420ef1d72ea07877/spec/edr-v1.0.md) by the ipso project under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). A non-normative citation was removed. The requirements are unchanged.

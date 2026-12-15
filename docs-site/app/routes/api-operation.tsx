@@ -1,3 +1,4 @@
+import { pageLinks, socialMeta } from "../discovery";
 import operations from "../generated/openapi.json";
 import { ApiReference } from "../openapi/ApiReference";
 import { ServerLicense } from "../openapi/ServerLicense";
@@ -24,6 +25,8 @@ export function meta({ loaderData }: { loaderData: ApiOperation | undefined }) {
   return [
     { title: `${loaderData.summary} | ipso docs` },
     { name: "description", content: `${loaderData.method.toUpperCase()} ${loaderData.path}` },
+    ...socialMeta(`/reference/api/${loaderData.operationId}`, loaderData.summary, `${loaderData.method.toUpperCase()} ${loaderData.path}`),
+    ...pageLinks(`/reference/api/${loaderData.operationId}`),
   ];
 }
 

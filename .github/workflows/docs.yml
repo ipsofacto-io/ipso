@@ -61,6 +61,8 @@ jobs:
       - run: npm test
       - run: npm run licenses
       - run: npm run build
+      - run: git diff --exit-code -- app/generated
+      - run: node scripts/publication.mjs
       - run: npm run smoke
 
   markdownlint:

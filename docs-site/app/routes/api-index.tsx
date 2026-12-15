@@ -1,5 +1,6 @@
 import { findNeighbour } from "fumadocs-core/page-tree";
 
+import { pageLinks, socialMeta } from "../discovery";
 import operations from "../generated/openapi.json";
 import { ApiReference } from "../openapi/ApiReference";
 import { ServerLicense } from "../openapi/ServerLicense";
@@ -10,6 +11,8 @@ export function meta() {
   return [
     { title: "Control plane API | ipso docs" },
     { name: "description", content: "HTTP API of the ipso control plane." },
+    ...socialMeta("/reference/api", "Control plane API", "HTTP API of the ipso control plane."),
+    ...pageLinks("/reference/api"),
   ];
 }
 

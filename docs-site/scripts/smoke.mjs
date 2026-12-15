@@ -2,6 +2,7 @@ import { spawn } from "node:child_process";
 import { existsSync, writeFileSync } from "node:fs";
 import http from "node:http";
 import { setTimeout as delay } from "node:timers/promises";
+import { checkText } from "./publication.mjs";
 
 const port = 8787;
 const host = "127.0.0.1";
@@ -113,6 +114,10 @@ try {
     ["/", "text/html"],
     ["/api/search?q=quickstart", "application/json"],
     ["/llms.txt", "text/plain"],
+    ["/llms-full.txt", "text/plain"],
+    ["/robots.txt", "text/plain"],
+    ["/sitemap.xml", "application/xml"],
+    ["/.well-known/search?q=quickstart", "text/markdown"],
   ];
   for (const [path, type] of paths) {
     const response = await request(path);
@@ -121,8 +126,11 @@ try {
     if (!contentType.includes(type)) throw new Error(`${path} content-type ${contentType}`);
     const policy = response.headers.get("content-security-policy") ?? "";
     if (policy.includes("wasm-unsafe-eval") || policy.includes("http:") || policy.includes("unsafe-inline")) throw new Error(`${path} CSP ${policy}`);
+    const html = await response.text();
+    checkText(path, html);
+    if (!response.headers.get("content-signal")?.includes("ai-train=no")) throw new Error(`${path} missing content policy`);
+    if (type === "text/markdown" && !html.includes("https://docs.ipsoplatform.io/tutorials/quickstart")) throw new Error("missing search source");
     if (type === "text/html") {
-      const html = await response.text();
       const nonce = /'nonce-([^']+)'/.exec(policy)?.[1];
       if (!nonce || !html.includes(`nonce="${nonce}"`)) throw new Error(`${path} script nonce missing`);
       if (!html.includes("<title>") || html.includes("Not found | ipso docs")) throw new Error(`${path} title`);
@@ -138,6 +146,21 @@ try {
   if (!(markdown.headers.get("vary") ?? "").toLowerCase().includes("accept")) throw new Error("markdown vary");
   const body = await markdown.text();
   if (!body.includes("ipso init")) throw new Error("markdown body");
+  const sitemap = await (await request("/sitemap.xml")).text();
+  const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => new URL(match[1]).pathname);
+  if (!urls.includes("/reference/api") || !urls.includes("/tutorials/first-hook")) throw new Error("incomplete sitemap");
+  for (const path of urls) {
+    for (const accept of ["text/html", "text/markdown"]) {
+      const page = await request(path, { accept });
+      if (!page.ok || !page.headers.get("content-type")?.includes(accept) || !page.headers.get("vary")?.toLowerCase().includes("accept")) {
+        throw new Error(`${path}: invalid ${accept} response (${page.status})`);
+      }
+      const text = await page.text();
+      checkText(path, text);
+      if (path === "/reference/api" && !text.includes("/reference/api/")) throw new Error(`no operation links in ${accept}`);
+    }
+  }
+  console.log(`${urls.length} pages checked as HTML and Markdown`);
   console.log("smoke ok");
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);

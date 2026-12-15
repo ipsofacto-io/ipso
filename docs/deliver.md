@@ -2,7 +2,7 @@
 
 ## Context
 
-`ipso deliver` brings a check that a person accepted in a control plane into a repository, so the check is part of what `ipso compile` builds. The contract is ADR-0120 in `ipsofacto-io/ipso-spec`, extended by ADR-0160 for `llm` checks and the `--repo` fetch, and by ADR-0165 for built-in templates.
+`ipso deliver` brings a check that a person accepted in a control plane into a repository, so the check is part of what `ipso compile` builds.
 
 ## Problem
 
@@ -14,7 +14,7 @@ A CLI session from `ipso login`, or `IPSO_TOKEN`, can fetch the first page. A fi
 
 ## Solution
 
-`ipso deliver` brings a check that a person accepted in a control plane into a repository, so the check is part of what `ipso compile` builds. The contract is ADR-0120 in `ipsofacto-io/ipso-spec`, extended by ADR-0160 for `llm` checks and the `--repo` fetch, and by ADR-0165 for built-in templates.
+`ipso deliver` brings a check that a person accepted in a control plane into a repository, so the check is part of what `ipso compile` builds.
 
 ### Use
 

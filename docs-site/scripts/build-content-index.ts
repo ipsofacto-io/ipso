@@ -74,11 +74,15 @@ const pages: IndexedPage[] = walk(docsDir).map((file) => {
 const license = readFileSync(join(root, "content/synced/ipso-server/LICENSE"), "utf8").trim();
 const notice = `Copyright 2026 Luca Bertelli.\n\nThis page is generated from a pinned copy of \`api/openapi.yaml\` in ipsofacto-io/ipso-server. It is licensed under the Functional Source License, Version 1.1, ALv2 Future License. It is not covered by the Apache-2.0 license of ipso. The terms are:\n\n${license}\n\n`;
 const operations = JSON.parse(readFileSync(join(root, "app/generated/openapi.json"), "utf8")) as ApiOperation[];
+const operationLinks: string[] = [];
 for (const operation of operations) {
+  const url = `/reference/api/${operation.operationId}`;
+  const description = `${operation.method.toUpperCase()} ${operation.path}`;
+  operationLinks.push(`- [\`${description}\`](${url}): ${operation.summary}`);
   pages.push({
-    url: `/reference/api/${operation.operationId}`,
+    url,
     title: operation.summary,
-    description: `${operation.method.toUpperCase()} ${operation.path}`,
+    description,
     markdown: `${notice}${operationMarkdown(operation)}`,
   });
 }
@@ -86,7 +90,7 @@ pages.push({
   url: "/reference/api",
   title: "Control plane API",
   description: "HTTP API of the ipso control plane.",
-  markdown: `${notice}${operations.map((operation) => `- \`${operation.method.toUpperCase()} ${operation.path}\`: ${operation.summary}`).join("\n")}\n`,
+  markdown: `${notice}${operationLinks.join("\n")}\n`,
 });
 pages.sort((a, b) => a.url.localeCompare(b.url));
 
