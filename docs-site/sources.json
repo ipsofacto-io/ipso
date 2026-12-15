@@ -5,6 +5,6 @@
   },
   "ipso-server": {
     "repository": "ipsofacto-io/ipso-server",
-    "commit": "16035c3e79b7937d61b0efd2cefd4f754726340b"
+    "commit": "004ddf4dfb2ee61a320d26c44c93e731a24b4829"
   }
 }
