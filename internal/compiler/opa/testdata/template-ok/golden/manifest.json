@@ -12,7 +12,7 @@
       "env": null,
       "waivers": [],
       "compiler": "opa",
-      "compiler_version": "1.21.4",
+      "compiler_version": "COMPILER_VERSION",
       "artifacts": [
         {
           "name": "policy.rego",

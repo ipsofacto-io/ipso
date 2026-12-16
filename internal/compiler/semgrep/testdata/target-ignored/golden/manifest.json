@@ -12,7 +12,7 @@
       "env": null,
       "waivers": [],
       "compiler": "semgrep",
-      "compiler_version": "1.182.1",
+      "compiler_version": "COMPILER_VERSION",
       "artifacts": [
         {
           "name": "semgrep.yaml",

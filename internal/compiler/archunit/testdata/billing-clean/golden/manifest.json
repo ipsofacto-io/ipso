@@ -12,7 +12,7 @@
       "env": null,
       "waivers": [],
       "compiler": "archunit",
-      "compiler_version": "1.5.1",
+      "compiler_version": "COMPILER_VERSION",
       "artifacts": [
         {
           "name": "ArchitectureTest.java",

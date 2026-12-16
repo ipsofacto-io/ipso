@@ -12,7 +12,7 @@
       "env": null,
       "waivers": [],
       "compiler": "eslint",
-      "compiler_version": "10.13.0",
+      "compiler_version": "COMPILER_VERSION",
       "artifacts": [
         {
           "name": "eslint.config.mjs",
@@ -32,7 +32,7 @@
       "env": null,
       "waivers": [],
       "compiler": "eslint",
-      "compiler_version": "10.13.0",
+      "compiler_version": "COMPILER_VERSION",
       "artifacts": [
         {
           "name": "eslint.config.mjs",
