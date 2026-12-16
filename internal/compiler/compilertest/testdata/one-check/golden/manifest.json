@@ -12,7 +12,7 @@
       "env": null,
       "waivers": [],
       "compiler": "opa",
-      "compiler_version": "0",
+      "compiler_version": "COMPILER_VERSION",
       "artifacts": [
         {
           "name": "policies/rule.txt",

@@ -17,7 +17,7 @@
       ],
       "waivers": [],
       "compiler": "ci-binding",
-      "compiler_version": "1",
+      "compiler_version": "COMPILER_VERSION",
       "artifacts": [
         {
           "name": "binding.json",

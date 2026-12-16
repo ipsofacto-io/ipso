@@ -12,7 +12,7 @@
       "env": null,
       "waivers": [],
       "compiler": "importlinter",
-      "compiler_version": "2.15",
+      "compiler_version": "COMPILER_VERSION",
       "artifacts": [
         {
           "name": "importlinter.ini",

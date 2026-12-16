@@ -3,6 +3,7 @@
 // Directories without record.md are ignored, so a conformance corpus can sit beside the cases.
 // A directory with golden/ or expect but no record.md fails, and so does a testdata with no case.
 // A .java artifact is stored as <name>.fixture so the repository does not track Java source.
+// A golden manifest stores versionToken in place of the compiler version, which the test checks against Version().
 // Rewrite golden files with go test ./internal/compiler/compilertest -update.
 package compilertest
 
@@ -21,6 +22,10 @@ import (
 )
 
 var update = flag.Bool("update", false, "rewrite golden compiler fixtures")
+
+// versionToken stands for the compiler version in a golden manifest. A version that comes from a library, such as
+// OPA's, changes with every dependency update while the artifacts stay the same, so the goldens do not pin it.
+const versionToken = "COMPILER_VERSION"
 
 // Updating reports whether -update was set.
 func Updating() bool {
@@ -120,7 +125,7 @@ func runCase(t *testing.T, c compiler.Compiler, dir string) {
 	if len(first) == 0 {
 		t.Fatal("no checks for this engine")
 	}
-	compareGolden(t, dir, first)
+	compareGolden(t, c.Version(), dir, first)
 }
 
 func compileMatching(c compiler.Compiler, rec edr.Record, repo fs.FS) ([]compiler.Compiled, error) {
@@ -170,11 +175,16 @@ func goldenName(name string) string {
 	return name
 }
 
-func compareGolden(t *testing.T, dir string, compiled []compiler.Compiled) {
+func compareGolden(t *testing.T, version, dir string, compiled []compiler.Compiled) {
 	t.Helper()
 	entries := make([]compiler.Entry, 0, len(compiled))
 	for _, item := range compiled {
-		entries = append(entries, item.Entry)
+		entry := item.Entry
+		if entry.CompilerVersion != version {
+			t.Fatalf("entry %d records compiler version %q, the compiler is %q", entry.CheckIndex, entry.CompilerVersion, version)
+		}
+		entry.CompilerVersion = versionToken
+		entries = append(entries, entry)
 	}
 	manifest, err := compiler.MarshalManifest(entries)
 	if err != nil {

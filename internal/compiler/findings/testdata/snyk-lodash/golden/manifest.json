@@ -12,7 +12,7 @@
       "env": null,
       "waivers": [],
       "compiler": "snyk",
-      "compiler_version": "1",
+      "compiler_version": "COMPILER_VERSION",
       "artifacts": [
         {
           "name": "binding.json",
