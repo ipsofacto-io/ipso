@@ -1,0 +1,183 @@
+name: docs-deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      examples_ref:
+        description: examples commit to publish, or main
+        required: false
+        default: main
+  workflow_run:
+    workflows: [docs]
+    types: [completed]
+
+permissions:
+  contents: read
+  checks: read
+
+concurrency:
+  group: docs-deploy
+  cancel-in-progress: false
+
+jobs:
+  reject-non-main:
+    name: docs-deploy / reject-non-main
+    if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: |
+          echo "docs-deploy accepts workflow_dispatch from main only" >&2
+          exit 1
+
+  markdownlint:
+    name: docs-deploy / markdownlint
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+      - uses: DavidAnson/markdownlint-cli2-action@3ce8f712b5d8f31acd8e201be6d97e3d2bb23eb7 # v25.1.0
+        with:
+          globs: "**/*.md"
+
+  wait-checks:
+    name: docs-deploy / wait-checks
+    needs: [markdownlint]
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+      - name: Wait until every started check on this commit has passed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+        run: bash .github/scripts/wait-for-green-checks.sh "${SHA}" "docs-deploy" '["docs-site","markdownlint","docs / tutorials","security / gitleaks","security / trivy","security / semgrep","security / codeql","scorecard / scorecard","ci / test","ci / lint","ci / release","ci / conformance","release-please"]'
+
+  deploy:
+    name: docs-deploy / deploy
+    needs: [wait-checks]
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment: cloudflare-docs
+    defaults:
+      run:
+        working-directory: docs-site
+    env:
+      IPSO_EDR_SPEC_DIR: ${{ github.workspace }}/.sources/edr-spec
+      IPSO_SERVER_DIR: ${{ github.workspace }}/.sources/ipso-server
+      IPSO_EXAMPLES_DIR: ${{ github.workspace }}/.sources/examples
+      WRANGLER_SEND_METRICS: "false"
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      EXAMPLES_REF: ${{ github.event.inputs.examples_ref || 'main' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: docs-site/package-lock.json
+      - id: pins
+        run: node --experimental-strip-types docs-site/scripts/print-pins.ts
+        working-directory: .
+      - name: Refuse an examples ref that is not main or a commit sha
+        working-directory: .
+        run: |
+          set -euo pipefail
+          if [[ "${EXAMPLES_REF}" != "main" && ! "${EXAMPLES_REF}" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "examples_ref must be main or a 40-character commit sha" >&2
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ipsofacto-io/edr-spec
+          ref: ${{ steps.pins.outputs.edr }}
+          path: .sources/edr-spec
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ipsofacto-io/ipso-server
+          ref: ${{ steps.pins.outputs.server }}
+          path: .sources/ipso-server
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ipsofacto-io/examples
+          ref: ${{ env.EXAMPLES_REF }}
+          path: .sources/examples
+          persist-credentials: false
+      - name: Confirm the examples checkout matches the requested ref
+        working-directory: .
+        run: |
+          set -euo pipefail
+          got="$(git -C .sources/examples rev-parse HEAD)"
+          if [[ "${EXAMPLES_REF}" =~ ^[0-9a-f]{40}$ ]]; then
+            test "${got}" = "${EXAMPLES_REF}"
+          fi
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+      - name: Install shellcheck
+        working-directory: .
+        run: |
+          set -euo pipefail
+          version="0.11.0"
+          archive="shellcheck-v${version}.linux.x86_64.tar.xz"
+          checksum="8c3be12b05d5c177a04c29e3c78ce89ac86f1595681cab149b65b97c4e227198"
+          tmp="${RUNNER_TEMP}/shellcheck-install"
+          mkdir -p "$tmp"
+          curl --proto '=https' --tlsv1.2 --fail --silent --show-error --location \
+            --output "${tmp}/${archive}" \
+            "https://github.com/koalaman/shellcheck/releases/download/v${version}/${archive}"
+          echo "${checksum}  ${tmp}/${archive}" | sha256sum -c -
+          tar -xJf "${tmp}/${archive}" -C "$tmp" "shellcheck-v${version}/shellcheck"
+          echo "${tmp}/shellcheck-v${version}" >> "$GITHUB_PATH"
+      - run: npm ci
+      - run: npm run sync:check
+      - run: npm run openapi
+      - run: npm run content-index
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run licenses
+      - run: npm run build
+      - run: git diff --exit-code -- app/generated
+      - run: node scripts/publication.mjs
+      - run: npm run smoke
+      - name: Lint tutorial test script
+        working-directory: .
+        run: shellcheck scripts/test-tutorials.sh
+      - name: Run deterministic tutorial assertions
+        working-directory: .
+        run: bash scripts/test-tutorials.sh
+      - name: Refuse a missing Cloudflare token
+        run: |
+          set -euo pipefail
+          test -n "${CLOUDFLARE_API_TOKEN}"
+          test -n "${CLOUDFLARE_ACCOUNT_ID}"
+      - name: Deploy the docs Worker
+        run: npx wrangler deploy --config build/server/wrangler.json
+      - name: Confirm Access still gates the docs host
+        working-directory: .
+        run: |
+          set -euo pipefail
+          headers="$(curl --silent --show-error --head --max-redirs 0 https://docs.ipsoplatform.io/)"
+          printf '%s\n' "${headers}" | tr -d '\r' | grep -Eq '^HTTP/.* 302'
+          printf '%s\n' "${headers}" | tr -d '\r' | grep -Eiq '^location: https://[^/]+\.cloudflareaccess\.com/cdn-cgi/access/login/docs\.ipsoplatform\.io'

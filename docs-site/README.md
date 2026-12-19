@@ -30,7 +30,7 @@ Register the exact `diagram` name on the guide in `scripts/sync-sources.ts`. Syn
 
 ## What is not in this directory
 
-`wrangler.jsonc` configures the Worker and its custom domain, `docs.ipsoplatform.io`. Deploying requires separate approval. The public site must serve the reviewed HTML without third-party script injection.
+`wrangler.jsonc` configures the Worker and its custom domain, `docs.ipsoplatform.io`. A green push to `main`, a green push to `main` of `ipsofacto-io/examples`, and a `workflow_dispatch` from `main` wait until every started check on the `ipso` commit has passed, rebuild the site and deploy `ipso-docs` from `.github/workflows/docs-deploy.yml`. An `examples` dispatch passes the vetted commit, and the deploy checks that commit out. A push to `main` of this repository checks `examples` out at `main`. The job uses the `cloudflare-docs` environment, which accepts deployments from `main` only and holds `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. The token can edit Worker `ipso-docs` and cannot publish another Worker. The host stays behind Cloudflare Access until a separate change lifts that gate. The public site must serve the reviewed HTML without third-party script injection.
 
 Search is an Orama index built into the Worker at `/api/search`. `Accept: text/markdown` returns the page as Markdown. `/llms.txt` and `/llms-full.txt` are the agent indexes. `/.well-known/search?q=quickstart` returns bounded Markdown results with canonical sources. `/sitemap.xml` lists published pages. There is no ask-an-LLM route.
 
