@@ -28,6 +28,8 @@ Edit the original guide in `docs/` of its source repository. Reference the wide 
 
 Register the exact `diagram` name on the guide in `scripts/sync-sources.ts`. Sync reads both layouts from the same source as the guide, preserves the original Markdown mirror and serves the images locally under `/diagrams/<repository>/`. The site selects the narrow layout on phones. Server images retain the server license and revision notice. A pin that predates the figure does not import it. Update the pin only after verifying the public revision includes the guide and both layouts.
 
+The CI figure uses the Semgrep project icon to identify `ipso check semgrep`. The name and logo belong to Semgrep. Their use does not imply endorsement.
+
 ## What is not in this directory
 
 `wrangler.jsonc` configures the Worker and its custom domain, `docs.ipsoplatform.io`. A green push to `main`, a green push to `main` of `ipsofacto-io/examples`, and a `workflow_dispatch` from `main` wait until every started check on the `ipso` commit has passed, rebuild the site and deploy `ipso-docs` from `.github/workflows/docs-deploy.yml`. An `examples` dispatch passes the vetted commit, and the deploy checks that commit out. A push to `main` of this repository checks `examples` out at `main`. The job uses the `cloudflare-docs` environment, which accepts deployments from `main` only and holds `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. The token can edit Worker `ipso-docs` and cannot publish another Worker. The host stays behind Cloudflare Access until a separate change lifts that gate. The public site must serve the reviewed HTML without third-party script injection.
