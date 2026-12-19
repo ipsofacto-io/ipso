@@ -1,103 +1,145 @@
-import { DocsCode } from "../blocks/code-block";
-import type { ApiOperation } from "./model";
+import { useState } from "react";
 
-export function ApiReference({ operations = [], operation }: { operations?: ApiOperation[]; operation?: ApiOperation }) {
-  if (!operation) {
-    return (
-      <div className="docs-api">
-        <p>Every route of the control plane. The tenant comes from the credential. There is no browser try-it on this site.</p>
-        <ul className="docs-api-index">
-          {operations.map((item) => (
-            <li key={item.operationId}>
-              <a href={`/reference/api/${item.operationId}`}>
-                <span className={`docs-method docs-method-${item.method}`}>{item.method.toUpperCase()}</span>
-                <code>{item.path}</code>
-                <span>{item.summary}</span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      </div>
-    );
-  }
+import { DocsCode } from "../blocks/code-block";
+import type { ApiGroup, ApiOperation } from "./model";
+import { groupUrl, operationUrl, sections, type ApiListing } from "./navigation";
+
+function Method({ method }: { method: string }) {
+  return <span className={`docs-method docs-method-${method}`}>{method.toUpperCase()}</span>;
+}
+
+export function ApiOperationList({ groups, operations }: { groups: ApiGroup[]; operations: ApiListing[] }) {
+  const [query, setQuery] = useState("");
+  const shown = sections(groups, operations, query);
+  const count = shown.reduce((total, section) => total + section.operations.length, 0);
+  const status = query.trim() === "" ? `${operations.length} operations in ${groups.length} groups` : `${count} of ${operations.length} operations match`;
 
   return (
     <div className="docs-api">
-      <p>
-        <a href="/reference/api">All operations</a>
-      </p>
+      <p>Every route of the control plane, grouped by resource. The tenant comes from the credential. There is no browser try-it on this site.</p>
+      <div className="docs-api-filter">
+        <label htmlFor="docs-api-filter">Filter operations</label>
+        <input
+          id="docs-api-filter"
+          type="search"
+          value={query}
+          placeholder="Path, method, or summary"
+          autoComplete="off"
+          spellCheck={false}
+          aria-describedby="docs-api-count"
+          onChange={(event) => setQuery(event.currentTarget.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") setQuery("");
+          }}
+        />
+        <p id="docs-api-count" role="status">
+          {status}
+        </p>
+      </div>
+      {count === 0 ? <p>No operation matches. Try a resource such as decisions, or a method such as delete.</p> : null}
+      {shown.map((section) => (
+        <section key={section.group.id} className="docs-api-group" aria-labelledby={section.group.id}>
+          <h2 id={section.group.id}>{section.group.title}</h2>
+          {section.group.description ? <p>{section.group.description}</p> : null}
+          <ul className="docs-api-index">
+            {section.operations.map((item) => (
+              <li key={item.operationId}>
+                <a href={operationUrl(item)}>
+                  <Method method={item.method} /> <code>{item.path}</code> <span>{item.summary}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+export function ApiOperationDetail({ operation, group }: { operation: ApiOperation; group: ApiGroup }) {
+  return (
+    <div className="docs-api">
       <p className="docs-api-path">
-        <span className={`docs-method docs-method-${operation.method}`}>{operation.method.toUpperCase()}</span>
+        <Method method={operation.method} />
         <code>{operation.path}</code>
+      </p>
+      <p>
+        <a href={groupUrl(group)}>{group.title} operations</a>
       </p>
       {operation.description ? <p>{operation.description}</p> : null}
       <h2 id="auth">Auth and role</h2>
-      <table>
-        <caption>Who can call this route</caption>
-        <tbody>
-          <tr>
-            <th>Credential</th>
-            <td>{operation.auth}</td>
-          </tr>
-          <tr>
-            <th>Role</th>
-            <td>{operation.role}</td>
-          </tr>
-        </tbody>
-      </table>
+      <div className="docs-table">
+        <table>
+          <caption className="docs-sr">Who can call this route</caption>
+          <tbody>
+            <tr>
+              <th scope="row">Credential</th>
+              <td>{operation.auth}</td>
+            </tr>
+            <tr>
+              <th scope="row">Role</th>
+              <td>{operation.role}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
       <h2 id="parameters">Parameters</h2>
       {operation.parameters.length === 0 ? (
         <p>None.</p>
       ) : (
-        <table>
-          <caption>Parameters</caption>
-          <thead>
-            <tr>
-              <th>Name</th>
-              <th>In</th>
-              <th>Schema</th>
-              <th>Description</th>
-            </tr>
-          </thead>
-          <tbody>
-            {operation.parameters.map((parameter) => (
-              <tr key={`${parameter.in}-${parameter.name}`}>
-                <td>
-                  <code>{parameter.name}</code>
-                  {parameter.required ? " required" : ""}
-                </td>
-                <td>{parameter.in}</td>
-                <td>{parameter.schema}</td>
-                <td>{parameter.description}</td>
+        <div className="docs-table">
+          <table>
+            <caption className="docs-sr">Parameters</caption>
+            <thead>
+              <tr>
+                <th scope="col">Name</th>
+                <th scope="col">In</th>
+                <th scope="col">Schema</th>
+                <th scope="col">Description</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {operation.parameters.map((parameter) => (
+                <tr key={`${parameter.in}-${parameter.name}`}>
+                  <td>
+                    <code>{parameter.name}</code>
+                    {parameter.required ? " required" : ""}
+                  </td>
+                  <td>{parameter.in}</td>
+                  <td>{parameter.schema}</td>
+                  <td>{parameter.description}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
       <h2 id="body">Body</h2>
       <p>{operation.body ? <code>{operation.body}</code> : "None."}</p>
       <h2 id="responses">Responses</h2>
-      <table>
-        <caption>Status codes</caption>
-        <thead>
-          <tr>
-            <th>Status</th>
-            <th>Schema</th>
-            <th>Description</th>
-          </tr>
-        </thead>
-        <tbody>
-          {operation.responses.map((response) => (
-            <tr key={response.status}>
-              <td>
-                <code>{response.status}</code>
-              </td>
-              <td>{response.schema}</td>
-              <td>{response.description}</td>
+      <div className="docs-table">
+        <table>
+          <caption className="docs-sr">Status codes</caption>
+          <thead>
+            <tr>
+              <th scope="col">Status</th>
+              <th scope="col">Schema</th>
+              <th scope="col">Description</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {operation.responses.map((response) => (
+              <tr key={response.status}>
+                <td>
+                  <code>{response.status}</code>
+                </td>
+                <td>{response.schema}</td>
+                <td>{response.description}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       <h2 id="curl">curl</h2>
       <DocsCode lang="sh" source={operation.curl} />
     </div>

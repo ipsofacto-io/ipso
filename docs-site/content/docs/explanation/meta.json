@@ -1,6 +1,6 @@
 {
   "title": "Explanation",
-  "pages": ["index", "adr-to-edr", "architecture", "alternatives", "bitemporality", "scopes", "waivers", "advisory", "trust"],
+  "pages": ["adr-to-edr", "architecture", "alternatives", "bitemporality", "scopes", "waivers", "advisory", "trust"],
   "collapsible": true,
   "defaultOpen": true
 }

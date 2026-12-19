@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { parse } from "yaml";
 import { describe, expect, it } from "vitest";
 
-import { operationsFrom } from "./model";
+import { operationsFrom, referenceFrom } from "./model";
 
 const document = {
   paths: {
@@ -116,6 +116,44 @@ describe("OpenAPI model", () => {
     expect(baseline?.curl).toContain("/v1/decisions/00000000-0000-4000-8000-000000000001/baselines");
     expect(baseline?.curl).toContain(`"fingerprints":["${"0".repeat(64)}"]`);
     expect(baseline?.curl).not.toContain("/example/");
+  });
+
+  it("groups operations by tag in the declared tag order, then by path segment", () => {
+    const tagged = {
+      ...document,
+      tags: [
+        { name: "verification", description: "The verdicts a CI job uploads." },
+        { name: "audit-log", description: "The hash chain." },
+        { name: "registry", description: "Decisions and scopes." },
+        { name: "review", description: "Proposals." },
+      ],
+      paths: { ...document.paths, "/v1/healthz": { get: { operationId: "healthz", responses: { "200": { description: "OK" } } } } },
+    };
+    const { groups, operations } = referenceFrom(tagged);
+    expect(groups).toEqual([
+      { id: "verification", title: "Verification", description: "The verdicts a CI job uploads." },
+      { id: "registry", title: "Registry", description: "Decisions and scopes." },
+      { id: "review", title: "Review", description: "Proposals." },
+      { id: "audit", title: "Audit", description: "" },
+      { id: "healthz", title: "Healthz", description: "" },
+    ]);
+    expect(operations.map((item) => item.operationId)).toEqual(["upload_verdicts", "upload_live_verdicts", "record_baseline", "resolve", "list_accepted_checks", "audit_decisions", "healthz"]);
+  });
+
+  it("titles a hyphenated tag as words", () => {
+    const { groups } = referenceFrom({ tags: [{ name: "audit-log" }], paths: { "/v1/audit-log": { get: { operationId: "read_audit_log", tags: ["audit-log"] } } } });
+    expect(groups).toEqual([{ id: "audit-log", title: "Audit log", description: "" }]);
+  });
+
+  it("puts every live operation in a declared group", () => {
+    const spec = parse(readFileSync("content/synced/ipso-server/api/openapi.yaml", "utf8")) as unknown;
+    const { groups, operations } = referenceFrom(spec);
+    const ids = groups.map((group) => group.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const operation of operations) expect(ids).toContain(operation.group);
+    for (const group of groups) expect(group.description).not.toBe("");
+    const order = operations.map((operation) => ids.indexOf(operation.group));
+    expect(order).toEqual([...order].sort((a, b) => a - b));
   });
 
   it("rejects a duplicate operation id", () => {

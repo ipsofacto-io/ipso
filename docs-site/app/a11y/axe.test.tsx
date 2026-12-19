@@ -15,6 +15,9 @@ import { EdrGateSimulator } from "../components/interactive/EdrGateSimulator";
 import { ScopeWaiverExplorer } from "../components/interactive/ScopeWaiverExplorer";
 import { HookScene, PipelineScene, ScopeScene, TerminalScene, TimelineScene } from "../components/interactive/scenes";
 import { mdxComponents } from "../mdx";
+import reference from "../generated/openapi.json";
+import { ApiOperationDetail, ApiOperationList } from "../openapi/ApiReference";
+import type { ApiReferenceData } from "../openapi/model";
 import { DocsShell } from "../shell/DocsShell";
 
 const RULES: axe.RunOptions = {
@@ -73,6 +76,23 @@ describe("the document shell", () => {
     const narrow = image.closest("picture")?.querySelector("source");
     expect(narrow).toHaveAttribute("srcset", "/diagrams/ipso/deliver-narrow.svg");
     expect(narrow).toHaveAttribute("media", "(max-width: 640px)");
+  });
+
+  it("has no WCAG 2.2 A or AA violations in the API index and an API operation", async () => {
+    document.documentElement.lang = "en";
+    document.title = "ipso docs";
+    const { groups, operations } = reference as ApiReferenceData;
+    const operation = operations.find((item) => item.operationId === "list_decisions");
+    const group = groups.find((item) => item.id === operation?.group);
+    if (!operation || !group) throw new Error("list_decisions missing");
+    renderAt(
+      <DocsShell title="Control plane API" url="/reference/api" tree={tree} toc={groups.map((item) => ({ title: item.title, url: `#${item.id}`, depth: 2 }))}>
+        <ApiOperationList groups={groups} operations={operations} />
+        <ApiOperationDetail operation={operation} group={group} />
+      </DocsShell>,
+    );
+    expect(screen.getByRole("searchbox", { name: "Filter operations" })).toBeInTheDocument();
+    expect(reported(await axe.run(document, RULES))).toEqual([]);
   });
 
   it("has no WCAG 2.2 A or AA violations in the figures, interactive blocks and scenes", async () => {

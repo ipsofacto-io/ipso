@@ -246,7 +246,7 @@ export function planFiles(sources = loadPins()): PlannedFile[] {
   for (const [dir, meta] of Object.entries(folderMeta)) {
     planned.push({
       path: `${dir}/meta.json`,
-      bytes: Buffer.from(`${JSON.stringify({ title: meta.title, pages: meta.pages, collapsible: true, defaultOpen: true }, null, 2)}\n`),
+      bytes: Buffer.from(`${JSON.stringify({ title: meta.title, pages: meta.pages, collapsible: true, defaultOpen: false }, null, 2)}\n`),
     });
   }
   planned.sort((a, b) => a.path.localeCompare(b.path));

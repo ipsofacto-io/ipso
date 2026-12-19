@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { Link } from "react-router";
-import { List, X } from "@phosphor-icons/react";
-import type { Node, Root } from "fumadocs-core/page-tree";
+import { CaretRight, List, X } from "@phosphor-icons/react";
+import type { Folder, Node, Root } from "fumadocs-core/page-tree";
 
 import { Wordmark } from "../brand";
 import { SearchDialog } from "./SearchDialog";
@@ -24,31 +24,15 @@ export interface DocsShellProps {
   url: string;
   tree: Root;
   toc?: TocItem[];
+  crumbs?: Crumb[];
   previous?: Neighbour;
   next?: Neighbour;
   children: ReactNode;
 }
 
-function collectUrls(nodes: Node[], into: Set<string>) {
-  for (const node of nodes) {
-    if (node.type === "separator") continue;
-    if (node.type === "folder") {
-      if (node.index?.url) into.add(node.index.url);
-      collectUrls(node.children ?? [], into);
-      continue;
-    }
-    into.add(node.url);
-  }
-}
-
-export function crumbHrefs(url: string, pages: ReadonlySet<string>): { href: string; label: string; linked: boolean }[] {
-  if (url === "/") return [];
-  const crumbs = url.split("/").filter(Boolean);
-  return crumbs.map((label, index) => {
-    const href = `/${crumbs.slice(0, index + 1).join("/")}`;
-    const last = index === crumbs.length - 1;
-    return { href, label, linked: !last && pages.has(href) };
-  });
+export interface Crumb {
+  label: string;
+  href?: string;
 }
 
 function labelOf(name: ReactNode): string {
@@ -56,56 +40,115 @@ function labelOf(name: ReactNode): string {
   return "Page";
 }
 
-function TreeNodes({ nodes, url }: { nodes: Node[]; url: string }) {
+function findTrail(nodes: Node[], url: string, parents: Crumb[]): { trail: Crumb[]; name: string } | undefined {
+  for (const node of nodes) {
+    if (node.type === "separator") continue;
+    if (node.type === "page") {
+      if (node.url === url) return { trail: parents, name: labelOf(node.name) };
+      continue;
+    }
+    if (node.index?.url === url) return { trail: parents, name: labelOf(node.name) };
+    const hit = findTrail(node.children, url, [...parents, { label: labelOf(node.name), href: node.index?.url }]);
+    if (hit) return hit;
+  }
+  return undefined;
+}
+
+function nearestInTree(tree: Root, url: string): { at: string; trail: Crumb[]; name: string } | undefined {
+  for (let at = url; at !== ""; at = at.slice(0, at.lastIndexOf("/"))) {
+    const hit = findTrail(tree.children, at, []);
+    if (hit) return { at, ...hit };
+  }
+  return undefined;
+}
+
+export function crumbTrail(tree: Root, url: string): Crumb[] {
+  if (url === "/") return [];
+  const hit = nearestInTree(tree, url);
+  if (!hit) return [];
+  return hit.at === url ? hit.trail : [...hit.trail, { label: hit.name, href: hit.at }];
+}
+
+export function containsUrl(folder: Folder, url: string): boolean {
+  if (folder.index?.url === url) return true;
+  return folder.children.some((child) => (child.type === "folder" ? containsUrl(child, url) : child.type === "page" && child.url === url));
+}
+
+interface Current {
+  url: string;
+  exact: boolean;
+}
+
+function PageLink({ to, current, label }: { to: string; current: Current; label: string }) {
+  const here = to === current.url ? (current.exact ? "page" : "true") : undefined;
   return (
-    <ul>
-      {nodes.map((node, index) => {
-        if (node.type === "separator") {
-          return <li key={node.$id ?? `sep-${index}`}>{node.name ? labelOf(node.name) : null}</li>;
-        }
-        if (node.type === "folder") {
-          return (
-            <li key={node.$id ?? node.$ref?.folder ?? `folder-${index}`}>
-              <details open>
-                <summary>{labelOf(node.name)}</summary>
-                {node.index ? (
-                  <ul>
-                    <li>
-                      <Link to={node.index.url} aria-current={node.index.url === url ? "page" : undefined}>
-                        {labelOf(node.index.name)}
-                      </Link>
-                    </li>
-                  </ul>
-                ) : null}
-                <TreeNodes nodes={node.children} url={url} />
-              </details>
-            </li>
-          );
-        }
-        return (
-          <li key={node.$id ?? node.url}>
-            <Link to={node.url} aria-current={node.url === url ? "page" : undefined}>
-              {labelOf(node.name)}
-            </Link>
-          </li>
-        );
-      })}
-    </ul>
+    <Link to={to} aria-current={here}>
+      {label}
+    </Link>
   );
 }
 
-export function DocsShell({ title, description, url, tree, toc = [], previous, next, children }: DocsShellProps) {
+function TreeNodes({ nodes, current, depth }: { nodes: Node[]; current: Current; depth: number }) {
+  return nodes.map((node, index) => {
+    if (node.type === "separator") {
+      return <li key={node.$id ?? `sep-${index}`}>{node.name ? labelOf(node.name) : null}</li>;
+    }
+    if (node.type === "folder") {
+      const active = containsUrl(node, current.url);
+      return (
+        <li key={node.$id ?? node.$ref?.folder ?? `folder-${index}`} className={depth === 0 ? "docs-tree-section" : "docs-tree-folder"}>
+          <details open={active || node.defaultOpen === true}>
+            <summary data-active={active ? "" : undefined}>
+              <CaretRight className="docs-tree-caret" size={12} weight="bold" aria-hidden="true" />
+              <span>{labelOf(node.name)}</span>
+            </summary>
+            <ul className={depth === 0 ? "docs-tree-items" : "docs-tree-items docs-tree-nested"}>
+              {node.index ? (
+                <li>
+                  <PageLink to={node.index.url} current={current} label="Overview" />
+                </li>
+              ) : null}
+              <TreeNodes nodes={node.children} current={current} depth={depth + 1} />
+            </ul>
+          </details>
+        </li>
+      );
+    }
+    return (
+      <li key={node.$id ?? node.url}>
+        <PageLink to={node.url} current={current} label={node.url === "/" ? "Overview" : labelOf(node.name)} />
+      </li>
+    );
+  });
+}
+
+export function DocsShell({ title, description, url, tree, toc = [], crumbs: trail = [], previous, next, children }: DocsShellProps) {
   const navBox = useRef<HTMLInputElement>(null);
+  const sidebar = useRef<HTMLElement>(null);
+  const revealCurrent = () => {
+    const nav = sidebar.current;
+    if (!nav) return;
+    for (const summary of nav.querySelectorAll("summary[data-active]")) {
+      if (summary.parentElement instanceof HTMLDetailsElement) summary.parentElement.open = true;
+    }
+    const link = nav.querySelector<HTMLElement>("a[aria-current]");
+    if (!link) return;
+    const top = link.offsetTop;
+    if (top < nav.scrollTop || top + link.offsetHeight > nav.scrollTop + nav.clientHeight) {
+      nav.scrollTop = top - nav.clientHeight / 3;
+    }
+  };
   useEffect(() => {
     if (navBox.current) navBox.current.checked = false;
+    revealCurrent();
   }, [url]);
-  const pages = new Set<string>();
-  collectUrls(tree.children, pages);
-  const crumbs = crumbHrefs(url, pages);
+  const nearest = url === "/" ? undefined : nearestInTree(tree, url);
+  const current: Current = { url: nearest?.at ?? url, exact: !nearest || nearest.at === url };
+  const crumbs = [...crumbTrail(tree, url), ...trail];
 
   return (
     <div className="docs-shell">
-      <input ref={navBox} id="docs-nav" className="docs-nav-check" type="checkbox" />
+      <input ref={navBox} id="docs-nav" className="docs-nav-check" type="checkbox" onChange={(event) => event.currentTarget.checked && revealCurrent()} />
       <a className="docs-skip" href="#docs-content">
         Skip to content
       </a>
@@ -122,21 +165,24 @@ export function DocsShell({ title, description, url, tree, toc = [], previous, n
         <ThemeSwitcher />
       </header>
       <div className="docs-frame">
-        <nav className="docs-sidebar" aria-label="Sections">
-          <TreeNodes nodes={tree.children} url={url} />
+        <nav ref={sidebar} className="docs-sidebar" aria-label="Sections">
+          <ul className="docs-tree">
+            <TreeNodes nodes={tree.children} current={current} depth={0} />
+          </ul>
         </nav>
         <article className="docs-main" id="docs-content">
-          {crumbs.length > 0 ? (
+          {url !== "/" ? (
             <nav className="docs-crumbs" aria-label="Breadcrumb">
               <ol>
                 <li>
                   <Link to="/">Docs</Link>
                 </li>
-                {crumbs.map((crumb) => (
-                  <li key={crumb.href}>
-                    {crumb.linked ? <Link to={crumb.href}>{crumb.label}</Link> : <span aria-current={crumb.href === url ? "page" : undefined}>{crumb.label}</span>}
-                  </li>
+                {crumbs.map((crumb, index) => (
+                  <li key={`${index}-${crumb.label}`}>{crumb.href ? <Link to={crumb.href}>{crumb.label}</Link> : <span>{crumb.label}</span>}</li>
                 ))}
+                <li>
+                  <span aria-current="page">{title}</span>
+                </li>
               </ol>
             </nav>
           ) : null}
