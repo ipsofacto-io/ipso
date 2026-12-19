@@ -14,7 +14,8 @@ Use [How ipso works](docs-site/content/docs/explanation/architecture.mdx) as the
 
 - Use warm themed surfaces, ink outlines, soft charcoal gradients, restrained pink glows around focal points and a faint, fading dot grid. Keep labels on clear backgrounds. Use the official wordmark only when ipso itself is an actor.
 - Use `--rosa` and `--fucsia` for emphasis and incoming paths, `--menta-strong` for outgoing paths or success, and `--carminio` for failures. Use the theme variants, not fixed light-mode colors.
-- Use consistent vector line icons, fine connectors, deliberate arrowheads and visible junctions. Distinguish optional paths with dashes and explicit labels. Never rely on color or glow alone to convey meaning.
+- When a diagram names a tool, product or provider, use that project's official icon from local reviewed artwork and keep the product name visible beside the icon. Do not fetch vendor icons at runtime. Record the artwork notices with the figure. Use generic vector line icons only for unnamed concepts.
+- Use fine connectors, deliberate arrowheads and visible junctions. Distinguish optional paths with dashes and explicit labels. Never rely on color or glow alone to convey meaning.
 - Set labels and explanations in Instrument Sans. Reserve JetBrains Mono for commands, identifiers and short technical captions.
 
 ## Verify the result
