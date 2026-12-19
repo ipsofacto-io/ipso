@@ -392,7 +392,11 @@
 .sc-tl {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 14px;
+}
+
+.sc-tl-head {
+  padding-inline: 12px;
 }
 
 .sc-tl-head,
@@ -423,7 +427,6 @@
 .sc-tl-row {
   position: relative;
   padding: 12px;
-  margin: 0 -12px;
   border-radius: var(--radius-md);
 }
 
@@ -610,6 +613,16 @@
 
   .sc-tl-head > .sc-label,
   .sc-tl-from {
+    display: none;
+  }
+}
+
+@container (max-width: 320px) {
+  .sc-tl-axis {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .sc-tl-axis span:nth-child(even) {
     display: none;
   }
 }
@@ -863,6 +876,10 @@
   background: rgb(74, 66, 69);
 }
 
+.sc-term-bar img {
+  margin-left: auto;
+}
+
 .sc-term-bar span {
   margin-left: 8px;
   font-family: var(--font-mono);
@@ -910,6 +927,17 @@
 .sc-term-line[data-on="true"] .sc-typed {
   max-width: 60ch;
   transition: max-width 1920ms steps(60, end) 120ms;
+}
+
+@container (max-width: 600px) {
+  .sc-term-cmd, .sc-term-out, .sc-term-line[data-on="true"] .sc-typed {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .sc-term-line[data-on="true"] .sc-typed {
+    display: inline;
+  }
 }
 
 .sc-term-caret {

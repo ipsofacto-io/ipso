@@ -2,6 +2,7 @@ import { spawn } from "node:child_process";
 import { existsSync, writeFileSync } from "node:fs";
 import http from "node:http";
 import { setTimeout as delay } from "node:timers/promises";
+import { JSDOM } from "jsdom";
 import { checkText } from "./publication.mjs";
 
 const port = 8787;
@@ -68,6 +69,21 @@ function request(path, headers = {}) {
     req.on("error", reject);
     req.end();
   });
+}
+
+function checkDiagram(path, html) {
+  // Inspect server HTML, not the serialized router data or a syntax-highlighted code figure.
+  const article = JSDOM.fragment(html).querySelector("#docs-content .docs-prose");
+  const shared = article?.querySelector("picture.docs-guide-diagram source[srcset] + img[src]");
+  const supplemental = article?.querySelector("figure.docs-diagram");
+  if (shared && supplemental) throw new Error(`${path}: duplicate site and shared diagrams`);
+  if (shared?.getAttribute("alt")?.trim()) return;
+  const scene = article?.querySelector("figure.sc:has(.sc-stage) .sc-all");
+  if (scene?.querySelectorAll("li").length >= 2) return;
+  const figure = article?.querySelector("figure:is(.architecture-figure, .adoption-figure, .docs-diagram)");
+  if (!figure?.querySelector("figcaption")?.textContent.trim() || !figure.querySelector("svg, img")) {
+    throw new Error(`${path}: missing diagram or explanation in initial HTML`);
+  }
 }
 
 async function ready() {
@@ -157,6 +173,7 @@ try {
       }
       const text = await page.text();
       checkText(path, text);
+      if (accept === "text/html") checkDiagram(path, text);
       if (path === "/reference/api" && !text.includes("/reference/api/")) throw new Error(`no operation links in ${accept}`);
     }
   }

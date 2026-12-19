@@ -5,6 +5,8 @@ import { DocsPre } from "./blocks/code-block";
 
 import { CiFigure, CompilerFigure, DecisionFigure } from "./components/AdoptionFigures";
 import { ArchitectureFigure } from "./components/ArchitectureFigure";
+import { DiagramFigure } from "./components/diagrams/DiagramFigure";
+import type { Diagram } from "./components/diagrams/model";
 import { BitemporalScrubber } from "./components/interactive/BitemporalScrubber";
 import { EdrGateSimulator } from "./components/interactive/EdrGateSimulator";
 import { ScopeWaiverExplorer } from "./components/interactive/ScopeWaiverExplorer";
@@ -74,6 +76,11 @@ export const mdxComponents = {
   TerminalScene,
 };
 
-export function MdxContent({ Content }: { Content: (props: { components: typeof mdxComponents }) => ReactNode }) {
-  return <Content components={mdxComponents} />;
+export function MdxContent({ Content, diagram }: { Content: (props: { components: typeof mdxComponents }) => ReactNode; diagram?: Diagram }) {
+  return (
+    <>
+      {diagram && <DiagramFigure diagram={diagram} />}
+      <Content components={mdxComponents} />
+    </>
+  );
 }

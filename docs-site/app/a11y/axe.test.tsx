@@ -10,6 +10,9 @@ import { describe, expect, it } from "vitest";
 
 import { CiFigure, CompilerFigure, DecisionFigure } from "../components/AdoptionFigures";
 import { ArchitectureFigure } from "../components/ArchitectureFigure";
+import { DiagramFigure } from "../components/diagrams/DiagramFigure";
+import { guides } from "../components/diagrams/guides";
+import { reference as referenceFigures } from "../components/diagrams/reference";
 import { BitemporalScrubber } from "../components/interactive/BitemporalScrubber";
 import { EdrGateSimulator } from "../components/interactive/EdrGateSimulator";
 import { ScopeWaiverExplorer } from "../components/interactive/ScopeWaiverExplorer";
@@ -103,6 +106,11 @@ describe("the document shell", () => {
         <ArchitectureFigure />
         <CiFigure />
         <CompilerFigure />
+        <DiagramFigure diagram={guides["/how-to"]} />
+        <DiagramFigure diagram={guides["/how-to/terraform-plan"]} />
+        <DiagramFigure diagram={guides["/explanation/waivers"]} />
+        <DiagramFigure diagram={guides["/explanation/trust"]} />
+        <DiagramFigure diagram={referenceFigures["/reference/server/roles"]} />
         <DecisionFigure />
         <EdrGateSimulator />
         <BitemporalScrubber />

@@ -1,5 +1,6 @@
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 import { auditAnswers } from "./bitemporal";
@@ -11,6 +12,15 @@ import { dwellMs } from "./Scene";
 import { HookScene, PipelineScene, ScopeScene, TerminalScene, TimelineScene } from "./scenes";
 
 describe("interactive blocks", () => {
+  it("serves completed scenes without requiring JavaScript to reveal the outcome", () => {
+    for (const Picture of [PipelineScene, HookScene, TerminalScene, ScopeScene, TimelineScene]) {
+      const html = renderToStaticMarkup(<Picture />);
+      const doc = new DOMParser().parseFromString(html, "text/html");
+      expect(doc.querySelectorAll(".sc-all li").length).toBeGreaterThanOrEqual(4);
+      expect(doc.querySelector('.sc-reveal[data-on="false"], .sc-controls')).toBeNull();
+    }
+  });
+
   it("answers the five questions from two dates without rewriting the record", () => {
     expect(auditAnswers("2026-02-01", "2026-01-15").q1.short).toBe("Nothing in force");
     const before = auditAnswers("2026-10-01", "2026-06-01");

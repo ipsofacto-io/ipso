@@ -92,7 +92,7 @@ function Fork({ direction }: { direction: "in" | "out" }) {
     <div className={`arch-fork arch-${direction}`} aria-hidden="true">
       <svg viewBox="0 0 100 100" preserveAspectRatio="none" focusable="false">
         <path className="arch-horizontal" d="M0 25H14C50 25 38 50 70 50H100M0 75H14C50 75 38 50 70 50" />
-        <path className="arch-vertical" d="M25 0V9C25 46 50 29 50 66V100M75 0V9C75 46 50 29 50 66" />
+        <path className="arch-vertical" d="M25 0V16C25 46 50 29 50 66V100M75 0V16C75 46 50 29 50 66" />
       </svg>
       <span />
     </div>

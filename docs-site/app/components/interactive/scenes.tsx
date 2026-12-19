@@ -318,6 +318,8 @@ export function TerminalScene() {
           <i />
           <i />
           <span>shell</span>
+          <img src="/tools/go.svg" alt="" width="38" height="15" />
+          <span>Go install</span>
         </div>
         <div className="sc-term-body">
           {terminalLines.map((line, lineIndex) => (

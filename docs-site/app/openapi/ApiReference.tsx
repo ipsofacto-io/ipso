@@ -1,8 +1,40 @@
 import { useState } from "react";
 
 import { DocsCode } from "../blocks/code-block";
+import { DiagramFigure } from "../components/diagrams/DiagramFigure";
+import type { Diagram, Point } from "../components/diagrams/model";
 import type { ApiGroup, ApiOperation } from "./model";
 import { groupUrl, operationUrl, sections, type ApiListing } from "./navigation";
+import { operationPurpose } from "./operation-purpose";
+
+const apiMap: Diagram = {
+  kind: "map", root: "Which question should the request answer?",
+  caption: "Choose a resource group first, then filter by method or path to find the call.",
+  branches: [
+    { title: "What applies?", detail: "Registry for decisions and scopes. Review for pending proposals.", icon: "book" },
+    { title: "What happened?", detail: "Verification for results. Audit for past decisions. Audit log for actions.", icon: "search" },
+    { title: "Who has access?", detail: "Identity for invitations and role grants.", icon: "user" },
+    { title: "Need a copy?", detail: "Export for encrypted tenant archives.", icon: "archive" },
+  ],
+};
+
+function OperationFigure({ operation }: { operation: ApiOperation }) {
+  const purpose = operationPurpose[operation.operationId];
+  const results = operation.responses.filter(({ status }) => /^2\d\d$/.test(status));
+  // Unreviewed operations must fail the sitemap check, not show a guessed outcome.
+  if (!purpose || !results.length || results.length > 2) return null;
+  const input: Point = { title: "Request", detail: purpose.input, icon: "file" };
+  const action: Point = { title: operation.method.toUpperCase(), detail: operation.path, icon: "server" };
+  const [first, second] = results.map(({ status, description }): Point => ({
+    title: `HTTP ${status}`,
+    detail: description.replaceAll("`", ""),
+    icon: status === "202" ? "clock" : "check",
+  }));
+  return <DiagramFigure diagram={second
+    ? { kind: "fork", caption: purpose.benefit, single: input, action, pair: [first, second] }
+    : { kind: "sequence", caption: purpose.benefit, points: [input, action, first] }
+  } />;
+}
 
 function Method({ method }: { method: string }) {
   return <span className={`docs-method docs-method-${method}`}>{method.toUpperCase()}</span>;
@@ -17,6 +49,7 @@ export function ApiOperationList({ groups, operations }: { groups: ApiGroup[]; o
   return (
     <div className="docs-api">
       <p>Every route of the control plane, grouped by resource. The tenant comes from the credential. There is no browser try-it on this site.</p>
+      <DiagramFigure diagram={apiMap} />
       <div className="docs-api-filter">
         <label htmlFor="docs-api-filter">Filter operations</label>
         <input
@@ -67,6 +100,7 @@ export function ApiOperationDetail({ operation, group }: { operation: ApiOperati
         <a href={groupUrl(group)}>{group.title} operations</a>
       </p>
       {operation.description ? <p>{operation.description}</p> : null}
+      <OperationFigure operation={operation} />
       <h2 id="auth">Auth and role</h2>
       <div className="docs-table">
         <table>
