@@ -53,6 +53,8 @@ export interface DocLinkContext {
   repository: string;
   commit: string;
   pages: ReadonlyMap<string, string>;
+  /** Only local images selected for this guide are published. */
+  image?: (href: string) => string;
   preface?: string;
   /** License text that follows the guide, so the chapters stay first. */
   closing?: string;
@@ -363,7 +365,13 @@ export function resolveDocHref(href: string, links: DocLinkContext): string {
 
 function rewriteChunk(chunk: string, links: DocLinkContext): string {
   return chunk.replace(/(!?\[[^\]]*])\(([^)\s]+)\)/g, (match, label: string, href: string) => {
-    if (!isSafeHref(href)) return label.startsWith("!") ? label.slice(2, -1) || "image" : `${label}(#)`;
+    if (label.startsWith("!")) {
+      const alt = label.slice(2, -1).trim();
+      if (!isSafeHref(href) || !links.image) return alt || "image";
+      if (!alt) throw new Error(`Missing diagram description in ${links.sourcePath}`);
+      return `${label}(${links.image(href)})`;
+    }
+    if (!isSafeHref(href)) return `${label}(#)`;
     const resolved = resolveDocHref(href, links);
     return resolved === href ? match : `${label}(${resolved})`;
   });

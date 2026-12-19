@@ -1783,6 +1783,23 @@
   }
 }
 
+/* Give each step a full touch target even beside the replay and arrow buttons. */
+@media (max-width: 390px) {
+  .sc-controls {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+  }
+
+  .sc-play {
+    justify-self: start;
+  }
+
+  .sc-segs {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .sc *,
   .sc *::before,

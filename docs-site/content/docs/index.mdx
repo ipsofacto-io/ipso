@@ -1,20 +1,25 @@
 ---
 title: "ipso docs"
-description: "Tutorials, how-to guides, reference, and explanation for verifiable engineering decisions."
+description: "Connect engineering decisions to checks in your repository. Learn what runs offline, how ipso fits into CI and when to use it."
 ---
 
-ipso turns Engineering Decision Records into checks a person can verify. These docs follow the Diátaxis split: tutorials to learn, how-to guides for a task, reference for the exact surface, and explanation for the model.
+ipso connects a team decision to the checks that enforce it. For example, you can reject a public ACL on a log bucket or stop Orders from importing Billing's private code. Run both checks locally or in CI without an ipso account or server.
 
-The five-minute path is the [quickstart](/tutorials/quickstart): install the CLI, run `ipso init`, add one Engineering Decision Record under `docs/decisions/`, then `ipso check` until that file prints `: ok`.
+Try the [five-minute quickstart](/tutorials/quickstart) to validate your first Engineering Decision Record (EDR).
+
+## Before you install
+
+- [From ADRs to EDRs](/explanation/adr-to-edr): what to add to an existing decision and how to connect a rule.
+- [How ipso works](/explanation/architecture): what runs offline, what contacts a service and what can block a merge.
+- [When to use ipso and alternatives](/explanation/alternatives): compare direct checks, other tools and the evidence each workflow needs.
 
 <PipelineScene />
 
-## Start here
+## Put a decision to work
 
-- [Five-minute quickstart](/tutorials/quickstart)
 - [First agent hook](/tutorials/first-hook) (after the quickstart)
 - [Gate a Terraform plan](/how-to/terraform-plan)
 - [CLI reference](/reference/cli/cli-reference)
 - [Control plane API](/reference/api)
-- [EDR specification](/reference/edr/v1.1)
+- [EDR v1.2 specification](/reference/edr/v1.2)
 - [Bitemporality](/explanation/bitemporality)

@@ -21,7 +21,7 @@ export const links = () => [
 export function meta() {
   return [
     { title: "ipso docs" },
-    { name: "description", content: "Verifiable decisions for AI agents." },
+    { name: "description", content: "Connect engineering decisions to checks that run locally and in CI." },
     { property: "og:title", content: "ipso docs" },
     { property: "og:image", content: "/og-image.png" },
     { name: "theme-color", content: "#fbf2f3" },

@@ -1,7 +1,7 @@
 {
   "name": "ipso",
   "short_name": "ipso",
-  "description": "Verifiable decisions for AI agents. Not ipse dixit. Ipso facto.",
+  "description": "Connect engineering decisions to checks that run locally and in CI.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#FBF2F3",

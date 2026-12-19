@@ -27,6 +27,7 @@ interface Copy {
   from: string;
   to: string;
   mode: "doc" | "example" | "raw";
+  diagram?: string;
 }
 
 const copies: Copy[] = [
@@ -44,17 +45,17 @@ const copies: Copy[] = [
   { repo: "ipso", from: "docs/eslint-rules.md", to: "content/docs/how-to/cli/eslint-rules.mdx", mode: "doc" },
   { repo: "ipso", from: "docs/semgrep-templates.md", to: "content/docs/how-to/cli/semgrep-templates.mdx", mode: "doc" },
   { repo: "ipso", from: "docs/archunit-rules.md", to: "content/docs/how-to/cli/archunit-rules.mdx", mode: "doc" },
-  { repo: "ipso", from: "docs/deliver.md", to: "content/docs/how-to/cli/deliver.mdx", mode: "doc" },
+  { repo: "ipso", from: "docs/deliver.md", to: "content/docs/how-to/cli/deliver.mdx", mode: "doc", diagram: "deliver" },
   { repo: "ipso", from: "docs/cli-reference.md", to: "content/docs/reference/cli/cli-reference.mdx", mode: "doc" },
   { repo: "ipso", from: "docs/mcp.md", to: "content/docs/reference/cli/mcp.mdx", mode: "doc" },
   { repo: "ipso", from: "docs/sarif.md", to: "content/docs/reference/cli/sarif.mdx", mode: "doc" },
   { repo: "ipso", from: "docs/security.md", to: "content/docs/reference/cli/security.mdx", mode: "doc" },
   { repo: "ipso-server", from: "docs/install.md", to: "content/docs/how-to/server/install.mdx", mode: "doc" },
   { repo: "ipso-server", from: "docs/local-stack.md", to: "content/docs/how-to/server/local-stack.mdx", mode: "doc" },
-  { repo: "ipso-server", from: "docs/github-app.md", to: "content/docs/how-to/server/github-app.mdx", mode: "doc" },
-  { repo: "ipso-server", from: "docs/hcp-terraform-run-task.md", to: "content/docs/how-to/server/hcp-terraform-run-task.mdx", mode: "doc" },
+  { repo: "ipso-server", from: "docs/github-app.md", to: "content/docs/how-to/server/github-app.mdx", mode: "doc", diagram: "github-app" },
+  { repo: "ipso-server", from: "docs/hcp-terraform-run-task.md", to: "content/docs/how-to/server/hcp-terraform-run-task.mdx", mode: "doc", diagram: "hcp-run-task" },
   { repo: "ipso-server", from: "docs/login.md", to: "content/docs/how-to/server/login.mdx", mode: "doc" },
-  { repo: "ipso-server", from: "docs/architecture.md", to: "content/docs/reference/server/architecture.mdx", mode: "doc" },
+  { repo: "ipso-server", from: "docs/architecture.md", to: "content/docs/reference/server/architecture.mdx", mode: "doc", diagram: "control-plane" },
   { repo: "ipso-server", from: "docs/roles.md", to: "content/docs/reference/server/roles.mdx", mode: "doc" },
   { repo: "ipso-server", from: "docs/tenants.md", to: "content/docs/reference/server/tenants.mdx", mode: "doc" },
   { repo: "ipso-server", from: "docs/database.md", to: "content/docs/reference/server/database.mdx", mode: "doc" },
@@ -64,6 +65,7 @@ const copies: Copy[] = [
   { repo: "ipso-server", from: "docs/telemetry.md", to: "content/docs/reference/server/telemetry.mdx", mode: "doc" },
   { repo: "ipso-server", from: "docs/evals.md", to: "content/docs/reference/server/evals.mdx", mode: "doc" },
   { repo: "ipso-server", from: "api/openapi.yaml", to: "content/synced/ipso-server/api/openapi.yaml", mode: "raw" },
+  { repo: "edr-spec", from: "spec/edr-v1.2.md", to: "content/docs/reference/edr/v1.2.mdx", mode: "doc" },
   { repo: "edr-spec", from: "spec/edr-v1.1.md", to: "content/docs/reference/edr/v1.1.mdx", mode: "doc" },
   { repo: "edr-spec", from: "spec/edr-v1.0.md", to: "content/docs/reference/edr/v1.0.mdx", mode: "doc" },
   { repo: "edr-spec", from: "spec/edr-v0.2.md", to: "content/docs/reference/edr/v0.2.mdx", mode: "doc" },
@@ -71,6 +73,7 @@ const copies: Copy[] = [
   { repo: "edr-spec", from: "examples/01-tls-on-public-ingress.md", to: "content/docs/reference/edr/examples/tls-on-public-ingress.mdx", mode: "example" },
   { repo: "edr-spec", from: "examples/05-public-read-buckets.md", to: "content/docs/reference/edr/examples/public-read-buckets.mdx", mode: "example" },
   { repo: "edr-spec", from: "examples/09-import-boundaries.md", to: "content/docs/reference/edr/examples/import-boundaries.mdx", mode: "example" },
+  { repo: "edr-spec", from: "schema/edr-v1.2.schema.json", to: "public/schema/edr-v1.2.schema.json", mode: "raw" },
   { repo: "edr-spec", from: "schema/edr-v1.1.schema.json", to: "public/schema/edr-v1.1.schema.json", mode: "raw" },
   { repo: "edr-spec", from: "schema/edr-v1.0.schema.json", to: "public/schema/edr-v1.0.schema.json", mode: "raw" },
   { repo: "edr-spec", from: "schema/edr-v0.2.schema.json", to: "public/schema/edr-v0.2.schema.json", mode: "raw" },
@@ -95,7 +98,7 @@ const folderMeta: Record<string, { title: string; pages: string[] }> = {
   },
   "content/docs/reference/edr": {
     title: "EDR specification",
-    pages: ["v1.1", "v1.0", "v0.2", "migrating", "schemas", "examples"],
+    pages: ["v1.2", "v1.1", "v1.0", "v0.2", "migrating", "schemas", "examples"],
   },
   "content/docs/reference/edr/examples": {
     title: "Examples",
@@ -147,11 +150,12 @@ function readCopy(sources: Sources, copy: Copy): Buffer {
 function schemaPage(): string {
   return `---
 title: "JSON Schema"
-description: "JSON Schema files for EDR v1.1, v1.0, and v0.2."
+description: "JSON Schema files for EDR v1.2, v1.1, v1.0, and v0.2."
 ---
 
 The schema files are served from this site.
 
+- [EDR v1.2](/schema/edr-v1.2.schema.json)
 - [EDR v1.1](/schema/edr-v1.1.schema.json)
 - [EDR v1.0](/schema/edr-v1.0.schema.json)
 - [EDR v0.2](/schema/edr-v0.2.schema.json)
@@ -191,9 +195,19 @@ export function planFiles(sources = loadPins()): PlannedFile[] {
     if (copy.mode !== "raw") pages.set(copy.from, siteUrl(copy.to));
   }
   const planned: PlannedFile[] = [];
+  const diagrams = new Set<Copy>();
   for (const copy of copies) {
     const bytes = readCopy(sources, copy);
-    const body = copy.mode === "raw" ? bytes : Buffer.from(wrapMarkdown(bytes.toString("utf8"), copy.mode, copy.mode === "doc" ? linkContext(sources, copy, pages) : undefined));
+    const links = copy.mode === "doc" ? linkContext(sources, copy, pages) : undefined;
+    if (links && copy.diagram) {
+      const path = `diagrams/${copy.diagram}.svg`;
+      links.image = (href) => {
+        if (href !== path) throw new Error(`Unexpected image in ${copy.from}: ${href}`);
+        diagrams.add(copy);
+        return `/diagrams/${copy.repo}/${copy.diagram}.svg`;
+      };
+    }
+    const body = copy.mode === "raw" ? bytes : Buffer.from(wrapMarkdown(bytes.toString("utf8"), copy.mode, links));
     planned.push({ path: copy.to, bytes: body });
     if (copy.mode !== "raw") {
       const synced = copy.to.replace(/^content\/docs\//, "content/synced/");
@@ -203,7 +217,17 @@ export function planFiles(sources = loadPins()): PlannedFile[] {
   planned.push({ path: "content/docs/reference/edr/schemas.mdx", bytes: Buffer.from(schemaPage()) });
   const license = readPinned(repoDir("ipso-server"), sources["ipso-server"].commit, "LICENSE");
   const notice = Buffer.from(serverNotice(sources["ipso-server"].commit));
-  for (const dir of ["content/synced/ipso-server", "content/synced/how-to/server", "content/synced/reference/server"]) {
+  // A pinned guide may predate its illustration. Read both layouts only when it references one.
+  for (const { repo, diagram } of diagrams) {
+    for (const suffix of [".svg", "-narrow.svg"]) {
+      const from = `docs/diagrams/${diagram}${suffix}`;
+      const to = `public/diagrams/${repo}/${diagram}${suffix}`;
+      planned.push({ path: to, bytes: readCopy(sources, { repo, from, to, mode: "raw" }) });
+    }
+  }
+  const serverDirs = ["content/synced/ipso-server", "content/synced/how-to/server", "content/synced/reference/server"];
+  if (Array.from(diagrams).some(({ repo }) => repo === "ipso-server")) serverDirs.push("public/diagrams/ipso-server");
+  for (const dir of serverDirs) {
     planned.push({ path: `${dir}/LICENSE`, bytes: license });
     planned.push({ path: `${dir}/NOTICE.md`, bytes: notice });
   }
@@ -229,7 +253,7 @@ export function planFiles(sources = loadPins()): PlannedFile[] {
   return planned;
 }
 
-const ownedDirs = ["content/synced", "public/schema", ...Object.keys(folderMeta)];
+const ownedDirs = ["content/synced", "public/schema", "public/diagrams", ...Object.keys(folderMeta)];
 
 function listFiles(dir: string): string[] {
   const out: string[] = [];
@@ -278,16 +302,17 @@ function writePlanned(planned: PlannedFile[]): void {
   }
 }
 
-const check = process.argv.includes("--check");
-const planned = planFiles();
-if (check) {
-  const problems = checkOwned(planned);
-  if (problems.length > 0) {
-    console.error(problems.join("\n"));
-    process.exit(1);
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const planned = planFiles();
+  if (process.argv.includes("--check")) {
+    const problems = checkOwned(planned);
+    if (problems.length > 0) {
+      console.error(problems.join("\n"));
+      process.exit(1);
+    }
+    console.log(`sync ok: ${planned.length} files match the pins`);
+  } else {
+    writePlanned(planned);
+    console.log(`synced ${planned.length} files`);
   }
-  console.log(`sync ok: ${planned.length} files match the pins`);
-} else {
-  writePlanned(planned);
-  console.log(`synced ${planned.length} files`);
 }

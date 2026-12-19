@@ -8,10 +8,13 @@ import type { ReactNode } from "react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { describe, expect, it } from "vitest";
 
+import { CiFigure, CompilerFigure, DecisionFigure } from "../components/AdoptionFigures";
+import { ArchitectureFigure } from "../components/ArchitectureFigure";
 import { BitemporalScrubber } from "../components/interactive/BitemporalScrubber";
 import { EdrGateSimulator } from "../components/interactive/EdrGateSimulator";
 import { ScopeWaiverExplorer } from "../components/interactive/ScopeWaiverExplorer";
 import { HookScene, PipelineScene, ScopeScene, TerminalScene, TimelineScene } from "../components/interactive/scenes";
+import { mdxComponents } from "../mdx";
 import { DocsShell } from "../shell/DocsShell";
 
 const RULES: axe.RunOptions = {
@@ -61,11 +64,26 @@ describe("the document shell", () => {
     expect(reported(await axe.run(document, RULES))).toEqual([]);
   });
 
-  it("has no WCAG 2.2 A or AA violations in the three interactive blocks and the five scenes", async () => {
+  it("gives both widths of a guide diagram one accessible description", () => {
+    const Image = mdxComponents.img;
+    const description = "Approved checks reach the repository before compilation.";
+    render(<Image src="/diagrams/ipso/deliver.svg" alt={description} />);
+    const image = screen.getByRole("img", { name: description });
+    expect(image).toHaveAttribute("src", "/diagrams/ipso/deliver.svg");
+    const narrow = image.closest("picture")?.querySelector("source");
+    expect(narrow).toHaveAttribute("srcset", "/diagrams/ipso/deliver-narrow.svg");
+    expect(narrow).toHaveAttribute("media", "(max-width: 640px)");
+  });
+
+  it("has no WCAG 2.2 A or AA violations in the figures, interactive blocks and scenes", async () => {
     document.documentElement.lang = "en";
     document.title = "ipso docs";
     renderAt(
       <div>
+        <ArchitectureFigure />
+        <CiFigure />
+        <CompilerFigure />
+        <DecisionFigure />
         <EdrGateSimulator />
         <BitemporalScrubber />
         <ScopeWaiverExplorer />

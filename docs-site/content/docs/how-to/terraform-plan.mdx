@@ -18,7 +18,7 @@ A plan can introduce a resource the decision forbids. Reviewing the plan by eye 
 ## Solution
 
 1. Write the EDR with `engine: opa` and `target: terraform-plan`. A built-in template uses `ref: ipso:<id>`, for example `ipso:aws/s3-no-public-acl`. The template list is [Terraform plan templates](/how-to/cli/templates).
-2. Run `ipso compile`. That writes `.ipso/build/`.
+2. Run `ipso compile` to write the checks to `.ipso/build/`. See [how compilation and evaluation use different inputs](/how-to/compilers#prepare-and-evaluate).
 3. Produce a plan JSON with `terraform show -json` or `tofu show -json`.
 4. Run `ipso check plan plan.json`.
 
