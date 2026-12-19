@@ -24,6 +24,7 @@ export interface DocsShellProps {
   url: string;
   tree: Root;
   toc?: TocItem[];
+  crumbs?: Crumb[];
   previous?: Neighbour;
   next?: Neighbour;
   children: ReactNode;
@@ -53,13 +54,19 @@ function findTrail(nodes: Node[], url: string, parents: Crumb[]): { trail: Crumb
   return undefined;
 }
 
-export function crumbTrail(tree: Root, url: string): Crumb[] {
-  if (url === "/") return [];
+function nearestInTree(tree: Root, url: string): { at: string; trail: Crumb[]; name: string } | undefined {
   for (let at = url; at !== ""; at = at.slice(0, at.lastIndexOf("/"))) {
     const hit = findTrail(tree.children, at, []);
-    if (hit) return at === url ? hit.trail : [...hit.trail, { label: hit.name, href: at }];
+    if (hit) return { at, ...hit };
   }
-  return [];
+  return undefined;
+}
+
+export function crumbTrail(tree: Root, url: string): Crumb[] {
+  if (url === "/") return [];
+  const hit = nearestInTree(tree, url);
+  if (!hit) return [];
+  return hit.at === url ? hit.trail : [...hit.trail, { label: hit.name, href: hit.at }];
 }
 
 export function containsUrl(folder: Folder, url: string): boolean {
@@ -67,21 +74,27 @@ export function containsUrl(folder: Folder, url: string): boolean {
   return folder.children.some((child) => (child.type === "folder" ? containsUrl(child, url) : child.type === "page" && child.url === url));
 }
 
-function PageLink({ to, url, label }: { to: string; url: string; label: string }) {
+interface Current {
+  url: string;
+  exact: boolean;
+}
+
+function PageLink({ to, current, label }: { to: string; current: Current; label: string }) {
+  const here = to === current.url ? (current.exact ? "page" : "true") : undefined;
   return (
-    <Link to={to} aria-current={to === url ? "page" : undefined}>
+    <Link to={to} aria-current={here}>
       {label}
     </Link>
   );
 }
 
-function TreeNodes({ nodes, url, depth }: { nodes: Node[]; url: string; depth: number }) {
+function TreeNodes({ nodes, current, depth }: { nodes: Node[]; current: Current; depth: number }) {
   return nodes.map((node, index) => {
     if (node.type === "separator") {
       return <li key={node.$id ?? `sep-${index}`}>{node.name ? labelOf(node.name) : null}</li>;
     }
     if (node.type === "folder") {
-      const active = containsUrl(node, url);
+      const active = containsUrl(node, current.url);
       return (
         <li key={node.$id ?? node.$ref?.folder ?? `folder-${index}`} className={depth === 0 ? "docs-tree-section" : "docs-tree-folder"}>
           <details open={active || node.defaultOpen === true}>
@@ -92,10 +105,10 @@ function TreeNodes({ nodes, url, depth }: { nodes: Node[]; url: string; depth: n
             <ul className={depth === 0 ? "docs-tree-items" : "docs-tree-items docs-tree-nested"}>
               {node.index ? (
                 <li>
-                  <PageLink to={node.index.url} url={url} label="Overview" />
+                  <PageLink to={node.index.url} current={current} label="Overview" />
                 </li>
               ) : null}
-              <TreeNodes nodes={node.children} url={url} depth={depth + 1} />
+              <TreeNodes nodes={node.children} current={current} depth={depth + 1} />
             </ul>
           </details>
         </li>
@@ -103,30 +116,39 @@ function TreeNodes({ nodes, url, depth }: { nodes: Node[]; url: string; depth: n
     }
     return (
       <li key={node.$id ?? node.url}>
-        <PageLink to={node.url} url={url} label={node.url === "/" ? "Overview" : labelOf(node.name)} />
+        <PageLink to={node.url} current={current} label={node.url === "/" ? "Overview" : labelOf(node.name)} />
       </li>
     );
   });
 }
 
-export function DocsShell({ title, description, url, tree, toc = [], previous, next, children }: DocsShellProps) {
+export function DocsShell({ title, description, url, tree, toc = [], crumbs: trail = [], previous, next, children }: DocsShellProps) {
   const navBox = useRef<HTMLInputElement>(null);
   const sidebar = useRef<HTMLElement>(null);
-  useEffect(() => {
-    if (navBox.current) navBox.current.checked = false;
+  const revealCurrent = () => {
     const nav = sidebar.current;
-    const current = nav?.querySelector<HTMLElement>('[aria-current="page"]');
-    if (!nav || !current) return;
-    const top = current.offsetTop;
-    if (top < nav.scrollTop || top + current.offsetHeight > nav.scrollTop + nav.clientHeight) {
+    if (!nav) return;
+    for (const summary of nav.querySelectorAll("summary[data-active]")) {
+      if (summary.parentElement instanceof HTMLDetailsElement) summary.parentElement.open = true;
+    }
+    const link = nav.querySelector<HTMLElement>("a[aria-current]");
+    if (!link) return;
+    const top = link.offsetTop;
+    if (top < nav.scrollTop || top + link.offsetHeight > nav.scrollTop + nav.clientHeight) {
       nav.scrollTop = top - nav.clientHeight / 3;
     }
+  };
+  useEffect(() => {
+    if (navBox.current) navBox.current.checked = false;
+    revealCurrent();
   }, [url]);
-  const crumbs = crumbTrail(tree, url);
+  const nearest = url === "/" ? undefined : nearestInTree(tree, url);
+  const current: Current = { url: nearest?.at ?? url, exact: !nearest || nearest.at === url };
+  const crumbs = [...crumbTrail(tree, url), ...trail];
 
   return (
     <div className="docs-shell">
-      <input ref={navBox} id="docs-nav" className="docs-nav-check" type="checkbox" />
+      <input ref={navBox} id="docs-nav" className="docs-nav-check" type="checkbox" onChange={(event) => event.currentTarget.checked && revealCurrent()} />
       <a className="docs-skip" href="#docs-content">
         Skip to content
       </a>
@@ -145,7 +167,7 @@ export function DocsShell({ title, description, url, tree, toc = [], previous, n
       <div className="docs-frame">
         <nav ref={sidebar} className="docs-sidebar" aria-label="Sections">
           <ul className="docs-tree">
-            <TreeNodes nodes={tree.children} url={url} depth={0} />
+            <TreeNodes nodes={tree.children} current={current} depth={0} />
           </ul>
         </nav>
         <article className="docs-main" id="docs-content">

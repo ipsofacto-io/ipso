@@ -78,8 +78,10 @@ const text: [string, string, string][] = [
   ["search results and code headings", "--ink-muted", "--surface-raised"],
   ["empty table of contents", "--ink-muted", "--surface"],
   ["GET and code", "--ink", "--surface-sunken"],
-  ["write methods", "--fucsia", "--rosa-soft"],
-  ["delete method", "--carminio", "--surface-sunken"],
+  ["write method badge", "--fucsia", "--rosa-soft"],
+  ["delete method badge", "--carminio", "--carminio-soft"],
+  ["filter placeholder", "--ink-muted", "--surface-raised"],
+  ["filter count and group intro", "--ink-muted", "--surface"],
   ["verified notice", "--menta-strong", "--menta-soft"],
   ["valid-time label", "--surface", "--ink"],
 ];

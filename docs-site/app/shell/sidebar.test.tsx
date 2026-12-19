@@ -1,6 +1,6 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import type { Root } from "fumadocs-core/page-tree";
-import { createMemoryRouter, RouterProvider } from "react-router";
+import { createMemoryRouter, MemoryRouter, RouterProvider } from "react-router";
 import { describe, expect, it } from "vitest";
 
 import { DocsShell } from "./DocsShell";
@@ -15,6 +15,7 @@ const tree: Root = {
       defaultOpen: true,
       index: { type: "page", name: "Reference", url: "/reference" },
       children: [
+        { type: "page", name: "Control plane API", url: "/reference/api" },
         {
           type: "folder",
           name: "CLI reference",
@@ -39,17 +40,16 @@ const tree: Root = {
   ],
 };
 
+function shellAt(url: string, title: string) {
+  return (
+    <DocsShell title={title} url={url} tree={tree}>
+      <p>Body.</p>
+    </DocsShell>
+  );
+}
+
 function renderAt(url: string, title: string) {
-  const router = createMemoryRouter([
-    {
-      path: "*",
-      element: (
-        <DocsShell title={title} url={url} tree={tree}>
-          <p>Body.</p>
-        </DocsShell>
-      ),
-    },
-  ]);
+  const router = createMemoryRouter([{ path: "*", element: shellAt(url, title) }]);
   return render(<RouterProvider router={router} />);
 }
 
@@ -83,6 +83,50 @@ describe("the sidebar tree", () => {
     const sidebar = screen.getByRole("navigation", { name: "Sections" });
     expect(within(sidebar).getByRole("link", { name: "Overview", current: "page" })).toHaveAttribute("href", "/reference");
     expect(within(sidebar).queryByRole("link", { name: "Reference" })).toBeNull();
+  });
+
+  it("reopens a section the reader collapsed when the next page is inside it", () => {
+    const view = render(<MemoryRouter>{shellAt("/reference/cli/sarif", "SARIF output")}</MemoryRouter>);
+    const reference = folder("Reference");
+    reference.open = false;
+    view.rerender(<MemoryRouter>{shellAt("/reference/edr/examples/public-read-buckets", "Public-read buckets")}</MemoryRouter>);
+    expect(folder("Reference")).toBe(reference);
+    expect(reference.open).toBe(true);
+  });
+
+  it("marks the nearest tree page on a generated page that is not in the tree", () => {
+    renderAt("/reference/api/list-decisions", "List decisions");
+    const sidebar = screen.getByRole("navigation", { name: "Sections" });
+    expect(within(sidebar).getByRole("link", { name: "Control plane API" })).toHaveAttribute("aria-current", "true");
+    expect(folder("Reference").querySelector(":scope > summary")).toHaveAttribute("data-active");
+  });
+
+  it("scrolls the current page into the drawer when the menu opens", () => {
+    renderAt("/reference/edr/examples/public-read-buckets", "Public-read buckets");
+    const nav = screen.getByRole("navigation", { name: "Sections" });
+    const link = within(nav).getByRole("link", { current: "page" });
+    Object.defineProperty(nav, "clientHeight", { configurable: true, value: 300 });
+    Object.defineProperty(link, "offsetTop", { configurable: true, value: 900 });
+    nav.scrollTop = 0;
+    fireEvent.click(screen.getByRole("checkbox", { name: "Menu" }));
+    expect(nav.scrollTop).toBe(800);
+  });
+
+  it("adds page crumbs between the tree trail and the title", () => {
+    const router = createMemoryRouter([
+      {
+        path: "*",
+        element: (
+          <DocsShell title="List decisions" url="/reference/api/list_decisions" tree={tree} crumbs={[{ label: "Registry", href: "/reference/api#registry" }]}>
+            <p>Body.</p>
+          </DocsShell>
+        ),
+      },
+    ]);
+    render(<RouterProvider router={router} />);
+    const crumbs = screen.getByRole("navigation", { name: "Breadcrumb" });
+    expect(within(crumbs).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Docs", "Reference", "Control plane API", "Registry", "List decisions"]);
+    expect(within(crumbs).getByRole("link", { name: "Registry" })).toHaveAttribute("href", "/reference/api#registry");
   });
 
   it("shows the sidebar titles in the breadcrumb", () => {

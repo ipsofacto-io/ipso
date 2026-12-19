@@ -2,7 +2,7 @@ import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "n
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import type { ApiOperation } from "../app/openapi/model.ts";
+import type { ApiOperation, ApiReferenceData } from "../app/openapi/model.ts";
 import type { IndexedPage } from "../app/search.ts";
 import { cleanMarkdown, pageUrl } from "./markdown.ts";
 
@@ -73,16 +73,16 @@ const pages: IndexedPage[] = walk(docsDir).map((file) => {
 
 const license = readFileSync(join(root, "content/synced/ipso-server/LICENSE"), "utf8").trim();
 const notice = `Copyright 2026 Luca Bertelli.\n\nThis page is generated from a pinned copy of \`api/openapi.yaml\` in ipsofacto-io/ipso-server. It is licensed under the Functional Source License, Version 1.1, ALv2 Future License. It is not covered by the Apache-2.0 license of ipso. The terms are:\n\n${license}\n\n`;
-const operations = JSON.parse(readFileSync(join(root, "app/generated/openapi.json"), "utf8")) as ApiOperation[];
-const operationLinks: string[] = [];
+const { groups, operations } = JSON.parse(readFileSync(join(root, "app/generated/openapi.json"), "utf8")) as ApiReferenceData;
+const listing = groups.map((group) => {
+  const items = operations.filter((operation) => operation.group === group.id).map((operation) => `- [\`${operation.method.toUpperCase()} ${operation.path}\`](/reference/api/${operation.operationId}): ${operation.summary}`);
+  return [`## ${group.title}`, "", ...(group.description ? [group.description, ""] : []), ...items].join("\n");
+});
 for (const operation of operations) {
-  const url = `/reference/api/${operation.operationId}`;
-  const description = `${operation.method.toUpperCase()} ${operation.path}`;
-  operationLinks.push(`- [\`${description}\`](${url}): ${operation.summary}`);
   pages.push({
-    url,
+    url: `/reference/api/${operation.operationId}`,
     title: operation.summary,
-    description,
+    description: `${operation.method.toUpperCase()} ${operation.path}`,
     markdown: `${notice}${operationMarkdown(operation)}`,
   });
 }
@@ -90,7 +90,7 @@ pages.push({
   url: "/reference/api",
   title: "Control plane API",
   description: "HTTP API of the ipso control plane.",
-  markdown: `${notice}${operationLinks.join("\n")}\n`,
+  markdown: `${notice}${listing.join("\n\n")}\n`,
 });
 pages.sort((a, b) => a.url.localeCompare(b.url));
 

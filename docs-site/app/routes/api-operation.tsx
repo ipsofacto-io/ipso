@@ -1,8 +1,9 @@
 import { pageLinks, socialMeta } from "../discovery";
-import operations from "../generated/openapi.json";
-import { ApiReference } from "../openapi/ApiReference";
+import reference from "../generated/openapi.json";
+import { ApiOperationDetail } from "../openapi/ApiReference";
+import type { ApiReferenceData } from "../openapi/model";
+import { groupUrl, operationUrl, pager } from "../openapi/navigation";
 import { ServerLicense } from "../openapi/ServerLicense";
-import type { ApiOperation } from "../openapi/model";
 import { DocsShell, type TocItem } from "../shell/DocsShell";
 import { source } from "../source";
 
@@ -12,29 +13,44 @@ const toc: TocItem[] = [
   { title: "Body", url: "#body", depth: 2 },
   { title: "Responses", url: "#responses", depth: 2 },
   { title: "curl", url: "#curl", depth: 2 },
+  { title: "License", url: "#license", depth: 2 },
 ];
 
 export function loader({ params }: { params: { operationId?: string } }) {
-  const operation = (operations as ApiOperation[]).find((item) => item.operationId === params.operationId);
-  if (!operation) throw new Response("Not found", { status: 404 });
-  return operation;
+  const { groups, operations } = reference as ApiReferenceData;
+  const operation = operations.find((item) => item.operationId === params.operationId);
+  const group = groups.find((item) => item.id === operation?.group);
+  if (!operation || !group) throw new Response("Not found", { status: 404 });
+  return { operation, group, ...pager(operations, operation.operationId) };
 }
 
-export function meta({ loaderData }: { loaderData: ApiOperation | undefined }) {
+type LoaderData = ReturnType<typeof loader>;
+
+export function meta({ loaderData }: { loaderData: LoaderData | undefined }) {
   if (!loaderData) return [{ title: "Not found | ipso docs" }];
+  const { operation } = loaderData;
   return [
-    { title: `${loaderData.summary} | ipso docs` },
-    { name: "description", content: `${loaderData.method.toUpperCase()} ${loaderData.path}` },
-    ...socialMeta(`/reference/api/${loaderData.operationId}`, loaderData.summary, `${loaderData.method.toUpperCase()} ${loaderData.path}`),
-    ...pageLinks(`/reference/api/${loaderData.operationId}`),
+    { title: `${operation.summary} | ipso docs` },
+    { name: "description", content: `${operation.method.toUpperCase()} ${operation.path}` },
+    ...socialMeta(`/reference/api/${operation.operationId}`, operation.summary, `${operation.method.toUpperCase()} ${operation.path}`),
+    ...pageLinks(`/reference/api/${operation.operationId}`),
   ];
 }
 
-export default function ApiOperationPage({ loaderData }: { loaderData: ApiOperation }) {
+export default function ApiOperationPage({ loaderData }: { loaderData: LoaderData }) {
+  const { operation, group, previous, next } = loaderData;
   return (
-    <DocsShell title={loaderData.summary} description={`${loaderData.method.toUpperCase()} ${loaderData.path}`} url={`/reference/api/${loaderData.operationId}`} tree={source.pageTree} toc={toc}>
+    <DocsShell
+      title={operation.summary}
+      url={operationUrl(operation)}
+      tree={source.pageTree}
+      toc={toc}
+      crumbs={[{ label: group.title, href: groupUrl(group) }]}
+      previous={previous}
+      next={next}
+    >
+      <ApiOperationDetail operation={operation} group={group} />
       <ServerLicense />
-      <ApiReference operation={loaderData} />
     </DocsShell>
   );
 }

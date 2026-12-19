@@ -20,12 +20,24 @@ export interface ApiOperation {
   summary: string;
   description: string;
   tags: string[];
+  group: string;
   auth: string;
   role: string;
   parameters: ApiParameter[];
   body: string;
   responses: ApiResponse[];
   curl: string;
+}
+
+export interface ApiGroup {
+  id: string;
+  title: string;
+  description: string;
+}
+
+export interface ApiReferenceData {
+  groups: ApiGroup[];
+  operations: ApiOperation[];
 }
 
 const AUTH = "Bearer token or session cookie. The tenant is the one the credential speaks for.";
@@ -394,6 +406,7 @@ export function operationsFrom(document: unknown): ApiOperation[] {
         summary: text(operation.summary) || operationId,
         description: text(operation.description),
         tags,
+        group: anchor(groupKey(tags, path)),
         auth: access.auth,
         role: access.role ?? roleFor(tags, method, path),
         parameters,
@@ -405,4 +418,40 @@ export function operationsFrom(document: unknown): ApiOperation[] {
   }
   operations.sort((a, b) => a.path.localeCompare(b.path) || a.method.localeCompare(b.method));
   return operations;
+}
+
+function groupKey(tags: string[], path: string): string {
+  return tags[0] ?? path.split("/").find((segment) => segment !== "" && !/^v\d+$/.test(segment) && !segment.startsWith("{")) ?? "other";
+}
+
+function anchor(key: string): string {
+  return key.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "other";
+}
+
+function titleOf(key: string): string {
+  const words = key.replace(/[-_\s]+/g, " ").trim();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+export function referenceFrom(document: unknown): ApiReferenceData {
+  const operations = operationsFrom(document);
+  const declared = new Map<string, ApiGroup>();
+  if (isRecord(document) && Array.isArray(document.tags)) {
+    for (const tag of document.tags) {
+      if (!isRecord(tag) || typeof tag.name !== "string") continue;
+      const id = anchor(tag.name);
+      if (!declared.has(id)) declared.set(id, { id, title: titleOf(tag.name), description: text(tag.description) });
+    }
+  }
+  const used = new Set(operations.map((item) => item.group));
+  const groups = [
+    ...[...declared.values()].filter((group) => used.has(group.id)),
+    ...[...used]
+      .filter((id) => !declared.has(id))
+      .sort()
+      .map((id) => ({ id, title: titleOf(id), description: "" })),
+  ];
+  const rank = new Map(groups.map((group, index) => [group.id, index]));
+  operations.sort((a, b) => (rank.get(a.group) ?? 0) - (rank.get(b.group) ?? 0));
+  return { groups, operations };
 }
