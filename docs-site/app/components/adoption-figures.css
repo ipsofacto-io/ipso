@@ -44,13 +44,18 @@
   font: 600 var(--detail-size)/1.5 var(--font-mono);
 }
 
-.adopt-icon {
+.adopt-icon,
+.adopt-mark {
   --icon-top: var(--surface-raised);
   --icon-base: var(--rosa-soft);
   display: block;
   width: 2.75rem;
   flex: none;
   filter: drop-shadow(0 4px 5px var(--icon-base));
+}
+
+.adopt-mark {
+  height: 2.75rem;
 }
 
 .adopt-inspect {
@@ -201,7 +206,8 @@
 }
 
 .compile-route .adopt-icon,
-.ci-lane .adopt-icon {
+.ci-lane .adopt-icon,
+.ci-lane .adopt-mark {
   margin: 0 auto 0.625rem;
 }
 
