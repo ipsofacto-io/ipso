@@ -1,7 +1,7 @@
 {
   "edr-spec": {
     "repository": "ipsofacto-io/edr-spec",
-    "commit": "43bdcc330c17bbd34f41eae5420ef1d72ea07877"
+    "commit": "73f2857393ffb1cb6893be69e0ad2ba54958c16a"
   },
   "ipso-server": {
     "repository": "ipsofacto-io/ipso-server",

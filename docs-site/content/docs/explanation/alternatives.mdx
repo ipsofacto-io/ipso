@@ -1,0 +1,47 @@
+---
+title: "When to use ipso and alternatives"
+description: "Compare ADRs, direct CI checks, Archgate, Mneme and Packmind. Decide whether a shared decision record is worth maintaining."
+---
+
+## Context
+
+You don't need ipso to enforce an architecture decision. If the only requirement is “Orders must not import Billing's private ledger”, a dependency-cruiser rule in a required CI job may be enough.
+
+## Problem
+
+Now imagine the same team also maintains a rule against public ACLs on log buckets. One check reads TypeScript imports. The other evaluates a cloud template. When either fails, can a reviewer find the decision, its owner, the scope and the date it took effect? Can someone tell which exceptions applied to a previous release?
+
+## Proposed solution
+
+Choose the smallest workflow that answers the questions your team actually asks.
+
+- **Keep an ADR** when the main need is to preserve a choice and its trade-offs. A review may be a better check than code for decisions that depend on judgment.
+- **Run a tool directly** when the check and its ownership are already clear. [OPA](https://www.openpolicyagent.org/docs) evaluates policies over structured input. [dependency-cruiser](https://github.com/sverweij/dependency-cruiser) checks JavaScript and TypeScript dependencies. [ArchUnit](https://www.archunit.org/) checks Java architecture in tests.
+- **Use the ipso CLI** when you want one way to associate different checks with [decisions in Git](/explanation/adr-to-edr). You still maintain the rules and install any required engines. A required CI job enforces them across contributors, even if no one uses an editor hook.
+- **Add the ipso server** when you need shared approvals, [time-limited exceptions](/explanation/waivers) or a record of [what was known at merge time](/explanation/bitemporality). Local checks alone do not populate a central history.
+
+## How it works
+
+Other tools also connect written guidance to automated checks. The comparison below follows their published documentation, reviewed on 17 December 2026. It is not a hands-on benchmark. Where a source does not describe a feature, verify it with the project before choosing.
+
+### Archgate: keep a check beside an ADR
+
+The [Archgate CLI](https://github.com/archgate/cli) pairs a Markdown ADR with an optional `.rules.ts` file. `archgate check` reports the file, line and decision. Local, pre-commit and CI checks work without an account. Choose this approach if your team wants to write its own TypeScript checks alongside its ADRs. Git can track changes to both files. The CLI overview does not establish how to reconstruct a time-limited exception at a past merge.
+
+### Mneme: enforce constraints from existing ADRs
+
+[Mneme](https://mnemehq.com/setup/) imports ADRs into a project memory file. Active rules can reject edits in supported tools and check changed files in CI. Choose it when a constraint on a path or literal captures the problem. For example, a forbidden import string is simpler to express than a rule about a resolved dependency graph. The [GitHub Actions guide](https://mnemehq.com/integrations/github-actions/) describes exceptions as changes to the decisions themselves in Git, without a separate expiring override in that workflow.
+
+### Packmind: distribute coding standards
+
+[Packmind standards](https://docs.packmind.com/concepts/standards-management) give coding assistants shared conventions. Its [Enterprise linter](https://docs.packmind.com/linter/linter) uses a model to generate deterministic detectors from examples. The [CLI](https://docs.packmind.com/tools/cli) can run them locally and in CI. Choose this approach if the priority is distributing standards and detecting violations within individual files. The linter documentation lists multi-file analysis as a limit. Distribution history tracks where standards went; it does not by itself establish which exceptions applied at a merge.
+
+## Limits
+
+A policy engine evaluates a rule against its input. An ipso verdict connects that result to a decision. Neither is a formal proof that the whole system is correct. A passing template check, for example, says nothing about changes someone made to the live bucket afterward.
+
+An audit can use the decision, the checked commit, the result and any approved exception as evidence. Compliance also depends on which controls a requirement calls for, their coverage and how the organization operates them. ipso does not certify compliance.
+
+## Next
+
+Read [how ipso works](/explanation/architecture) to check the network and installation requirements. If the CLI fits, start with [one record](/tutorials/quickstart) before adding a required job.

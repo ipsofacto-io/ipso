@@ -1,0 +1,70 @@
+---
+title: "From ADRs to EDRs"
+description: "Keep the reasoning in an Architecture Decision Record. Add an owner, scope, dates and a way to check the decision."
+---
+
+## Context
+
+An **Architecture Decision Record (ADR)** explains a choice and its consequences. “Orders uses Billing's public interface so Billing can reorganize its ledger without breaking Orders” is a useful ADR even if nobody automates it.
+
+An **Engineering Decision Record (EDR)** in ipso is a Markdown document with structured YAML at the top. It keeps the reasoning and gives tools a consistent place to find the owner, scope, dates and checks. You can use it for architectural choices and for operational rules, such as how to configure storage.
+
+## Problem
+
+An ADR can link to a test, and a test can link back to an ADR. But when a team changes tools, someone has to keep those links current. A failed test alone may not tell a new maintainer why the rule exists, who owns it or whether it still applies.
+
+## Proposed solution
+
+Keep one record per decision in Git. Write the rationale for people and point to a rule the team can review. The [EDR specification](/reference/edr/v1.2) is an open format published by the ipso project, not an industry standard that every ADR tool implements.
+
+If you already have Nygard or MADR files, `ipso import` can infer fields. Review the inferred values, particularly ownership and scope, before accepting the records. A sentence in an ADR does not automatically become a policy.
+
+## How it works
+
+The Markdown body explains why the team made the decision. The YAML names the owner and sets the dates. In these examples, each `checks[].ref` points to a separate rule file that the team writes and reviews.
+
+<DecisionFigure />
+
+The [`adapters` example](https://github.com/ipsofacto-io/examples/tree/main/adapters) and the [`typescript` example](https://github.com/ipsofacto-io/examples/tree/main/typescript) both belong to `team:platform`. Each record has its own `valid_from` and `review_by` dates. The excerpts below show just the `checks` field.
+
+### Infrastructure: keep public ACLs off log buckets
+
+The team starts with a hand-written CloudFormation template and later generates one with AWS CDK. Both describe an S3 bucket. The [storage decision](https://github.com/ipsofacto-io/examples/blob/main/adapters/docs/decisions/0002-no-public-buckets.md) points to the same [Open Policy Agent (OPA) rule](https://github.com/ipsofacto-io/examples/blob/main/adapters/policies/no-public-buckets.rego) for either template.
+
+```yaml
+checks:
+  - engine: opa
+    target: cloudformation-template
+    ref: policies/no-public-buckets.rego
+```
+
+`AccessControl: PublicRead` on `LogsBucket` fails this rule. `AccessControl: Private` passes. With CDK, change the bucket definition and synthesize the template again. Editing the generated file would lose the fix at the next synthesis.
+
+### Development: let Billing change its internals
+
+An Orders developer imports `recordEntry` from `../billing/internal/ledger`. The code can compile, but now moving the ledger breaks Orders. The [service boundary decision](https://github.com/ipsofacto-io/examples/blob/main/typescript/docs/decisions/0001-service-import-boundaries.md) points to a [dependency-cruiser rule](https://github.com/ipsofacto-io/examples/blob/main/typescript/rules/depcruise.json) that checks the dependency graph.
+
+```yaml
+checks:
+  - engine: depcruise
+    ref: rules/depcruise.json
+```
+
+Orders can call `chargeOrder` from `../billing/index` instead. Billing can still use its own ledger. The rule distinguishes those two callers, which a blanket ban on `internal/` would miss.
+
+### What each command proves
+
+From the relevant example directory (`adapters/` or `typescript/`), run `ipso check` to validate the records. Then run `ipso compile` to prepare the checks for decisions in force. Both records specify `criticality: blocking`, so the checks default to blocking mode.
+
+- In `adapters/`, `ipso check cloudformation cloudformation/pass.yaml` evaluates the template. You can substitute the template from `cdk synth`.
+- In `typescript/`, `ipso check depcruise services` runs the [supported version of dependency-cruiser](/reference/cli/cli-reference) on the service tree.
+
+## Limits
+
+A record with `checks: []` can pass validation without checking any code. Even with a rule, a passing result covers only the input and conditions tested. A template check cannot tell you who can read a live bucket. A dependency check cannot tell you whether Billing charges the right amount.
+
+## Next
+
+Try the [five-minute quickstart](/tutorials/quickstart) or see [where the checks run](/explanation/architecture).
+
+For background, Michael Nygard's [Documenting Architecture Decisions](https://www.cognitect.com/blog/2011/11/15/documenting-architecture-decisions) explains why to keep the context of earlier decisions. [MADR](https://adr.github.io/madr/) provides templates for writing them. [Architecture fitness functions](https://github.com/architecture-decision-record/architecture-decision-record#fitness-functions-for-decisions-as-code) describe the related practice of testing whether a design still meets a stated constraint.

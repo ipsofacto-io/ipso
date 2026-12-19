@@ -1,0 +1,678 @@
+.adoption-figure {
+  container-type: inline-size;
+  margin: 0 0 var(--space-6);
+  overflow-wrap: anywhere;
+}
+
+.adopt-map {
+  --wire: var(--fucsia);
+  --label-size: 1.0625rem;
+  --detail-size: 0.9375rem;
+  --port: 0 0 8px color-mix(in srgb, currentColor 50%, transparent);
+  --glow: drop-shadow(0 0 8px #f569a65c);
+  display: grid;
+  position: relative;
+  isolation: isolate;
+  margin-top: 1.25rem;
+  font: var(--detail-size)/1.4 var(--font-sans);
+  color: var(--ink-muted);
+  text-wrap: balance;
+}
+
+.adopt-map::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: radial-gradient(var(--line-strong) 0.75px, transparent 1px) center / 14px 14px;
+  mask-image: radial-gradient(ellipse 47% 62%, #0005, transparent);
+}
+
+.adopt-map strong {
+  display: block;
+  font-size: var(--label-size);
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+
+.adopt-map samp,
+.edr-fields,
+.edr-ref,
+.edr-ref strong,
+.compile-route > :not(.compile-files) strong,
+.ci-lane > :last-child strong {
+  font: 600 var(--detail-size)/1.5 var(--font-mono);
+}
+
+.adopt-icon {
+  --icon-top: var(--surface-raised);
+  --icon-base: var(--rosa-soft);
+  display: block;
+  width: 2.75rem;
+  flex: none;
+  filter: drop-shadow(0 4px 5px var(--icon-base));
+}
+
+.adopt-inspect {
+  --icon-base: var(--menta-soft);
+}
+
+.adopt-build,
+.adopt-job,
+.adopt-rule {
+  --icon-top: #51434f;
+  --icon-base: #151114;
+  stroke: #20171c;
+  filter: drop-shadow(0 0 1px var(--rosa)) var(--glow);
+}
+
+/* A single sheet. The leaders line up with the actual text rows, even when they wrap. */
+.edr-sheet {
+  grid-template-columns: 47% 13% 40%;
+  grid-template-rows: auto repeat(3, minmax(5.75rem, auto));
+  align-items: center;
+  padding: 0.5rem 1rem 1rem;
+}
+
+.edr-sheet::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  grid-area: 1 / 1 / -1 / 2;
+  z-index: -1;
+  background: linear-gradient(155deg, var(--surface-raised) 60%, var(--surface-sunken));
+  border: 1px solid var(--line-strong);
+  border-radius: 10px 2rem 10px 10px;
+  clip-path: polygon(-4rem -4rem, calc(100% - 2rem) 0, 100% 2rem, calc(100% + 4rem) 2rem, calc(100% + 4rem) 120%, -4rem 120%);
+  box-shadow: var(--shadow-pop);
+}
+
+.edr-name {
+  grid-column: 1;
+  position: relative;
+  margin: 1px;
+  padding: 0.875rem 2.375rem 0.875rem 1.25rem;
+  border-radius: 9px 0 0;
+  background: linear-gradient(165deg, #51434f, #20191e 85%);
+  color: #fffcfd;
+  font: 600 0.875rem/1.4 var(--font-mono);
+  clip-path: polygon(0 0, calc(100% - 2rem) 0, 100% 2rem, 100% 100%, 0 100%);
+}
+
+.edr-name::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto auto;
+  width: 2rem;
+  height: 2rem;
+  border-bottom-left-radius: 7px;
+  background: linear-gradient(45deg, var(--rosa), var(--rosa-soft));
+  box-shadow: 0 4px 7px #0006;
+}
+
+.edr-fields,
+.edr-ref,
+.edr-reason {
+  grid-column: 1;
+  padding: 0.75rem 1.25rem;
+  color: var(--ink);
+}
+
+.edr-fields span {
+  display: block;
+}
+
+.edr-ref {
+  margin: 0 1px;
+  background: var(--rosa-soft);
+  border-left: 3px solid var(--fucsia);
+  padding-left: calc(1.25rem - 3px);
+}
+
+.edr-ref strong {
+  color: var(--fucsia);
+}
+
+.edr-note {
+  --wire: var(--ink-muted);
+  grid-column: 3;
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  padding-left: 0.875rem;
+  position: relative;
+}
+
+.edr-note::before,
+.edr-note::after {
+  content: "";
+  position: absolute;
+  color: var(--wire);
+  right: 100%;
+  top: 50%;
+  width: 32.5%;
+  border-top: 1px solid;
+}
+
+.edr-note::after,
+.compile-input::after,
+.compile-files::before,
+.ci-input::after,
+.ci-failures::after {
+  width: 9px;
+  height: 9px;
+  border: 2px solid;
+  border-radius: 50%;
+  background: var(--surface-raised);
+  box-shadow: var(--port);
+  translate: 50% -50%;
+  right: 132.5%;
+}
+
+.edr-external {
+  --wire: var(--fucsia);
+}
+
+.edr-external::before {
+  border-width: 2px;
+  filter: var(--glow);
+}
+
+.edr-external::after {
+  right: 100%;
+  width: 10px;
+  height: 10px;
+  translate: 0 -40%;
+  rotate: 45deg;
+  border-width: 2px 2px 0 0;
+  box-shadow: none;
+  border-radius: 0;
+  background: none;
+}
+
+/* The files start at 25% and the build leaves the folder at 57%.
+   The two paths reach the engine at 73%, on separate lines. */
+.compile-route {
+  grid-template-columns: 25% 20% 24% 4% 27%;
+  grid-template-rows: auto 4.5rem auto;
+  align-items: center;
+  padding-block: 1rem;
+  text-align: center;
+}
+
+.compile-route .adopt-icon,
+.ci-lane .adopt-icon {
+  margin: 0 auto 0.625rem;
+}
+
+.compile-prepare .adopt-icon {
+  width: 4.75rem;
+  stroke-width: 1.25;
+  margin-top: -0.875rem;
+}
+
+.compile-prepare {
+  position: relative;
+  grid-column: 3;
+  align-self: stretch;
+}
+
+.compile-prepare::after {
+  content: "";
+  position: absolute;
+  inset: calc(100% + 0.625rem) auto auto 50%;
+  width: 16cqi;
+  height: 2.5rem;
+  border: solid var(--menta-strong);
+  border-width: 0 0 2px 2px;
+  border-radius: 0 0 0 16px;
+  filter: drop-shadow(0 0 4px var(--menta-soft));
+}
+
+.compile-input,
+.ci-input {
+  position: relative;
+  color: var(--ink-muted);
+  font-size: 0.875rem;
+  padding: 0 0.375rem 0.625rem;
+  border-bottom: 2px solid var(--wire);
+  align-self: center;
+  translate: 0 -1.75rem;
+}
+
+.compile-input::before,
+.ci-input::before,
+.compile-evaluate::before,
+.compile-evaluate::after,
+.ci-failures::before {
+  position: absolute;
+  content: "";
+  color: var(--wire);
+  width: 10px;
+  height: 10px;
+  border: solid currentColor;
+  border-width: 2px 2px 0 0;
+  rotate: 45deg;
+  bottom: -6px;
+  right: 0;
+}
+
+.compile-input::after,
+.ci-input::after {
+  content: "";
+  position: absolute;
+  color: var(--wire);
+  right: 100%;
+  top: calc(100% + 1px);
+}
+
+.compile-files,
+.compile-evaluate {
+  position: relative;
+  grid-row: 3;
+  align-self: stretch;
+}
+
+.compile-files::before {
+  position: absolute;
+  content: "";
+  z-index: 1;
+  right: 0;
+  top: calc(1.375rem + 1px);
+  color: var(--wire);
+}
+
+.compile-files::after {
+  content: "";
+  position: absolute;
+  left: 100%;
+  top: 1.375rem;
+  width: 48cqi;
+  border-bottom: 2px solid var(--wire);
+}
+
+.compile-evaluate {
+  grid-area: 2 / 5 / 4 / 6;
+  padding-top: 1.875rem;
+}
+
+.compile-evaluate::before {
+  right: 100%;
+  bottom: auto;
+  top: calc(5.875rem - 4px);
+}
+
+.compile-evaluate::after {
+  right: 100%;
+  top: calc(3.125rem - 6px);
+  color: var(--menta-strong);
+}
+
+/* The two failures are alternatives. Both meet the same repository requirement. */
+.ci-routes {
+  grid-template-columns: 61% 1fr 25%;
+  grid-template-rows: 1fr 1fr;
+  text-align: center;
+}
+
+.ci-lane {
+  display: grid;
+  grid-column: 1;
+  grid-template-columns: 28% 1fr 43%;
+  align-items: center;
+  padding-block: 1.25rem;
+}
+
+.ci-input {
+  translate: 0 -1.125rem;
+}
+
+.ci-failure {
+  display: inline-flex;
+  gap: 0.375rem;
+  align-items: center;
+  margin-top: 0.25rem;
+  color: var(--carminio);
+  font-weight: 600;
+}
+
+.ci-failure::before {
+  content: "";
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  background:
+    linear-gradient(45deg, transparent 42%, var(--on-carminio) 42% 58%, transparent 58%) center / 8px 8px no-repeat,
+    linear-gradient(-45deg, transparent 42%, var(--on-carminio) 42% 58%, transparent 58%) center / 8px 8px no-repeat,
+    var(--carminio);
+}
+
+.ci-failures,
+.ci-gate {
+  grid-row: 1 / 3;
+}
+
+.ci-failures {
+  --wire: var(--carminio);
+  position: relative;
+  grid-column: 2;
+}
+
+.ci-failures svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  stroke: var(--wire);
+  fill: none;
+  filter: drop-shadow(0 0 4px var(--carminio-soft));
+}
+
+.ci-failures path {
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+
+.ci-failures::before,
+.ci-failures::after {
+  content: "";
+  position: absolute;
+  color: var(--wire);
+  top: 50%;
+}
+
+.ci-failures::before {
+  translate: 0 -50%;
+}
+
+.ci-failures::after {
+  right: 50%;
+}
+
+.ci-gate {
+  grid-column: 3;
+  align-self: center;
+  margin-left: 0.75rem;
+}
+
+.ci-gate .adopt-icon {
+  --icon-base: var(--carminio-soft);
+  width: 3.75rem;
+  margin: 0 auto 0.625rem;
+}
+
+@container (max-width: 39rem) {
+  .adopt-map {
+    --label-size: 1rem;
+    --detail-size: 0.875rem;
+  }
+
+  .edr-sheet {
+    grid-template-columns: 1fr 1.5rem;
+    grid-template-rows: repeat(7, auto);
+    padding: 0 0.375rem;
+  }
+
+  .edr-sheet::after {
+    grid-row: 1 / 7;
+  }
+
+  .edr-name {
+    padding-left: 0.875rem;
+    font-size: 0.8125rem;
+  }
+
+  .edr-fields,
+  .edr-ref,
+  .edr-reason {
+    padding: 0.25rem 0.875rem 0.875rem;
+  }
+
+  .edr-ref {
+    grid-row: 4;
+    position: relative;
+    padding-block: 0.625rem;
+    margin-right: 0;
+  }
+
+  .edr-note {
+    grid-column: 1;
+    gap: 0.375rem;
+    padding-top: 0.875rem;
+  }
+
+  .edr-note .adopt-icon {
+    width: 1.375rem;
+  }
+
+  .edr-note span,
+  .edr-note::before,
+  .edr-note::after,
+  .compile-files::before {
+    display: none;
+  }
+
+  .edr-metadata {
+    grid-row: 2;
+  }
+
+  .edr-rationale {
+    grid-row: 5;
+  }
+
+  .edr-external {
+    grid-row: 7;
+    margin-top: 1rem;
+    padding-right: 1.25rem;
+    gap: 0.75rem;
+  }
+
+  .edr-external .adopt-icon {
+    width: 2.75rem;
+  }
+
+  .edr-ref::before,
+  .edr-external::before {
+    content: "";
+    position: absolute;
+    display: block;
+    left: 100%;
+    top: 50%;
+    width: 1.5rem;
+    height: 50%;
+    border: 2px solid var(--wire);
+    border-width: 2px 2px 0 0;
+    border-radius: 0 10px 0 0;
+  }
+
+  .edr-external::before {
+    top: auto;
+    bottom: calc(50% - 0.4375rem);
+    height: calc(50% + 1.4375rem);
+    border-width: 0 2px 2px 0;
+    border-radius: 0 0 10px;
+  }
+
+  .edr-external::after {
+    display: block;
+    right: -0.625rem;
+    top: calc(50% + 0.3125rem);
+    rotate: -135deg;
+  }
+
+  .edr-sheet::before {
+    grid-area: 5 / 2 / 7 / 3;
+    border-right: 2px solid var(--wire);
+    mask-image: none;
+    background: none;
+  }
+
+  .compile-route {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto 4.5rem auto 4rem auto;
+    padding-block: 0;
+  }
+
+  .compile-validate {
+    grid-column: 1 / 3;
+  }
+
+  .compile-input {
+    grid-area: 2 / 1 / 3 / 3;
+    align-self: stretch;
+    display: flex;
+    align-items: center;
+    margin: 0.5rem 0 0.5rem 25%;
+    padding: 0 0 0 1rem;
+    border-bottom: 0;
+    border-left: 2px solid var(--wire);
+    translate: none;
+  }
+
+  .compile-input::before,
+  .ci-input::before {
+    bottom: 0;
+    left: -6px;
+    rotate: 135deg;
+  }
+
+  .compile-input::after,
+  .ci-input::after {
+    top: 0;
+    right: calc(100% + 1px);
+  }
+
+  .compile-prepare {
+    grid-area: 3 / 1;
+  }
+
+  .compile-prepare .adopt-icon {
+    margin: 0 auto 0.625rem;
+    width: 3.5rem;
+  }
+
+  .compile-files .adopt-icon {
+    margin-top: 0.75rem;
+  }
+
+  .compile-prepare::after,
+  .compile-files::after {
+    inset: calc(100% + 0.5rem) auto auto 50%;
+    height: 2.75rem;
+    width: calc(50% - 1.75rem);
+  }
+
+  .compile-files::after {
+    left: 1.75rem;
+    border-right: 2px solid var(--wire);
+    border-radius: 0 0 14px;
+  }
+
+  .compile-evaluate {
+    grid-area: 5 / 1 / 6 / 3;
+    padding: 0 0 0.5rem;
+  }
+
+  .compile-evaluate::before,
+  .compile-evaluate::after {
+    top: -1.125rem;
+    right: calc(50% + 1.75rem);
+    border-color: var(--menta-strong);
+  }
+
+  .compile-evaluate::after {
+    right: auto;
+    left: calc(50% + 1.75rem);
+    rotate: -135deg;
+    border-color: var(--wire);
+  }
+
+  .ci-routes {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto 4.5rem auto;
+  }
+
+  .ci-lane {
+    grid-column: auto;
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 5.25rem 1fr;
+    align-items: start;
+    padding-block: 0.375rem;
+  }
+
+  .ci-input {
+    display: flex;
+    align-items: center;
+    align-self: stretch;
+    padding: 0 0 0 0.625rem;
+    margin: 0.75rem 0.375rem 0.75rem max(18%, calc(50% - 3.25rem));
+    text-align: left;
+    translate: none;
+    border-left: 2px solid var(--wire);
+    border-bottom: 0;
+  }
+
+  .ci-failures {
+    grid-area: 2 / 1 / 3 / 3;
+    margin-block: 0.375rem 0.75rem;
+  }
+
+  .ci-failures svg {
+    display: none;
+  }
+
+  .ci-failures::before {
+    width: 50%;
+    height: 50%;
+    top: 0;
+    right: 25%;
+    translate: none;
+    rotate: none;
+    border-width: 0 2px 2px;
+    border-radius: 0 0 16px 16px;
+  }
+
+  .ci-gate {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.875rem;
+    grid-area: 3 / 1 / 4 / 3;
+    position: relative;
+    margin: 0;
+    text-align: left;
+  }
+
+  .ci-gate .adopt-icon {
+    margin: 0;
+  }
+
+  .ci-gate::before,
+  .ci-gate::after {
+    position: absolute;
+    content: "";
+    left: 50%;
+    width: 2px;
+    bottom: calc(100% + 0.75rem);
+    height: 1.5rem;
+    background: var(--carminio);
+  }
+
+  .ci-gate::after {
+    left: calc(50% - 4px);
+    width: 10px;
+    height: 10px;
+    background: none;
+    border: solid var(--carminio);
+    border-width: 0 2px 2px 0;
+    rotate: 45deg;
+  }
+}
+
+@container (max-width: 20rem) {
+  .ci-lane > :last-child strong {
+    max-width: 10ch;
+    margin-inline: auto;
+  }
+}

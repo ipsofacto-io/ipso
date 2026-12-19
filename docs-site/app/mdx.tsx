@@ -1,8 +1,10 @@
-import type { AnchorHTMLAttributes, ReactNode, TableHTMLAttributes } from "react";
+import type { AnchorHTMLAttributes, ImgHTMLAttributes, ReactNode, TableHTMLAttributes } from "react";
 import { Link } from "react-router";
 
 import { DocsPre } from "./blocks/code-block";
 
+import { CiFigure, CompilerFigure, DecisionFigure } from "./components/AdoptionFigures";
+import { ArchitectureFigure } from "./components/ArchitectureFigure";
 import { BitemporalScrubber } from "./components/interactive/BitemporalScrubber";
 import { EdrGateSimulator } from "./components/interactive/EdrGateSimulator";
 import { ScopeWaiverExplorer } from "./components/interactive/ScopeWaiverExplorer";
@@ -35,6 +37,16 @@ function DocsAnchor({ href, children, ...rest }: AnchorHTMLAttributes<HTMLAnchor
   return <span>{children}</span>;
 }
 
+function DocsImage({ src, alt, ...rest }: ImgHTMLAttributes<HTMLImageElement>) {
+  if (!src?.startsWith("/diagrams/") || !src.endsWith(".svg")) return <img {...rest} src={src} alt={alt} />;
+  return (
+    <picture className="docs-guide-diagram">
+      <source media="(max-width: 640px)" srcSet={src.replace(/\.svg$/, "-narrow.svg")} />
+      <img src={src} alt={alt} />
+    </picture>
+  );
+}
+
 function DocsTable(props: TableHTMLAttributes<HTMLTableElement>) {
   return (
     <div className="docs-table">
@@ -45,8 +57,13 @@ function DocsTable(props: TableHTMLAttributes<HTMLTableElement>) {
 
 export const mdxComponents = {
   a: DocsAnchor,
+  img: DocsImage,
   pre: DocsPre,
   table: DocsTable,
+  ArchitectureFigure,
+  CiFigure,
+  CompilerFigure,
+  DecisionFigure,
   EdrGateSimulator,
   BitemporalScrubber,
   ScopeWaiverExplorer,

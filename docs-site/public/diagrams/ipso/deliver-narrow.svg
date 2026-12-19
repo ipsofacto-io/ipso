@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="288" height="512" viewBox="0 0 288 512" role="img" aria-labelledby="title desc">
+  <title id="title">How approved checks reach the repository</title>
+  <desc id="desc">A local export or a control plane response feeds delivery. Review the EDR and any new rule files, then compile.</desc>
+  <style>
+    svg { --bg:#fbf2f3; --ink:#1d181a; --dim:#63585d; --pink:#c03476; --mint:#0b764d; --line:#93858b }
+    @media (prefers-color-scheme:dark) {
+      svg { --bg:#171214; --ink:#fbf2f3; --dim:#c5b8bf; --pink:#f998bf; --mint:#8be7c0; --line:#978a91 }
+    }
+    text { fill:var(--ink); font:700 16px 'Instrument Sans',Arial,sans-serif }
+    .note { fill:var(--dim); font:14px 'Instrument Sans',Arial,sans-serif }
+    .cmd { font:700 14px 'JetBrains Mono',monospace }
+    .primary { fill:#fffcfd }
+    .wire { fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round }
+  </style>
+  <defs>
+    <radialGradient id="ink" cx=".35" cy="0" r="1">
+      <stop stop-color="#51434f"/><stop offset="1" stop-color="#191519"/>
+    </radialGradient>
+    <radialGradient id="glow"><stop stop-color="#f569a6" stop-opacity=".65"/><stop offset="1" stop-color="#f569a6" stop-opacity="0"/></radialGradient>
+    <pattern id="dots" width="14" height="14" patternUnits="userSpaceOnUse">
+      <circle cx="7" cy="7" r="1" fill="var(--line)"/>
+    </pattern>
+  </defs>
+  <rect width="288" height="512" rx="14" fill="var(--bg)"/>
+  <rect x="28" y="117" width="232" height="80" rx="40" fill="url(#dots)" opacity=".35"/>
+  <g text-anchor="middle">
+    <g transform="translate(51 14)" class="wire" stroke="var(--ink)">
+      <path d="M0 4h11l5 6h16v20H0Z"/><path d="M0 30l4-14h31l-3 14" stroke="var(--pink)"/>
+      <rect x="152" y="1" width="33" height="13" rx="4"/><rect x="152" y="19" width="33" height="13" rx="4"/>
+      <path d="M158 8h6m-6 18h6" stroke="var(--pink)"/>
+    </g>
+    <text x="68" y="66">File or stdin</text><text x="68" y="85" class="note">Local export</text>
+    <text x="220" y="66">Control plane</text><text x="220" y="85" class="cmd">--repo</text>
+    <path class="wire" stroke="var(--pink)" d="M68 96v4q0 12 12 12h49"/>
+    <path class="wire" stroke="var(--pink)" stroke-dasharray="4 4" d="M220 96v4q0 12-12 12h-49"/>
+    <text x="144" y="116" class="note">or</text>
+    <path class="wire" stroke="var(--pink)" d="M144 121v10m-4-4 4 4 4-4"/>
+    <ellipse cx="144" cy="159" rx="109" ry="48" fill="url(#glow)"/>
+    <rect x="67" y="136" width="154" height="46" rx="23" fill="url(#ink)" stroke="#f998bf" stroke-width="2"/>
+    <text x="144" y="164" class="cmd primary">ipso deliver</text>
+  </g>
+  <g class="wire" stroke="var(--mint)">
+    <path d="M144 184v6q0 12-12 12H37q-12 0-12 12v18q0 8 8 8h11m-5-5 5 5-5 5"/>
+    <path d="M25 232v65q0 8 8 8h11" stroke-dasharray="4 4"/>
+    <path d="M39 300l5 5-5 5"/>
+    <circle cx="25" cy="240" r="4" fill="var(--bg)"/>
+  </g>
+  <text x="57" y="236">Matching EDR</text>
+  <text x="57" y="257" class="note">Add a check reference</text>
+  <text x="57" y="301" class="cmd">.ipso/checks/</text>
+  <text x="57" y="322" class="note">Rego or model files only</text>
+  <path d="M16 349h256" stroke="var(--line)" stroke-dasharray="3 5"/>
+  <text x="20" y="381">After delivery</text>
+  <text x="58" y="415" class="cmd">git diff</text>
+  <text x="58" y="451" class="cmd">ipso compile</text>
+  <text x="58" y="487" class="cmd">.ipso/build/</text>
+  <path class="wire" stroke="var(--mint)" d="M32 410v72m-5-6 5 6 5-6"/>
+  <circle class="wire" stroke="var(--mint)" cx="32" cy="410" r="4"/>
+</svg>

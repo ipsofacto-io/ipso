@@ -22,6 +22,12 @@ npm run dev
 
 `npm run build` runs the check, the OpenAPI model, and the content index before the Worker bundle.
 
+## Diagrams in shared guides
+
+Edit the original guide in `docs/` of its source repository. Reference the wide SVG with `![Description of the relationship](diagrams/name.svg)` and keep `diagrams/name-narrow.svg` beside it. Provide a caption in prose for readers who cannot see the image. Use self-contained SVGs with no scripts, embedded HTML or external resources.
+
+Register the exact `diagram` name on the guide in `scripts/sync-sources.ts`. Sync reads both layouts from the same source as the guide, preserves the original Markdown mirror and serves the images locally under `/diagrams/<repository>/`. The site selects the narrow layout on phones. Server images retain the server license and revision notice. A pin that predates the figure does not import it. Update the pin only after verifying the public revision includes the guide and both layouts.
+
 ## What is not in this directory
 
 `wrangler.jsonc` configures the Worker and its custom domain, `docs.ipsoplatform.io`. Deploying requires separate approval. The public site must serve the reviewed HTML without third-party script injection.

@@ -182,6 +182,39 @@ describe("synced markdown", () => {
     expect(compiled).not.toMatch(/children: globalThis/);
   });
 
+  it("rewrites guide images independently of links and leaves fenced examples untouched", () => {
+    const used: string[] = [];
+    const links: DocLinkContext = {
+      sourcePath: "docs/deliver.md",
+      repository: "ipsofacto-io/ipso",
+      commit: "main",
+      pages: new Map(),
+      image(href) {
+        used.push(href);
+        return "/diagrams/ipso/deliver.svg";
+      },
+    };
+    const source = "# Delivery\n\nLocal or remote.\n\n![Approved checks](diagrams/deliver.svg)\n\n[Original](diagrams/deliver.svg)\n\n```md\n![Other](other.svg)\n```\n";
+    const wrapped = wrapMarkdown(source, "doc", links);
+    expect(used).toEqual(["diagrams/deliver.svg"]);
+    expect(cleanMarkdown(wrapped)).toContain("![Approved checks](/diagrams/ipso/deliver.svg)");
+    expect(wrapped).toContain("[Original](https://github.com/ipsofacto-io/ipso/blob/main/docs/diagrams/deliver.svg)");
+    expect(wrapped).toContain("![Other](other.svg)");
+    expect(() => wrapMarkdown("# Delivery\n\n![](diagrams/deliver.svg)", "doc", links)).toThrow("Missing diagram description");
+    const noImages = wrapMarkdown(source, "doc", { ...links, image: undefined });
+    expect(noImages).toContain("\nApproved checks\n");
+    expect(noImages).not.toContain("![Approved checks]");
+  });
+
+  it("ships the wide and narrow layouts of each synced guide image with its original bytes", () => {
+    const root = process.cwd();
+    const guide = readFileSync(join(root, "content/docs/how-to/cli/deliver.mdx"), "utf8");
+    expect(guide).toContain("](/diagrams/ipso/deliver.svg)");
+    for (const file of ["deliver.svg", "deliver-narrow.svg"]) {
+      expect(readFileSync(join(root, "public/diagrams/ipso", file))).toEqual(readFileSync(join(root, "../docs/diagrams", file)));
+    }
+  });
+
   it("rewrites synced doc links onto site routes", () => {
     const links: DocLinkContext = {
       sourcePath: "docs/cli-reference.md",

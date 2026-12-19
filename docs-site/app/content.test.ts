@@ -40,6 +40,22 @@ describe("markdown negotiation", () => {
 });
 
 describe("docs discovery", () => {
+  it("links both entry points to searchable evaluation guides and keeps the EDR archive", async () => {
+    const docs = contentIndex.pages;
+    const byUrl = new Map(docs.map((page) => [page.url, page.markdown]));
+    const index = llmsIndex(docs);
+    for (const [slug, term] of [["adr-to-edr", "recordEntry"], ["architecture", "offline"], ["alternatives", "Archgate"]]) {
+      const url = `/explanation/${slug}`;
+      for (const entry of ["/", "/explanation"]) expect(byUrl.get(entry)).toContain(`](${url})`);
+      expect(index).toContain(docsUrl(url));
+      expect((await searchPages(docs, term)).map((hit) => hit.url)).toContain(url);
+    }
+    for (const version of ["1.2", "1.1", "1.0", "0.2"]) {
+      expect(byUrl.has(`/reference/edr/v${version}`)).toBe(true);
+      expect(byUrl.get("/reference/edr/schemas")).toContain(`/schema/edr-v${version}.schema.json`);
+    }
+  });
+
   it("keeps CSP, Vary and existing links while advertising both representations and search", () => {
     const nonce = "abcdefghijklmnopqrstuvwx";
     const response = applySecurityHeaders(new Response(null, { headers: { Vary: "Origin", Link: "</font>; rel=preload" } }), nonce);

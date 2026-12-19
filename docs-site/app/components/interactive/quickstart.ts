@@ -5,7 +5,7 @@ export interface QuickstartStep {
 
 export const QUICKSTART_STEPS: QuickstartStep[] = [
   {
-    command: "go install github.com/ipsofacto-io/ipso/cmd/ipso@v0.6.0",
+    command: "go install github.com/ipsofacto-io/ipso/cmd/ipso@v0.7.0",
     output: "Make sure the Go binary directory is on PATH.",
   },
   {

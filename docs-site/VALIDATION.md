@@ -11,7 +11,7 @@ Five people outside the ipso maintainers. Each person uses their own machine and
 From an empty scratch directory, not this repository:
 
 ```sh
-go install github.com/ipsofacto-io/ipso/cmd/ipso@v0.6.0
+go install github.com/ipsofacto-io/ipso/cmd/ipso@v0.7.0
 ipso init
 # Create the sample record from the quickstart before checking it.
 ipso check

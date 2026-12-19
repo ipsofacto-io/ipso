@@ -13,17 +13,21 @@ A check that runs repository code, a tenant taken from a query string, or a docs
 
 ## Proposed solution
 
-The CLI validates, compiles, and checks offline, and it does not run repository code. The control plane takes the tenant from the credential. This site loads only its own origin, and the script policy is `'self'` plus a per-request nonce.
+Use `ipso check` to validate decision files offline. Compile and run deterministic checks locally or on a CI runner. The optional control plane takes the tenant from the credential. This site loads only its own origin, and the script policy is `'self'` plus a per-request nonce.
 
 ## How it works
 
-The CLI validates, compiles, and checks offline. It does not run repository code. Engine checks call pinned tools and re-verify the compiled artifacts first. A signed bundle pins the digest and the key, so a replaced `.ipso/build` does not silently become policy.
+The CLI does not execute decision prose as code. Engine checks re-verify compiled artifacts before invoking pinned tools. A signed bundle pins the digest and the key, so a replaced `.ipso/build` does not silently become policy.
+
+Some commands [contact external services](/explanation/architecture). For example, `ipso deliver` with a local file needs no connection, but `ipso deliver --repo` fetches checks from the control plane. HTTP premise probes and model checks can send requests even if you do not use an ipso server.
 
 The control plane takes the tenant from the bearer token or the session, never from a query parameter. A write takes the person from that credential. Audit answers are the bitemporal queries, not a fresh edit of the old row.
 
 Pages, fonts and search results come from `docs.ipsoplatform.io`. Search retrieves passages from public documentation. It does not send questions to a model. The site loads no analytics or third-party scripts.
 
 ## Limits
+
+An offline check is not a sandbox. External tools can inherit environment variables from the runner. Keep unrelated credentials out of check steps.
 
 Search terms travel to the documentation host. Use a command name or an error code, not a token, a private plan or a customer record.
 

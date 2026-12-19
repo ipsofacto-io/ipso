@@ -1,0 +1,49 @@
+---
+title: "How ipso works"
+description: "What runs offline, what can block a merge and which CLI commands send data to a server."
+---
+
+## Context
+
+You can validate decisions and check a change with the open source CLI alone. Once you have installed the CLI and any required tools, neither an ipso account nor a connection to a service is necessary for the [storage and service boundary examples](/explanation/adr-to-edr).
+
+## Problem
+
+Three different things can happen when a team says “we use ipso”: someone checks a file on a laptop, CI checks a proposed change, or the team uses a server to keep a shared history. Those have different inputs, permissions and consequences.
+
+## Proposed solution
+
+Start with the records and rules in the repository. Run the same checks in CI if they should apply to everyone. Add the **control plane** (the optional ipso server and API) when you need a shared registry, approvals or a history of decisions and exceptions across repositories.
+
+## How it works
+
+<ArchitectureFigure />
+
+### On a developer machine
+
+By default, `ipso check` reads `docs/decisions/**/*.md` and validates the documents against the embedded schema. `ipso compile` prepares the rules attached to decisions in force and writes the artifacts to `.ipso/build/`. Neither command sends the repository to a service.
+
+For the log bucket, `ipso check cloudformation` reads a local template and evaluates the OPA rule. It does not run CDK, query AWS or deploy anything. For Orders, `ipso check depcruise services` starts a locally installed dependency-cruiser process to check imports.
+
+`ipso rules generate` can put the public interface requirement in an agent's instructions. A local [edit hook](/how-to/cli/hooks) can reject a proposed import **only if** you also configure an `agent-edit` rule. The published TypeScript example checks the repository, not individual edits.
+
+### On a CI runner
+
+CI checks out the proposed change, prepares its inputs and runs the CLI again. A failed blocking check stops a merge only if the repository requires that job to pass. This covers contributors who never installed a hook.
+
+`ipso check ci` does something different: it reads a job report and matches the result to a commit SHA. It does not run the job. Likewise, the Snyk, Wiz, SonarQube and Dependabot checks read local reports, not vendor APIs. Obtain evidence from trusted CI steps, not from files submitted by the change under review.
+
+### When the CLI uses the network
+
+- **Checking an assumption:** `ipso premise check` sends an HTTPS GET to the public URL in a supported probe, including its query string. It sends no cookies or authorization header. CLI 0.7.0 skips `kind: prompt` probes.
+- **Connecting an account:** `ipso login` exchanges sign-in data with the chosen control plane. `ipso logout` contacts that server to revoke the session.
+- **Reading or proposing decisions:** `ipso status` sends a decision reference or query and any repository or environment filters. `ipso draft` submits the supplied decision text and metadata to the control plane, including for analysis. `ipso deliver --repo` sends the repository name to retrieve approved checks. `ipso deliver` with a file or standard input stays local.
+- **Requesting model review:** when a compiled model check runs, `ipso check llm` sends redacted input and check instructions to the configured control plane or directly to the selected model endpoint. Review the input before sending it. Redaction does not make it public information.
+
+## Limits
+
+Offline describes the CLI operation, not every process around it. Installing tools, checking out code, generating inputs, running a separate scanner or using a hosted coding assistant may involve network access. A local engine runs as a process on your machine, not in a sandbox.
+
+## Next
+
+Read the [CLI security reference](/reference/cli/security) for command details, [advisory and required checks](/explanation/advisory) for merge behavior, or [the server architecture](/reference/server/architecture) for the optional deployment.

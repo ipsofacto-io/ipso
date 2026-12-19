@@ -5,7 +5,7 @@ export function llmsIndex(pages: IndexedPage[]): string {
   const lines = [
     "# ipso",
     "",
-    "> Verifiable decisions for AI agents.",
+    "> Connect engineering decisions to checks that run locally and in CI.",
     "",
     "Request any page with `Accept: text/markdown` for its text and source URL.",
     "",

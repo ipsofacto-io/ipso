@@ -17,7 +17,11 @@ A CLI session from `ipso login`, or `IPSO_TOKEN`, can fetch the first page. A fi
 
 ## Solution
 
-`ipso deliver` brings a check that a person accepted in a control plane into a repository, so the check is part of what `ipso compile` builds.
+Approval does not change your checkout. Run `ipso deliver` with an exported file, standard input or `--repo`. Only `--repo` makes the CLI contact the control plane.
+
+![A file or a server response feeds ipso deliver. It updates the matching EDR and writes rule files when needed. A separate compile step builds the checks.](/diagrams/ipso/deliver.svg)
+
+Review the change in Git. A built-in template needs only an EDR entry. A delivered Rego or model check also needs its rule file. Run `ipso compile` to prepare the updated checks in `.ipso/build/`.
 
 ### Use
 

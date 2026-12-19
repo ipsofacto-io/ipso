@@ -17,7 +17,11 @@ A new policy language, or a scaffold command that emits a plugin, would be a sec
 
 ## Solution
 
-This CLI does not ship an `ipso plugin new` scaffold. A check is an EDR plus one of the compilers already in the binary.
+Run `ipso check` to validate the EDRs without running an engine. Then run `ipso compile` to prepare checks from the decisions in force and their rules. The compiler writes the engine inputs to `.ipso/build/`. Only `ipso check <engine>` uses those inputs to evaluate your code, template or plan.
+
+<CompilerFigure />
+
+Choose the compiler for your input:
 
 - Built-in Terraform and OpenTofu templates: [Terraform plan templates](/how-to/cli/templates) ([Terraform example](https://github.com/ipsofacto-io/examples/tree/main/terraform))
 - Semgrep templates and `ipso check semgrep`: [Semgrep templates](/how-to/cli/semgrep-templates) ([TypeScript example](https://github.com/ipsofacto-io/examples/tree/main/typescript), [JVM example](https://github.com/ipsofacto-io/examples/tree/main/jvm))
@@ -26,11 +30,9 @@ This CLI does not ship an `ipso plugin new` scaffold. A check is an EDR plus one
 - Kubernetes (Kyverno and Gatekeeper): [Kubernetes, Helm, and Kustomize](/how-to/cli/kubernetes) ([Kubernetes example](https://github.com/ipsofacto-io/examples/tree/main/kubernetes))
 - Pulumi, CloudFormation, and Bicep: [Adapters](/how-to/cli/adapters) ([Adapters example](https://github.com/ipsofacto-io/examples/tree/main/adapters))
 
-`ipso compile` writes the engine inputs under `.ipso/build/`. `ipso check <engine>` runs them.
-
 ## Check the result
 
-`ipso compile` writes `.ipso/build/`. The matching `ipso check` command exits `0` when no blocking check failed.
+The matching `ipso check <engine>` command exits `0` when it finishes without an error or a blocking violation.
 
 ## Limits
 
