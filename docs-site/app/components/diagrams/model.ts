@@ -1,4 +1,4 @@
-export type Tool = "terraform" | "opentofu" | "github" | "gitlab" | "azure-pipelines" | "backstage" | "kubernetes" | "eslint" | "semgrep" | "archunit" | "atlantis" | "postgresql" | "opentelemetry";
+export type Tool = "terraform" | "opentofu" | "github" | "backstage" | "kubernetes" | "eslint" | "semgrep" | "archunit" | "atlantis" | "postgresql" | "opentelemetry";
 
 export interface Point {
   title: string;

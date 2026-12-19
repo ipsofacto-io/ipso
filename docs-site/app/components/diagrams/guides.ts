@@ -81,7 +81,7 @@ export const guides: Record<string, Diagram> = {
   },
   "/how-to/cli/gitlab": {
     kind: "fork", caption: "A failed job can explain a problem on the merge request without necessarily blocking the merge.",
-    single: { title: "GitLab runner", detail: "Run the component on the proposed change.", tool: "gitlab" },
+    single: { title: "GitLab runner", detail: "Run the component on the proposed change.", icon: "terminal" },
     action: { title: "Failed check", detail: "Write evidence and exit nonzero.", icon: "terminal" },
     pair: [
       { title: "Reports tab", detail: "Show the Code Quality findings.", icon: "search" },
@@ -91,7 +91,7 @@ export const guides: Record<string, Diagram> = {
   "/how-to/cli/azure-pipelines": {
     kind: "sequence", caption: "Separate checking from publishing so a failed job still leaves a report, without giving the task a token.",
     points: [
-      { title: "Azure Pipelines", detail: "Run one check on the build agent.", tool: "azure-pipelines" },
+      { title: "Azure Pipelines", detail: "Run one check on the build agent.", icon: "terminal" },
       { title: "Temporary directory", detail: "Collect SARIF and the verdict report.", icon: "archive" },
       { title: "Publish step", detail: "Keep the evidence on success or failure.", icon: "check" },
     ],
