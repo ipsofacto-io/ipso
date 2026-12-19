@@ -176,6 +176,8 @@
 .arch-out::after {
   border: solid currentColor;
   border-width: 0 0 2px 2px;
+  /* The point, not the middle of the chevron, meets the end of the shaft. */
+  translate: 0 -50%;
   rotate: 45deg;
 }
 
@@ -315,6 +317,7 @@
 
   .arch-out::before,
   .arch-out::after {
+    translate: -50% 0;
     rotate: 135deg;
   }
 

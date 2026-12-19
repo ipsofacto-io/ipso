@@ -1,7 +1,11 @@
 import { findNeighbour } from "fumadocs-core/page-tree";
 import { useLoaderData } from "react-router";
 
+import { guides } from "../components/diagrams/guides";
+import type { Diagram } from "../components/diagrams/model";
+import { reference } from "../components/diagrams/reference";
 import { pageLinks, socialMeta } from "../discovery";
+import contentIndex from "../generated/content-index.json";
 import { MdxContent } from "../mdx";
 import { DocsShell, type Neighbour, type TocItem } from "../shell/DocsShell";
 import { textOf } from "../shell/toc";
@@ -11,6 +15,7 @@ interface LoaderData {
   url: string;
   title: string;
   description: string;
+  diagram?: Diagram;
 }
 
 function slugsFrom(url: string): string[] {
@@ -23,10 +28,14 @@ export function loader({ params }: { params: Record<string, string | undefined> 
   const slugs = raw.split("/").filter(Boolean);
   const page = source.getPage(slugs);
   if (!page) throw new Response("Not found", { status: 404 });
+  // A future sync can bring a shared figure with the guide. Prefer that revision's artwork.
+  const supplement = guides[page.url] ?? reference[page.url];
+  const shared = supplement && contentIndex.pages.find(({ url }) => url === page.url)?.markdown.includes("](/diagrams/");
   return {
     url: page.url,
     title: page.data.title,
     description: page.data.description ?? "",
+    diagram: shared ? undefined : supplement,
   };
 }
 
@@ -64,7 +73,7 @@ export default function DocsPage() {
       previous={asNeighbour(neighbours.previous)}
       next={asNeighbour(neighbours.next)}
     >
-      <MdxContent Content={page.data.body} />
+      <MdxContent Content={page.data.body} diagram={data.diagram} />
     </DocsShell>
   );
 }

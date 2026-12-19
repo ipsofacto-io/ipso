@@ -82,7 +82,7 @@ const icons = {
   ),
 };
 
-function SemgrepMark() {
+export function SemgrepMark() {
   return (
     <svg className="adopt-mark" viewBox="0 0 512 512" aria-hidden="true" focusable="false">
       <g fill="none">

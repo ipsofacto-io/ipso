@@ -74,21 +74,27 @@ export function Scene({ label, title, steps, children, className }: SceneProps) 
   const headId = useId();
   const fill = useRef<HTMLSpanElement>(null);
   const autoStarted = useRef(false);
-  const [index, setIndex] = useState(0);
+  // The server sends the finished picture and every caption. Only enhance it after hydration.
+  const [interactive, setInteractive] = useState(false);
+  const [index, setIndex] = useState(last);
   const [playing, setPlaying] = useState(false);
   const [visible, setVisible] = useState(false);
   const [ended, setEnded] = useState(false);
-  const [showAll, setShowAll] = useState(false);
+  const [showAll, setShowAll] = useState(true);
   const [run, setRun] = useState(0);
   const [reducedMotion, setReducedMotion] = useState(false);
 
   useEffect(() => {
+    setInteractive(true);
     if (prefersReducedMotion()) {
       autoStarted.current = true;
       setReducedMotion(true);
       setIndex(last);
       setShowAll(true);
       setEnded(true);
+    } else {
+      setIndex(0);
+      setShowAll(false);
     }
     const node = figure.current;
     if (!node || typeof IntersectionObserver === "undefined") {
@@ -198,7 +204,7 @@ export function Scene({ label, title, steps, children, className }: SceneProps) 
             </p>
           </div>
         )}
-        <div className="sc-controls">
+        {interactive && <div className="sc-controls">
           <button type="button" className="sc-play" disabled={reducedMotion} onClick={toggle}>
             {playing ? <Pause size={14} weight="fill" aria-hidden="true" /> : atEnd ? <ArrowCounterClockwise size={14} weight="bold" aria-hidden="true" /> : <Play size={14} weight="fill" aria-hidden="true" />}
             {playing ? "Pause" : atEnd ? "Replay" : "Play"}
@@ -231,7 +237,7 @@ export function Scene({ label, title, steps, children, className }: SceneProps) 
           <button type="button" className="sc-nav" aria-label="Next step" disabled={reducedMotion || index === last} onClick={() => goTo(index + 1)}>
             <CaretRight size={14} weight="bold" aria-hidden="true" />
           </button>
-        </div>
+        </div>}
       </figure>
     </StepIndex.Provider>
   );

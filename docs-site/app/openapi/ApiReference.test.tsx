@@ -5,6 +5,7 @@ import reference from "../generated/openapi.json";
 import { ApiOperationDetail, ApiOperationList } from "./ApiReference";
 import type { ApiGroup, ApiOperation, ApiReferenceData } from "./model";
 import { matches, pager, sections } from "./navigation";
+import { operationPurpose } from "./operation-purpose";
 
 const { groups, operations } = reference as ApiReferenceData;
 
@@ -78,6 +79,26 @@ describe("the API index", () => {
 });
 
 describe("an API operation", () => {
+  it("has a reviewed explanation for exactly the operations in the pinned contract", () => {
+    expect(Object.keys(operationPurpose).sort()).toEqual(operations.map((op) => op.operationId).sort());
+    expect(new Set(Object.values(operationPurpose).map((purpose) => purpose.benefit)).size).toBe(operations.length);
+  });
+
+  it.each(operations)("illustrates the request and every successful outcome of $operationId", (op) => {
+    const group = groups.find((item) => item.id === op.group)!;
+    const { container } = render(<ApiOperationDetail operation={op} group={group} />);
+    const figure = container.querySelector("figure.docs-diagram")!;
+    expect(figure.querySelector("figcaption")?.textContent).toBe(operationPurpose[op.operationId].benefit);
+    expect(figure).toHaveTextContent(op.method.toUpperCase());
+    expect(figure).toHaveTextContent(op.path);
+    const successes = op.responses.filter(({ status }) => status.startsWith("2"));
+    for (const { status, description } of successes) {
+      expect(figure).toHaveTextContent(`HTTP ${status}`);
+      expect(figure).toHaveTextContent(description.replaceAll("`", ""));
+    }
+    expect(figure.querySelectorAll(".dg-pair .dg-point")).toHaveLength(successes.length > 1 ? successes.length : 0);
+  });
+
   it("links back to its group on the index", () => {
     const [list] = fixture;
     const [registry] = fixtureGroups;

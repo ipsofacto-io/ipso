@@ -22,6 +22,14 @@ npm run dev
 
 `npm run build` runs the check, the OpenAPI model, and the content index before the Worker bundle.
 
+## Diagrams on the site
+
+Every HTML page in the sitemap needs a diagram that explains a relationship and what the reader gains from it. Use a sequence for order, a fork for outcomes, a join for inputs, a timeline for dates, boundaries for isolation or a map for related choices. Include the outcome in the caption or surrounding prose. Check both themes at 736 and 288 px of content with scripts disabled.
+
+For site-only figures, add the canonical URL to [guides.ts](app/components/diagrams/guides.ts) or [reference.ts](app/components/diagrams/reference.ts). Do not edit generated MDX. The page loader gives a synced guide image precedence over a site supplement. Use the local official mark beside each named tool and record its provenance in [Tool artwork](TOOL-ARTWORK.md).
+
+For each new API operation, add a concise input and benefit under its exact operation ID in [operation-purpose.ts](app/openapi/operation-purpose.ts). The method, path and success responses come from the pinned API. Review the figure if an operation gains another outcome. The smoke check reports URLs missing an illustrated explanation in the initial HTML.
+
 ## Diagrams in shared guides
 
 Edit the original guide in `docs/` of its source repository. Reference the wide SVG with `![Description of the relationship](diagrams/name.svg)` and keep `diagrams/name-narrow.svg` beside it. Provide a caption in prose for readers who cannot see the image. Use self-contained SVGs with no scripts, embedded HTML or external resources.
