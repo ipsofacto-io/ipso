@@ -1,6 +1,7 @@
 :root {
   color-scheme: light;
   --docs-topbar-h: 56px;
+  --docs-max-w: 90rem;
   --docs-sidebar-w: 264px;
   --docs-toc-w: 220px;
   --docs-measure: 46rem;
@@ -85,13 +86,18 @@ body {
   position: sticky;
   top: 0;
   z-index: 4;
+  background: var(--surface-raised);
+  border-bottom: 1px solid var(--line);
+}
+
+.docs-topbar-inner {
   display: flex;
   align-items: center;
   gap: var(--space-3);
+  max-width: var(--docs-max-w);
   height: var(--docs-topbar-h);
+  margin-inline: auto;
   padding: 0 var(--space-4);
-  background: var(--surface-raised);
-  border-bottom: 1px solid var(--line);
 }
 
 .docs-brand {
@@ -227,6 +233,8 @@ body {
   display: grid;
   grid-template-columns: var(--docs-sidebar-w) minmax(0, 1fr) var(--docs-toc-w);
   align-items: start;
+  max-width: var(--docs-max-w);
+  margin-inline: auto;
 }
 
 .docs-sidebar,
@@ -241,7 +249,7 @@ body {
 
 .docs-sidebar {
   height: calc(100vh - var(--docs-topbar-h));
-  background: var(--surface-sunken);
+  background: var(--surface);
   border-right: 1px solid var(--line);
   padding: var(--space-3) var(--space-2) var(--space-5);
 }
@@ -356,7 +364,11 @@ body {
 }
 
 .docs-main {
-  padding: var(--space-6) var(--space-7) var(--space-8);
+  --docs-main-px: var(--space-7);
+  width: 100%;
+  max-width: calc(var(--docs-measure) + 2 * var(--docs-main-px));
+  margin-inline: auto;
+  padding: var(--space-6) var(--docs-main-px) var(--space-8);
   min-width: 0;
 }
 
@@ -802,6 +814,10 @@ body {
 
 .docs-toc {
   padding: var(--space-6) var(--space-4) var(--space-5) var(--space-4);
+}
+
+.docs-toc ol {
+  padding-left: var(--space-3);
   border-left: 1px solid var(--line);
 }
 
@@ -1267,7 +1283,8 @@ caption {
   }
 
   .docs-main {
-    padding: var(--space-5) var(--space-5) var(--space-7);
+    --docs-main-px: var(--space-5);
+    padding: var(--space-5) var(--docs-main-px) var(--space-7);
   }
 }
 
@@ -1319,6 +1336,7 @@ caption {
   .docs-nav-check:checked ~ .docs-frame .docs-sidebar {
     display: block;
     z-index: 3;
+    background: var(--surface-sunken);
     border-right: 0;
     border-bottom: 1px solid var(--line);
     overscroll-behavior: contain;
@@ -1365,7 +1383,7 @@ caption {
 }
 
 @media (max-width: 640px) {
-  .docs-topbar {
+  .docs-topbar-inner {
     gap: var(--space-2);
     padding: 0 var(--space-2);
   }
@@ -1386,7 +1404,8 @@ caption {
   }
 
   .docs-main {
-    padding: var(--space-5) var(--space-4) var(--space-7);
+    --docs-main-px: var(--space-4);
+    padding: var(--space-5) var(--docs-main-px) var(--space-7);
   }
 
   .docs-title h1,

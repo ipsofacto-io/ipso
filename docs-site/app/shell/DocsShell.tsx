@@ -153,16 +153,18 @@ export function DocsShell({ title, description, url, tree, toc = [], crumbs: tra
         Skip to content
       </a>
       <header className="docs-topbar">
-        <label htmlFor="docs-nav" className="docs-nav-toggle">
-          <List className="docs-nav-closed" size={18} aria-hidden="true" />
-          <X className="docs-nav-open" size={18} aria-hidden="true" />
-          Menu
-        </label>
-        <Link to="/" className="docs-brand" aria-label="ipso docs">
-          <Wordmark height={28} />
-        </Link>
-        <SearchDialog />
-        <ThemeSwitcher />
+        <div className="docs-topbar-inner">
+          <label htmlFor="docs-nav" className="docs-nav-toggle">
+            <List className="docs-nav-closed" size={18} aria-hidden="true" />
+            <X className="docs-nav-open" size={18} aria-hidden="true" />
+            Menu
+          </label>
+          <Link to="/" className="docs-brand" aria-label="ipso docs">
+            <Wordmark height={28} />
+          </Link>
+          <SearchDialog />
+          <ThemeSwitcher />
+        </div>
       </header>
       <div className="docs-frame">
         <nav ref={sidebar} className="docs-sidebar" aria-label="Sections">
