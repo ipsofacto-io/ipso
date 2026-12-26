@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.8.0](https://github.com/ipsofacto-io/ipso/compare/v0.7.0...v0.8.0) (2026-12-26)
+
+
+### Features
+
+* **docs:** show nested sidebar levels and group the API reference ([#96](https://github.com/ipsofacto-io/ipso/issues/96)) ([a601b0c](https://github.com/ipsofacto-io/ipso/commit/a601b0c14b4a419825b9372c1db80555e0dbcba8))
+
+
+### Bug Fixes
+
+* **cli:** accept "-" as the input of ipso check ([#106](https://github.com/ipsofacto-io/ipso/issues/106)) ([b054ac1](https://github.com/ipsofacto-io/ipso/commit/b054ac1f935fde29efd64a3f83743fe3bc38fcaf))
+* **docs-site:** center the docs layout on wide screens ([#102](https://github.com/ipsofacto-io/ipso/issues/102)) ([ff4a3ec](https://github.com/ipsofacto-io/ipso/commit/ff4a3ecb7c0d8a5181702d7705f9a3df4d04788b))
+
 ## [0.7.0](https://github.com/ipsofacto-io/ipso/compare/v0.6.0...v0.7.0) (2026-12-17)
 
 
