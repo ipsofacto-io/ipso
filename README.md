@@ -3,7 +3,7 @@
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/ipsofacto-io/ipso/badge)](https://scorecard.dev/viewer/?uri=github.com/ipsofacto-io/ipso)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/15758/badge)](https://www.bestpractices.dev/en/projects/15758)
 
-CLI, check compilers, AI agent hooks, and local MCP server that turn **Engineering Decision Records (EDRs)** into deterministic, enforced checks.
+CLI, check compilers, AI agent hooks, and local MCP server that turn **Engineering Decision Records (EDRs)** into enforced checks: rules that run offline, and model checks for decisions that take judgment.
 
 `ipso` is the Apache-2.0 adoption surface for the ipso ecosystem. It validates EDR files offline against the embedded EDR 1.2.0 schema, compiles in-force decisions into checks for policy and static analysis engines you already run, and enforces them in CI, on infrastructure plans, and before AI coding agents edit code.
 
@@ -61,7 +61,7 @@ Place your EDR Markdown files under `docs/decisions/`, then run `ipso check` and
 | CI job binding | Existing CI job name (`engine: ci-binding`) | `ipso check ci <evidence.json> --sha <sha>` (or `-`) | [docs/cli-reference.md](docs/cli-reference.md#ci-job-evidence) |
 | Checkov | Checkov check ID (`ref: CKV_*`) | `ipso check checkov <results.json>` (or `-`) | [docs/cli-reference.md](docs/cli-reference.md#engine-compiler-rules) |
 | Security scanners (`snyk`, `wiz`, `sonarqube`, `dependabot`) | Scanner finding ID in `ref` | `ipso check <tool> <evidence.json>` (or `-`) | [docs/cli-reference.md](docs/cli-reference.md#security-tool-evidence) |
-| LLM (`engine: llm`) | `.llm.json` check specification | `ipso check llm <input>` (or `-`) | [docs/cli-reference.md](docs/cli-reference.md#command-reference) |
+| LLM (`engine: llm`) | `.llm.json` check specification | `ipso check llm <input>` (or `-`) | [docs/llm-checks.md](docs/llm-checks.md) |
 
 ## Commands
 
