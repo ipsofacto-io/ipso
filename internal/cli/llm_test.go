@@ -405,16 +405,11 @@ func compileFirewallCheck(t *testing.T, spec string, d deps) {
 }
 
 // chatCompletion is an OpenAI-compatible answer from model with content as its message.
-func chatCompletion(t *testing.T, model, content string) []byte {
-	t.Helper()
-	raw, err := json.Marshal(map[string]any{
+func chatCompletion(model, content string) map[string]any {
+	return map[string]any{
 		"model":   model,
 		"choices": []map[string]any{{"message": map[string]string{"role": "assistant", "content": content}}},
-	})
-	if err != nil {
-		t.Fatal(err)
 	}
-	return raw
 }
 
 func TestLLMCheckRedactsInputAndExamples(t *testing.T) {
@@ -432,7 +427,7 @@ func TestLLMCheckRedactsInputAndExamples(t *testing.T) {
 			t.Error(err)
 		}
 		sent = string(raw)
-		_, _ = w.Write(chatCompletion(t, "fake-model", `{"verdict":"pass","findings":[]}`))
+		_ = json.NewEncoder(w).Encode(chatCompletion("fake-model", `{"verdict":"pass","findings":[]}`))
 	}))
 	defer srv.Close()
 
@@ -461,36 +456,32 @@ func TestLLMCheckPrintsForeignTextAsPlainText(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	problem, err := json.Marshal(map[string]string{"title": "Forbidden", "detail": hostile})
-	if err != nil {
-		t.Fatal(err)
-	}
 
 	for _, tc := range []struct {
 		name   string
 		status int
-		body   []byte
+		body   any
 		direct bool
 		lines  int
 		want   []string
 	}{
 		{
-			name: "violation and model name", status: http.StatusOK, body: chatCompletion(t, "fake-model "+hostile, string(answer)), direct: true, lines: 2,
+			name: "violation and model name", status: http.StatusOK, body: chatCompletion("fake-model "+hostile, string(answer)), direct: true, lines: 2,
 			want: []string{`checks[0] (block): text\u000a::warning::forged\u000d\u001b[31mred`, `model=fake-model text\u000a::warning::forged`, `(quote: "allow `},
 		},
 		{
-			name: "answer that is not valid", status: http.StatusOK, body: chatCompletion(t, "fake-model", `{"`+command+`":1}`), direct: true, lines: 1,
+			name: "answer that is not valid", status: http.StatusOK, body: chatCompletion("fake-model", `{"`+command+`":1}`), direct: true, lines: 1,
 			want: []string{"checks[0] (block): error: llm-invalid-answer"},
 		},
 		{
-			name: "control plane error", status: http.StatusForbidden, body: problem, lines: 1,
+			name: "control plane error", status: http.StatusForbidden, body: map[string]string{"title": "Forbidden", "detail": hostile}, lines: 1,
 			want: []string{`checks[0] (block): error: HTTP 403 Forbidden: text\u000a::warning::forged`},
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 				w.WriteHeader(tc.status)
-				_, _ = w.Write(tc.body)
+				_ = json.NewEncoder(w).Encode(tc.body)
 			}))
 			defer srv.Close()
 			store := auth.NewMemoryStore()
