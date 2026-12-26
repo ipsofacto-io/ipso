@@ -45,6 +45,7 @@ const copies: Copy[] = [
   { repo: "ipso", from: "docs/eslint-rules.md", to: "content/docs/how-to/cli/eslint-rules.mdx", mode: "doc" },
   { repo: "ipso", from: "docs/semgrep-templates.md", to: "content/docs/how-to/cli/semgrep-templates.mdx", mode: "doc" },
   { repo: "ipso", from: "docs/archunit-rules.md", to: "content/docs/how-to/cli/archunit-rules.mdx", mode: "doc" },
+  { repo: "ipso", from: "docs/llm-checks.md", to: "content/docs/how-to/cli/llm-checks.mdx", mode: "doc" },
   { repo: "ipso", from: "docs/deliver.md", to: "content/docs/how-to/cli/deliver.mdx", mode: "doc", diagram: "deliver" },
   { repo: "ipso", from: "docs/cli-reference.md", to: "content/docs/reference/cli/cli-reference.mdx", mode: "doc" },
   { repo: "ipso", from: "docs/mcp.md", to: "content/docs/reference/cli/mcp.mdx", mode: "doc" },
@@ -82,7 +83,7 @@ const copies: Copy[] = [
 const folderMeta: Record<string, { title: string; pages: string[] }> = {
   "content/docs/how-to/cli": {
     title: "CLI guides",
-    pages: ["hooks", "platforms", "rules-files", "github-action", "gitlab", "azure-pipelines", "atlantis", "kubernetes", "baseline", "adapters", "templates", "eslint-rules", "semgrep-templates", "archunit-rules", "deliver"],
+    pages: ["hooks", "platforms", "rules-files", "github-action", "gitlab", "azure-pipelines", "atlantis", "kubernetes", "baseline", "adapters", "templates", "eslint-rules", "semgrep-templates", "archunit-rules", "llm-checks", "deliver"],
   },
   "content/docs/reference/cli": {
     title: "CLI reference",

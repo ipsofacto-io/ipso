@@ -25,6 +25,8 @@ The simulator checks three changes against one decision, "no public bucket ACL".
 
 `advise` never stops an edit. `warn` asks a person where the agent can ask. `block` denies the edit when the hook can deny it.
 
+A model check can be authoritative too. [`engine: llm`](/how-to/cli/llm-checks) never runs in a hook. In a required CI job it blocks the change when the decision says `mode: block`. `engine: llm-advisory` runs only in a control plane, on pull requests, and never blocks.
+
 ## Limits
 
 The simulator does not run an agent, and it does not open a pull request. The verdicts are fixture data.

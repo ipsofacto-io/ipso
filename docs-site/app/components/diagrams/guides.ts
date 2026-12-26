@@ -161,6 +161,14 @@ export const guides: Record<string, Diagram> = {
       { title: "ArchUnit", detail: "Run the test against application classes to find forbidden edges.", tool: "archunit" },
     ],
   },
+  "/how-to/cli/llm-checks": {
+    kind: "sequence", caption: "The model judges the text and ipso checks its quote. The answer can still vary, and a pass isn't proof.",
+    points: [
+      { title: "ipso check llm", detail: "Remove known secret patterns from the input, then send it with the question.", icon: "terminal" },
+      { title: "Your model", detail: "Accept the input or quote the words it rejects.", icon: "network" },
+      { title: "Checked quote", detail: "A rejection counts only if the input contains those words. Otherwise it's an error.", icon: "search" },
+    ],
+  },
   "/how-to/server/install": {
     kind: "boundaries", caption: "Choose one supported installation and bring your own identity provider. The laptop stack is for development.",
     points: [

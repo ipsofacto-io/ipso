@@ -15,6 +15,7 @@
     "eslint-rules",
     "semgrep-templates",
     "archunit-rules",
+    "llm-checks",
     "deliver"
   ],
   "collapsible": true,
