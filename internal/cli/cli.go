@@ -45,13 +45,15 @@ type deps struct {
 	authStore   auth.Store
 	httpClient  *http.Client
 	openBrowser func(string) error
+	// stdin is the input of a check command whose path is "-".
+	stdin io.Reader
 	// capture collects raw outcomes for ipso baseline. Set, it also stops the stamped baseline from applying.
 	capture *capturedChecks
 }
 
 // Run executes one CLI invocation. args excludes the program name.
 func Run(args []string, stdout, stderr io.Writer) int {
-	return run(args, stdout, stderr, deps{now: time.Now, registry: builtin.Registry()})
+	return run(args, stdout, stderr, deps{now: time.Now, registry: builtin.Registry(), stdin: os.Stdin})
 }
 
 func run(args []string, stdout, stderr io.Writer, d deps) int {
@@ -303,7 +305,7 @@ func planCmd(root string, args []string, stdout, stderr io.Writer, d deps) int {
 	}
 	var reader io.Reader
 	if opts.path == "-" {
-		reader = os.Stdin
+		reader = d.stdin
 	} else {
 		file, err := os.Open(opts.path)
 		if err != nil {
@@ -376,7 +378,7 @@ func ciCmd(root string, args []string, stdout, stderr io.Writer, d deps) int {
 	if d.now == nil {
 		d.now = time.Now
 	}
-	reader, err := openInput(opts.path)
+	reader, err := openInput(opts.path, d.stdin)
 	if err != nil {
 		fprintln(stderr, err)
 		return 1
@@ -436,7 +438,7 @@ func checkovCmd(root string, args []string, stdout, stderr io.Writer, d deps) in
 	if d.now == nil {
 		d.now = time.Now
 	}
-	reader, err := openInput(opts.path)
+	reader, err := openInput(opts.path, d.stdin)
 	if err != nil {
 		fprintln(stderr, err)
 		return 1
@@ -496,7 +498,7 @@ func findingCmd(root, tool string, args []string, stdout, stderr io.Writer, d de
 	if d.now == nil {
 		d.now = time.Now
 	}
-	reader, err := openInput(opts.path)
+	reader, err := openInput(opts.path, d.stdin)
 	if err != nil {
 		fprintln(stderr, err)
 		return 1
@@ -1059,9 +1061,14 @@ func depcruiseCmd(root string, args []string, stdout, stderr io.Writer, d deps) 
 	return 0
 }
 
-func openInput(path string) (io.ReadCloser, error) {
+// isFlag reports whether arg is an option. A lone dash is not one, because it names standard input.
+func isFlag(arg string) bool {
+	return arg != "-" && strings.HasPrefix(arg, "-")
+}
+
+func openInput(path string, stdin io.Reader) (io.ReadCloser, error) {
 	if path == "-" {
-		return io.NopCloser(os.Stdin), nil
+		return io.NopCloser(stdin), nil
 	}
 	return os.Open(path)
 }
@@ -1127,7 +1134,7 @@ func parsePlanArgs(args []string) (planOptions, error) {
 			i++
 			opts.key = args[i]
 		default:
-			if strings.HasPrefix(args[i], "-") || opts.path != "" {
+			if isFlag(args[i]) || opts.path != "" {
 				return planOptions{}, fmt.Errorf("%s", planUsage)
 			}
 			opts.path = args[i]
@@ -1260,7 +1267,7 @@ func parseBoundArgs(args []string, usage string, sha bool) (boundOptions, error)
 			i++
 			opts.sha = args[i]
 		default:
-			if strings.HasPrefix(args[i], "-") || opts.path != "" {
+			if isFlag(args[i]) || opts.path != "" {
 				return boundOptions{}, fmt.Errorf("%s", usage)
 			}
 			opts.path = args[i]
