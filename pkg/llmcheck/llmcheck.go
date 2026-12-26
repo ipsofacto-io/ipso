@@ -328,26 +328,3 @@ func UserPrompt(decisionTitle string, spec Spec, redactedInput string) string {
 	b.WriteString("\n</evaluated_artifact>\n")
 	return b.String()
 }
-
-var (
-	pemBlockPattern    = regexp.MustCompile(`(?s)-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----.*?-----END [A-Z0-9 ]*PRIVATE KEY-----`)
-	authHeaderPattern  = regexp.MustCompile(`(?im)(authorization\s*:\s*(?:bearer|basic)\s+)[^\s"']+`)
-	knownTokenPattern  = regexp.MustCompile(`\b(?:ipsocli_[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9_]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9-]{16,})\b`)
-	urlUserInfoPattern = regexp.MustCompile(`(https?://)([^/\s:@]+:[^/\s@]+)@`)
-	kvSecretPattern    = regexp.MustCompile(`(?i)\b(password|passwd|secret|api[_-]?key|access[_-]?token|private[_-]?key|client[_-]?secret)(["']?\s*[:=]\s*["']?)([^"'\s,}]{6,})`)
-	emailPattern       = regexp.MustCompile(`\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b`)
-)
-
-// Redact strips common private keys, bearer credentials, API tokens, key-value secrets, URL credentials,
-// and email addresses before any excerpt leaves the runner or agent (ADR-0160). Because pattern-based
-// redaction is a best-effort defense-in-depth control rather than a formal DLP guarantee against custom
-// or unpatterned secrets, operators must still scope check targets and enable tenant LLM evaluation explicitly.
-func Redact(input string) string {
-	out := pemBlockPattern.ReplaceAllString(input, "[REDACTED_PRIVATE_KEY]")
-	out = authHeaderPattern.ReplaceAllString(out, "${1}[REDACTED_SECRET]")
-	out = knownTokenPattern.ReplaceAllString(out, "[REDACTED_SECRET]")
-	out = urlUserInfoPattern.ReplaceAllString(out, "${1}[REDACTED_CREDENTIALS]@")
-	out = kvSecretPattern.ReplaceAllString(out, "${1}${2}[REDACTED_SECRET]")
-	out = emailPattern.ReplaceAllString(out, "[REDACTED_EMAIL]")
-	return out
-}
