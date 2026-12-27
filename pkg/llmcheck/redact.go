@@ -3,6 +3,7 @@ package llmcheck
 import (
 	"encoding/base64"
 	"regexp"
+	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -18,18 +19,51 @@ const (
 // wordStart is \b for text inside JSON too, where a word can follow an escaped line break.
 const wordStart = `(?:\\[nrt]|\b)`
 
-// pemBreak is what stands between two lines of a key, also in a diff and inside JSON.
-const pemBreak = `(?:\s|\\+[nr]|[+>-])*`
+// The parts of a private key.
+const (
+	keyBegin = `-----BEGIN [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----`
+	keyEnd   = `-----END [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----`
+	// JSON can escape a slash, a plus and an equals sign.
+	keyChar = `(?:[A-Za-z0-9+/]|\\+/|\\+u00(?:2[Bb]|3[Dd]))`
+	// A line of a key has 64 characters or more, only its last line is shorter. No line of code has 40 of them in a row.
+	keyLine  = keyChar + `{40,}={0,2}`
+	shortKey = keyChar + `{1,39}={0,2}`
+	// An encrypted key has headers in front: Proc-Type: 4,ENCRYPTED. So has a key of PGP.
+	keyHeader = `(?:Proc-Type|DEK-Info|Version|Comment):[^\n"'\x60\\]*`
+	// keyBreak is what stands between two lines of a key, also in a diff and inside JSON.
+	keyBreak = `(?:\s|\\+[nr]|[+>-])*`
+)
 
 // These patterns recognize a secret by its own shape.
 var (
-	pemBlockPattern = regexp.MustCompile(`(?s)-----BEGIN [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----.*?-----END [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----`)
-	// A diff can hold the start of a key without its end. An encrypted key has headers in front: Proc-Type: 4,ENCRYPTED.
-	pemStartPattern = regexp.MustCompile(`-----BEGIN [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----(?:` + pemBreak + `[A-Za-z-]+:[^\n"'\x60\\]*)*(?:` + pemBreak + `[A-Za-z0-9+/=]{20,})+`)
+	keyPattern = regexp.MustCompile(`(` + keyBegin + `)((?s:.*?))(` + keyEnd + `)`)
+	// A diff or a cut text can hold the start of a key without its end, or the end without its start.
+	cutKeyPattern = regexp.MustCompile(keyBegin + `(?:` + keyBreak + keyHeader + `)*(?:` +
+		keyBreak + keyLine + `(?:` + keyBreak + keyChar + `{20,}={0,2})*(?:(` + keyBreak + `)(` + shortKey + `)(["']|$))?|` + keyBreak + shortKey + `$)`)
+	keyRestPattern = regexp.MustCompile(`(^|[^A-Za-z0-9+/])(?:` + keyLine + keyBreak + `)+(?:` + shortKey + keyBreak + `)?(?:=[A-Za-z0-9+/]{4}` + keyBreak + `)?` + keyEnd)
 
-	authHeaderPattern = regexp.MustCompile(`(?i)(authorization\\*["'\x60]?\s*[:=]\s*\\*["'\x60]?(?:bearer|basic|token)\s+)([^\s"'\x60\\,;]+)`)
-	bearerPattern     = regexp.MustCompile(`(?i)(` + wordStart + `bearer\s+)([A-Za-z0-9._~+/=-]{16,})`)
-	basicPattern      = regexp.MustCompile(`(?i)(` + wordStart + `basic\s+)([A-Za-z0-9+/]{8,}={0,2})`)
+	keyLinePattern   = regexp.MustCompile(`(?:\\+[nrt])?(` + keyLine + `)`)
+	shortKeyPattern  = regexp.MustCompile(`^(` + shortKey + `)(?:$|[\s"'\x60<&,]|\\+[nrt\s"'\x60])`)
+	plainWordPattern = regexp.MustCompile(`^(?:[a-z/]+|[A-Z][a-z]+|[A-Z]+)$`)
+	// keyFramePattern is what surrounds the data of a key and does not have to stay.
+	keyFramePattern = regexp.MustCompile(`^(?:\s|\\+[nrt]?|["'\x60,+>#-]|&#(?:10|13|x[aAdD]);|<br ?/?>|\[REDACTED_PRIVATE_KEY\]|` + keyHeader + `|=[A-Za-z0-9+/]{4}\b)*$`)
+	digitPattern    = regexp.MustCompile(`\d`)
+
+	// The header in a request, in an object or in a call: "Authorization", "Bearer fake".
+	authHeader        = `(?i)(authorization(?:\\*["'\x60]?\]?\s*[:=]\s*\\*["'\x60]?|\\*["'\x60]\s*,\s*\\*["'\x60])`
+	authHeaderPattern = regexp.MustCompile(authHeader + `(?:bearer|basic|token|api-?key|key|digest|negotiate|ntlm|oauth|ssws|bot|splunk|genie-?key|shared-?key(?:lite)?)\s+)([^\s"'\x60\\,;]+)`)
+	// Any other scheme: the text behind it has to look like a token.
+	otherAuthPattern = regexp.MustCompile(authHeader + `[a-z][\w-]*\s+)([\w.~+/=:-]{16,})`)
+	// The name in Token token="fake". namedSecretPattern finds the value behind it.
+	parameterPattern = regexp.MustCompile(`^[a-z_]+=$`)
+	// A call in a template, up to its first quote: Basic ${Buffer.from(auth).toString('base64')}.
+	headerCallPattern = regexp.MustCompile(`^\$\{[A-Z]\w*\.[^{}:|?]*\($`)
+	// Every value of a cookie, but not its attributes.
+	cookiePattern      = regexp.MustCompile(`(?i)(?:\bcookie\\*["'\x60]?\]?\s*[:=]\s*|\bcookie\\*["'\x60]\s*,\s*|\s(?:-b(?: |\\*["'])|--cookie[ =]))\\*["'\x60]?[\w.%-]+=[^\s"'\x60\\;]+(?:; ?[\w.%-]+(?:=[^"'\x60\\;\n]*)?)*`)
+	cookieValuePattern = regexp.MustCompile(`([\w.%-]+)=([^\s"'\x60\\;]+)`)
+	cookieAttributes   = regexp.MustCompile(`(?i)^(?:path|domain|expires|max-age|samesite|version|priority|cookie)$`)
+	bearerPattern      = regexp.MustCompile(`(?i)(` + wordStart + `bearer\s+)([A-Za-z0-9._~+/=-]{16,})`)
+	basicPattern       = regexp.MustCompile(`(?i)(` + wordStart + `basic\s+)([A-Za-z0-9+/]{8,}={0,2})`)
 
 	knownTokenPattern = regexp.MustCompile(`(` + wordStart + `)(?:` + strings.Join([]string{
 		`ipsocli_[A-Za-z0-9_-]{16,}`,
@@ -38,8 +72,12 @@ var (
 		`sk-[A-Za-z0-9_-]{20,}`,
 		`xox[abprs]-[A-Za-z0-9-]{10,}`,
 		`(?:AKIA|ASIA)[0-9A-Z]{16}\b`,
-		`eyJ[A-Za-z0-9_-]{8,}(?:\.[A-Za-z0-9_-]*){2,4}`, // JSON Web Token
+		`eyJ[A-Za-z0-9_-]{8,}(?:\.[A-Za-z0-9_-]*){2,4}`,                            // JSON Web Token
+		`[rs]k_(?:live|test|prod)_[A-Za-z0-9]{10,}|whsec_[A-Za-z0-9+/]{20,}={0,2}`, // Stripe
+		`[A-Za-z0-9]{14}\.atlasv1\.[A-Za-z0-9_=-]{60,}`,                            // HCP Terraform
 	}, "|") + `)`)
+	// Whoever knows the address of a webhook can write to its channel.
+	webhookPattern = regexp.MustCompile(`(?i)(hooks\.slack\.com\\?/(?:services|workflows|triggers)\\?/|discord(?:app)?\.com\\?/api\\?/(?:v\d+\\?/)?webhooks\\?/)((?:[\w-]|\\?/){20,})`)
 
 	// The user and the password can hold a backslash, but not an escaped line break.
 	urlUserPattern = regexp.MustCompile(`(?i)([a-z][a-z0-9+.-]*:\\?/\\?/)((?:[^\s/?#:"'\x60<>\\]|\\[^\s/"'\x60\\nrt])*)(:(?:[^\s/"'\x60<>\\]|["']\w|\\[^\s/"'\x60\\nrt])*)?@`)
@@ -59,6 +97,11 @@ const (
 	escapedValue = `[bflnru@$]{0,2}(?:\\+"\\+")?\\+"((?:[^"\\\s]|\\[^"\\\snrt]|\\{2,}[^"\\\s])(?:[^"\\\n]|\\[^"\\\nnrt]|\\{2,}[^"\\\n])*)?\\+"`
 	// A quote with a space after it ends a string instead: "password=" + password.
 	quotedValue = `[bflnru@$]{0,2}(?:(?:"")?"((?:[^"\\\s]|\\.)(?:[^"\\\n]|\\.)*)?"|'((?:[^'\\\s]|\\.|'')(?:[^'\\\n]|\\.|'')*)?'|\x60([^\x60\s][^\x60\n]*)?\x60)`
+	// Text inside other text can have its quotes doubled: ""password"":""fake"". Two quotes in front of a comma or of
+	// another sign that code puts there are an empty text: password:"",user:"".
+	doubledStart = `[^\s"'\x60\\,;:.+&|?)\]}=<>/*-]`
+	doubledValue = `[bflnru@$]{0,2}(?:""(` + doubledStart + `[^"\n]*)""|''(` + doubledStart + `[^'\n]*)''|\\+"\\+"(` + doubledStart + `[^"\\\n]*)\\+"\\+")`
+	openDoubled  = `[bflnru@$]{0,2}(?:""|''|\\+"\\+")(?P<open>` + doubledStart + `)`
 	// A group with a name is the start of a value without quotes, or without the second one. bareEndPattern finds its end.
 	bareValue = `(?:\\*["'\x60](?P<unclosed>[^\s"'\x60+])|(?P<bare>\$\{[^{}\n]*\}|\\+[^\s"'\x60\\nrt]|[^\s"'\x60\\]))`
 	lineValue = `(?P<line>[^\s"'\x60,}=\\]*[^\s"'\x60,}=:\\]={0,2})(?:[ \t]+#|[ \t]*(?:` + lineBreak + `|["'\x60](?:[\s,;)}\]]|$)|$))`
@@ -86,13 +129,13 @@ var (
 			// What ends the name in "password": ..., env["PASSWORD"] = ... and password[] = ...
 			`(?:["'\x60\\]+\]?|\[\d*\])?[ \t]*(?:` + strings.Join([]string{
 			// After a comparison, an arrow, a default or a declared type, only text in quotes is a value.
-			`(?:[!=]==?|=>|\|\||\?\?|\|[ \t]*(?:default|d)\b|:[ \t]*&?\w[\w.<>\[\]]*(?: ?\| ?\w+)*\??[ \t]*=)[ \t(]*(?:` + quotedValue + `|` + escapedValue + `)`,
+			`(?:[!=]==?|=>|\|\||\?\?|\|[ \t]*(?:default|d)\b|:[ \t]*&?\w[\w.<>\[\]]*(?: ?\| ?\w+)*\??[ \t]*=)[ \t(]*(?:` + doubledValue + `|` + quotedValue + `|` + escapedValue + `)`,
 			// On the next line, a value without quotes stands alone or has a comment behind it. Anything else is another
 			// field.
 			// Text in quotes there can be a name too: "password": ...
-			assignment + `(?:[|>][+-]?)?` + lineBreak + `[+-]?[ \t]*(?:(?:` + quotedValue + `|` + escapedValue + `)[ \t]*(?:[^\s:=]|` + lineBreak + `|$)|` + lineValue + `)`,
+			assignment + `(?:[|>][+-]?)?` + lineBreak + `[+-]?[ \t]*(?:(?:` + doubledValue + `|` + quotedValue + `|` + escapedValue + `)[ \t]*(?:[^\s:=]|` + lineBreak + `|$)|` + lineValue + `)`,
 			// Ansible marks a text that is not a template: !unsafe "...".
-			assignment + `(?:!unsafe[ \t]+)?(?:` + quotedValue + `|` + escapedValue + `|` + bareValue + `)`,
+			assignment + `(?:!unsafe[ \t]+)?(?:` + doubledValue + `|` + openDoubled + `|` + quotedValue + `|` + escapedValue + `|` + bareValue + `)`,
 		}, "|") + `)`,
 	}, "|"))
 	// bareEndPattern is a space, a quote, the next field of a connection string or of a query, the next call, also in
@@ -104,6 +147,74 @@ var (
 	// quotedEndPattern is the same in front of the next field, href="?token=x"class="y", in front of the name of another
 	// secret, or in front of a tag: <code>token="x"</code>.
 	quotedEndPattern = regexp.MustCompile(`^.(?:\\*["'\x60]){1,5}(?:[A-Za-z][\w.-]+(?:\\*["'\x60])?[ \t]*[=:][ \t]*\\*["'\x60]|(?i:[\w.-]*` + secretName + `)[ \t]*[=:]|</?[A-Za-z][^<>\n]*>)`)
+)
+
+// The parts of contextPattern and of commands.
+const (
+	// A command takes a word as it is. A sign in front of it is another option, a variable or a part of a help text.
+	wordValue = `(?P<word>[^\s"'\x60\\<>|&;()\[\]{}$%-])`
+	anyValue  = `(?:` + quotedValue + `|` + escapedValue + `|` + wordValue + `)`
+	// A text without a space. One with spaces is a message: password("Enter your password").
+	textValue = `\\*["']([^\s"'\x60\\-][^\s"'\\]*)\\*["']`
+	// These names have other meanings too, so only a value with letters and digits is hidden behind them.
+	mixedText  = `\\*["'](?P<mixed>[^\s"'\x60\\${%<][^\s"'\\]*)\\*["']`
+	mixedValue = `(?P<mixed>[^\s"'\x60\\,;:.=&|<>(){}\[\]$%]+)`
+
+	passwordName = `(?:password|passwd|passphrase|pwd)`
+	passName     = `(?:(?-i:[a-z0-9]Pass)|(?:\b|_)pass)`
+
+	optionStart = `(?:^|[\s"'\x60(\[])--?`
+	// A command that goes on in the next line, also inside JSON.
+	continued = `[ \t]*(?:\\\r?\n|\\{3,}n)[ \t]*`
+	// sameCommand is a part of a command, restOfCommand all that is left of it.
+	restOfCommand = `(?:[^\n|;&\\]|&\w|\\\r?\n|\\[^nr\n])*`
+	sameCommand   = restOfCommand + `?`
+
+	xmlOpen  = `(?:<|\\+u003[cC])`
+	xmlClose = `(?:>|\\+u003[eE])`
+	xmlSpace = `(?:\s|\\+[nrt])*`
+)
+
+var (
+	// contextPattern recognizes a secret by a name without an equals sign or a colon behind it. As above, an alternative
+	// without a value group keeps its text.
+	contextPattern = regexp.MustCompile(`(?i)` + strings.Join([]string{
+		// Some options have no value, and --secret is mostly the name of one. So is withSecret("db").
+		optionStart + `(?:(?:no|ask|show|use|with|prompt|print|skip|reset)[_-][\w-]*|(?:[\w-]*-)?(?:build|pull|tls|from|with|existing)-secret|secret)(?:[\s"'\x60]|$)`,
+		`(?:set|with|\.)secret\(`,
+		// The password of a user in front of a text: app:password "https://...".
+		`[:.$]` + passwordName + `[ \t]`,
+		`(?:` + strings.Join([]string{
+			// An option of a command, also in a list of YAML: --db-password fake.
+			optionStart + `[\w.-]*?` + secretName + `(?: |` + continued + `|\\*["']?` + lineBreak + `[+-]?[ \t]*- )`,
+			// A variable of a Dockerfile or a shell, and a setting of a tool.
+			wordStart + `(?:(?-i:ENV)|setx|setenv|set -\w+|configure set|config set)[ \t]+[\w.:/-]*?` + secretName + `[ \t]+`,
+			// The password of sshpass, and the one in .netrc.
+			`\bsshpass (?-i:-p) ?`,
+			`\blogin[ \t]+\S+\s+password[ \t]+`,
+		}, "|") + `)` + anyValue,
+		// The same in a list: "--password", "fake".
+		optionStart + `[\w.-]*?` + secretName + `\\*["'],\s*` + textValue + `\s*[,)\]]`,
+		// SQL, Gradle, C and PowerShell.
+		`(?:` + passwordName + `|identified (?:with \w+ )?by|convertto-securestring(?: -string)?)[ \t]+` + textValue,
+		// A call with one text: setPassword("fake"), .password("fake").
+		`(?:(?:set|with|dial)\w*?` + secretName + `|\.(?:` + passwordName + `|(?:api|secret|access)_?key|client_?secret|(?:access|auth|refresh|bearer)_?token))\([ \t]*` + textValue + `[ \t]*\)`,
+		// XML: <password>fake</password>, and a pair of a name and a value.
+		`(?:` + xmlOpen + `[\w:.-]*?` + secretName + `(?:[ \t][^<>\\]*)?` + xmlClose + `|` + secretName + `</(?:key|name)>\s*<(?:string|value)>)` +
+			xmlSpace + `(?:<!\[CDATA\[)?([^\s<>{$\\][^<>\\\n]*?)(?:\]\]>)?` + xmlSpace + xmlOpen + `\\*/`,
+		`\bname=\\*["'][\w.-]*?` + secretName + `\\*["']>\s*(?:<value>)?` + mixedValue + `</`,
+		`(?:` + passName + `|credentials)(?:\\*["']\]?)?[ \t]*(?:=>|[:=])[ \t]*` + mixedText,
+		passName + `(?:=` + mixedValue + `(?:[\s"'\x60\\,;&]|$)|:[ \t]+` + mixedValue + `[ \t]*(?:#|` + lineBreak + `|$))`,
+	}, "|"))
+	// commands take a password behind a short option, in some cases more than once.
+	commands = []command{
+		newCommand(`(?:docker|podman|nerdctl|buildah|skopeo|helm|oras|crane|az|oc|cf)\b`+sameCommand+`\blogin\b`, `-p[ =]?`+anyValue),
+		newCommand(`(?:mysql|mariadb)[\w-]*`, `-p`+anyValue),
+		newCommand(`redis-cli\b`, `-a `+anyValue),
+		newCommand(`curl\b`, `(?:-[A-Za-z]*[uU]|--(?:proxy-)?user)[ =]?["']?[^\s:"'\\]+:`+wordValue),
+	}
+	// helpWordPattern is a word that a help text puts behind an option: --password PASSWORD, "the --password option".
+	helpWordPattern = regexp.MustCompile(`^(?:[A-Z][A-Z_]*|(?i:flags?|options?|arg(?:ument)?s?|param(?:eter)?s?|values?|switch|settings?|fields?|with|without|via|using|requires?|needs?|takes?|accepts?|expects?|sets?|was|were|has|have|may|as|on|by|at|so|than|instead|cannot|also|but|then|which|because|unless|until|before|after|here|there))[\]).,:;]*$`)
 )
 
 // The parts of openPattern. A password can hold brackets too, so they have to stand where code puts them.
@@ -125,6 +236,11 @@ var (
 	templatePattern = regexp.MustCompile(`^(?:\$\(|\$?\{\{)`)
 	// fieldPattern is a field in front of a space. Code has other signs there: "==", "=>" or an attribute as in user={user}.
 	fieldPattern = regexp.MustCompile(`^[\w.-]+=[^=>{]|;$`)
+	// attributePattern is the next attribute behind an empty one: token=""id="x".
+	attributePattern = regexp.MustCompile(`^[\w:-]+=\\*["']`)
+	// settingPattern is what stands in front of NAME=value in a Dockerfile, a shell or a list of YAML: "ENV ",
+	// "docker run -e ", "- ".
+	settingPattern = regexp.MustCompile(`(?:(?:^|\n|\\n)[ \t+-]*(?i:env|arg|run|export|setx?)[ \t]+|\s(?:--[A-Za-z][\w-]*|-[A-Za-z])[ \t]+|(?:^|\n|\\n)[+-]?[ \t]*- )$`)
 	// People choose a word and a number in brackets as a password: Summer(2026).
 	wordNumberPattern = regexp.MustCompile(`^[A-Z][a-z]+\(\d{2,}\)`)
 )
@@ -147,8 +263,8 @@ var (
 		`(?i:&?str|&?string|text|bool|boolean|bytes|object|any|unknown|number|int|integer|secretstr)`,
 		`(?i:new|await|async|function|range|keyof|typeof|the|a|an|it|its|this|that|your|our|only|is|are|if|when|used|see|for|from|to|in|of|or|and|not|must|should|will|can|got|missing|invalid|expired|empty|status)`,
 		`(?i:(?:do|does|did|is|are|was|were|has|have|had|ca|could|wo|would|should|must|need)n['’]t|(?:it|that|what|there|here|who|let)['’]s|(?:i|you|we|they|it|that)['’](?:m|re|ve|ll|d))`,
-		// What follows == or ::, and the start of a placeholder: <your password>.
-		`[=>:]{1,2}[A-Za-z_$][A-Za-z_$.:>-]*|</?[A-Za-z_ .-]*`,
+		// What follows == or ::, and the start of a placeholder: <your password>. A key without data is a placeholder too.
+		`[=>:]{1,2}[A-Za-z_$][A-Za-z_$.:>-]*|</?[A-Za-z_ .-]*|-----BEGIN`,
 	}, "|") + `)$`)
 	// referencePattern is code or a reference. A constant can be the start of a longer value, a reference is complete:
 	// no'fake, "${value}"${attributes}.
@@ -210,15 +326,76 @@ func Redact(input string) string {
 }
 
 func redactOnce(input string) string {
-	out := pemBlockPattern.ReplaceAllString(input, redactedPrivateKey)
-	out = pemStartPattern.ReplaceAllString(out, redactedPrivateKey)
-	out = redactCredentials(out, authHeaderPattern, isReference)
+	out := input
+	if strings.Contains(input, "PRIVATE KEY") {
+		out = keyPattern.ReplaceAllStringFunc(out, redactKey)
+		out = cutKeyPattern.ReplaceAllStringFunc(out, redactCutKey)
+		out = keyRestPattern.ReplaceAllString(out, "${1}"+redactedPrivateKey)
+	}
+	out = redactCredentials(out, authHeaderPattern, func(v string) bool {
+		return isReference(v) || parameterPattern.MatchString(v) || headerCallPattern.MatchString(v)
+	})
+	out = redactCredentials(out, otherAuthPattern, func(v string) bool { return isReference(v) || !isMixed(v) })
+	out = cookiePattern.ReplaceAllStringFunc(out, redactCookies)
 	out = redactCredentials(out, bearerPattern, isReference)
 	out = redactCredentials(out, basicPattern, isPlainText)
 	out = knownTokenPattern.ReplaceAllString(out, "${1}"+redactedSecret)
+	out = webhookPattern.ReplaceAllString(out, "${1}"+redactedSecret)
 	out = urlUserPattern.ReplaceAllStringFunc(out, redactURLUser)
-	out = redactNamedSecrets(out)
+	out = redactNamedSecrets(out, namedSecretPattern)
+	out = redactNamedSecrets(out, contextPattern)
+	for _, c := range commands {
+		out = c.redact(out)
+	}
 	return emailPattern.ReplaceAllString(out, "${1}"+redactedEmail)
+}
+
+// redactKey hides the data of a private key. Anything else between the two markers stays, or an author could hide code
+// from the model there.
+func redactKey(key string) string {
+	m := keyPattern.FindStringSubmatch(key)
+	var out strings.Builder
+	rest := m[2]
+	for {
+		line := keyLinePattern.FindStringSubmatchIndex(rest)
+		if line == nil {
+			break
+		}
+		front := rest[:line[2]]
+		out.WriteString(front + redactedPrivateKey)
+		rest = rest[line[3]:]
+		// The last line is shorter. The same stands in front of it, where the time or the number of a line can differ.
+		if n := len(front); n <= len(rest) && digitPattern.ReplaceAllString(rest[:n], "0") == digitPattern.ReplaceAllString(front, "0") {
+			if last := shortKeyPattern.FindStringSubmatch(rest[n:]); last != nil && !plainWordPattern.MatchString(last[1]) {
+				out.WriteString(rest[:n] + redactedPrivateKey)
+				rest = rest[n+len(last[1]):]
+			}
+		}
+	}
+	out.WriteString(rest)
+	if body := out.String(); body != m[2] && keyFramePattern.MatchString(body) {
+		return redactedPrivateKey
+	}
+	return m[1] + out.String() + m[3]
+}
+
+// redactCutKey hides a key that has no end. A plain word behind its last line is not a part of it.
+func redactCutKey(key string) string {
+	m := cutKeyPattern.FindStringSubmatch(key)
+	if plainWordPattern.MatchString(m[2]) {
+		return redactedPrivateKey + m[1] + m[2] + m[3]
+	}
+	return redactedPrivateKey + m[3]
+}
+
+// redactCookies hides the values in a cookie header. The attributes stay, because a check can be about them.
+func redactCookies(header string) string {
+	return cookieValuePattern.ReplaceAllStringFunc(header, func(field string) string {
+		if m := cookieValuePattern.FindStringSubmatch(field); !cookieAttributes.MatchString(m[1]) && !isReference(m[2]) {
+			return m[1] + "=" + redactedSecret
+		}
+		return field
+	})
 }
 
 // redactCredentials replaces the second group of pattern unless keep holds for it.
@@ -250,39 +427,81 @@ func redactURLUser(match string) string {
 	return scheme + redactedCredentials + "@"
 }
 
-func redactNamedSecrets(text string) string {
+func redactNamedSecrets(text string, pattern *regexp.Regexp) string {
 	var out strings.Builder
 	for {
-		match := namedSecretPattern.FindStringSubmatchIndex(text)
+		match := pattern.FindStringSubmatchIndex(text)
 		if match == nil {
 			out.WriteString(text)
 			return out.String()
 		}
-		start, end, value := namedValue(text, match)
+		start, end, value := namedValue(text, match, pattern.SubexpNames())
 		out.WriteString(text[:start])
 		out.WriteString(value)
 		text = text[end:]
 	}
 }
 
-// namedValue finds the value in a match of namedSecretPattern and returns the text that takes its place.
+// A command is where a command starts, and one of its options with a password or, without one, all that is left of it.
+type command struct{ start, option *regexp.Regexp }
+
+func newCommand(start, option string) command {
+	return command{regexp.MustCompile(`\b` + start), regexp.MustCompile(`^(?:` + sameCommand + `\s` + option + `|` + restOfCommand + `)`)}
+}
+
+func (c command) redact(text string) string {
+	var out strings.Builder
+	for {
+		place := c.start.FindStringIndex(text)
+		if place == nil {
+			out.WriteString(text)
+			return out.String()
+		}
+		out.WriteString(text[:place[1]])
+		text = text[place[1]:]
+		for hasOption := true; hasOption; {
+			match := c.option.FindStringSubmatchIndex(text)
+			hasOption = slices.Max(match[2:]) >= 0
+			start, end, value := namedValue(text, match, c.option.SubexpNames())
+			out.WriteString(text[:start] + value)
+			text = text[end:]
+		}
+	}
+}
+
+// namedValue finds the value in a match of a pattern with these groups and returns the text that takes its place.
 // The search goes on from end.
-func namedValue(text string, match []int) (start, end int, replacement string) {
+func namedValue(text string, match []int, groups []string) (start, end int, replacement string) {
 	start, end = match[1], match[1]
-	bare := false
-	for i, group := range namedSecretPattern.SubexpNames() {
-		if i > 0 && group != "name" && match[2*i] >= 0 {
-			start, end, bare = match[2*i], match[2*i+1], group != ""
+	name, nameEnd := 0, 0
+	kind := ""
+	for i, group := range groups {
+		if i == 0 || match[2*i] < 0 {
+			continue
+		}
+		if group == "name" {
+			name, nameEnd = match[2*i], match[2*i+1]
+		} else {
+			start, end, kind = match[2*i], match[2*i+1], group
 		}
 	}
 	if start == end {
 		return start, end, ""
 	}
-	setting := false
+	if nameEnd == 0 {
+		// contextPattern has the name in front of the space, the quote or the bracket before the value.
+		front := strings.TrimRight(text[:start], " \t\r\n\\\"'(,>-")
+		name, nameEnd = len(strings.TrimRightFunc(front, unicode.IsLetter)), len(front)
+	}
+	bare, setting := kind != "" && kind != "mixed", kind == "word"
 	if bare {
 		end += bareEndPattern.FindStringIndex(text[end:])[0]
 		// Code has spaces around the equals sign.
-		setting = text[match[3]:start] == "=" && isSetting(text[:match[3]], match[3]-match[2], text[start:end])
+		setting = setting || isSetting(text[:nameEnd], nameEnd-name, text[nameEnd:start], text[start:end])
+	}
+	if kind == "word" && helpWordPattern.MatchString(text[start:end]) || kind == "mixed" && !isMixed(text[start:end]) ||
+		kind == "open" && attributePattern.MatchString(text[start:]) {
+		return end, end, ""
 	}
 	// Where all of the value starts, and the quote in front of it. A secret that goes on after its closing quote needs
 	// both: 'fa'ke.
@@ -310,7 +529,7 @@ func namedValue(text string, match []int) (start, end int, replacement string) {
 	}
 	past := pastQuotes(text, end)
 	value = text[start:past]
-	if isConstant(value) || repeatsName(text[:match[3]], match[3]-match[2], trimEnd(value)) {
+	if isConstant(value) || repeatsName(text[:nameEnd], nameEnd-name, trimEnd(value)) {
 		return start, past, value
 	}
 	if past > end {
@@ -327,6 +546,11 @@ func namedValue(text string, match []int) (start, end int, replacement string) {
 		end += len(quote)
 	}
 	return start, end, redactedSecret + quote
+}
+
+// isMixed reports whether value has letters and digits, as most passwords do.
+func isMixed(value string) bool {
+	return len(value) >= 6 && strings.ContainsAny(value, "0123456789") && strings.IndexFunc(value, unicode.IsLetter) >= 0
 }
 
 // innerQuotes narrows a value with quotes of its own to the text between them. A shell ends a string that way to put a
@@ -378,16 +602,19 @@ func isOpen(value, rest string, setting bool) bool {
 
 // isSetting reports whether NAME=value stands in a settings file, a shell, a query or a connection string, which take
 // the value as it is. Code has a space or a bracket in front of an argument, a comma behind it, or a sign in front of a
-// variable. before ends with the name, of which nameLength bytes say that it is a secret.
-func isSetting(before string, nameLength int, value string) bool {
-	if strings.HasSuffix(value, ",") {
-		return false
+// variable. before ends with the name, of which nameLength bytes say that it is a secret. sign is what stands between
+// the name and the value.
+func isSetting(before string, nameLength int, sign, value string) bool {
+	braces := strings.HasPrefix(value, "{") && strings.HasSuffix(value, "};")
+	outside := strings.TrimRightFunc(before, isNameRune)
+	if sign != "=" || strings.HasSuffix(value, ",") {
+		// Password = {value}; is an object in code, unless it stands behind another field.
+		return braces && strings.TrimSpace(sign) == "=" && followsField(outside)
 	}
 	secret := before[len(before)-nameLength:]
-	outside := strings.TrimRightFunc(before, isNameRune)
 	return secret == strings.ToUpper(secret) || before[len(outside)] == '-' ||
 		strings.TrimRight(outside, " \t,([{$@") == outside || followsField(outside) ||
-		strings.HasPrefix(value, "{") && strings.HasSuffix(value, "};")
+		settingPattern.MatchString(outside[max(0, len(outside)-40):]) || braces
 }
 
 // followsField reports whether text ends with a field of a connection string and a space: "Server=db; " or "host=db ".
@@ -455,6 +682,7 @@ func repeatsName(before string, nameLength int, value string) bool {
 	if len(value) < nameLength || len(value) > len(before) {
 		return false
 	}
-	name := before[len(before)-len(value):]
+	name := strings.ReplaceAll(before[len(before)-len(value):], "-", "_")
+	value = strings.ReplaceAll(value, "-", "_")
 	return name[1:] == value[1:] && strings.EqualFold(name[:1], value[:1]) || strings.ToUpper(name) == value
 }
