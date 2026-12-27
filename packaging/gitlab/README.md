@@ -20,7 +20,6 @@ workflow:
 ```
 
 - **Supported `command` values:** `plan`, `ci`, `checkov`, `snyk`, `wiz`, `sonarqube`, `dependabot`, `pulumi`, `cloudformation`, `arm`, `depcruise`, `semgrep`, `archunit`, `importlinter`, `kyverno`, `gatekeeper`, `eslint`.
-- **Version pin note:** The default `ipso` `0.4.0` pin predates `snyk`, `wiz`, `sonarqube`, and `dependabot`; supply a newer binary via `cli-path` to use those commands.
 - **Pipeline limits:** Include this component at most once per pipeline (job name: `ipso-check`). Default image: `ubuntu:24.04`. Windows runners are refused.
 
 ## Artifacts and merge request behavior
@@ -33,7 +32,7 @@ workflow:
 
 - **No GitLab tokens exposed:** Before downloading `ipso` or running checks, the component unsets `CI_JOB_TOKEN`, `CI_REPOSITORY_URL`, `GITLAB_TOKEN`, `PRIVATE_TOKEN`, registry/dependency-proxy/deploy passwords, `DOCKER_AUTH_CONFIG`, `CI_JOB_JWT`, and `CI_JOB_JWT_V2`, and strips HTTP userinfo and `extraheader` entries from `.git/config` and `.git/modules` configs.
 - **Symlink hygiene:** Removes any symlink at `ipso-evidence` without following it and refuses symlinked git config files.
-- **Verified install:** Downloads `ipso` `0.4.0` only after matching the pinned archive SHA-256 (skipped when `cli-path` is set) and makes no calls to any ipso service.
+- **Verified install:** Downloads `ipso` `0.8.0` only after matching the pinned archive SHA-256 (skipped when `cli-path` is set) and makes no calls to any ipso service.
 
 ## Verification status
 

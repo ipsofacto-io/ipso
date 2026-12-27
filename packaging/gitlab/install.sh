@@ -16,7 +16,7 @@ case "$(uname -s)" in
 esac
 
 [[ "${IPSO_TEMP:-}" =~ ^[A-Za-z0-9._/-]+$ ]] || fail "IPSO_TEMP is missing or not a safe path"
-[[ "${IPSO_VERSION:-}" == "0.4.0" ]] || fail "version must be 0.4.0"
+[[ "${IPSO_VERSION:-}" == "0.8.0" ]] || fail "version must be 0.8.0"
 
 case "$(uname -s)/$(uname -m)" in
   Linux/x86_64) platform=linux_amd64 ;;

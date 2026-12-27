@@ -2,7 +2,7 @@ spec:
   description: Run an ipso decision check and publish a Code Quality report.
   inputs:
     command:
-      description: The engine check to run. snyk, wiz, sonarqube, and dependabot need cli-path. The pinned release does not include them.
+      description: The engine check to run.
       type: string
       options:
         - plan
@@ -38,11 +38,11 @@ spec:
       default: ""
       regex: '^$|^[A-Za-z0-9._-]{1,64}$'
     version:
-      description: The ipso release to install, without the leading v. Only 0.4.0 is accepted.
+      description: The ipso release to install, without the leading v. Only 0.8.0 is accepted.
       type: string
-      default: "0.4.0"
+      default: "0.8.0"
       options:
-        - "0.4.0"
+        - "0.8.0"
     cli-path:
       description: Path of an ipso binary already on the runner. The component then installs nothing.
       type: string
@@ -147,13 +147,6 @@ ipso-check:
         plan | ci | checkov | snyk | wiz | sonarqube | dependabot | pulumi | cloudformation | arm | depcruise | semgrep | archunit | importlinter | kyverno | gatekeeper | eslint) ;;
         *) fail "command must be plan, ci, checkov, snyk, wiz, sonarqube, dependabot, pulumi, cloudformation, arm, depcruise, semgrep, archunit, importlinter, kyverno, gatekeeper, or eslint" ;;
       esac
-      if [[ -z "${IPSO_CLI_PATH:-}" ]]; then
-        case "${IPSO_COMMAND}" in
-          snyk | wiz | sonarqube | dependabot)
-            fail "that command is not in the pinned release"
-            ;;
-        esac
-      fi
 
       if [[ -n "${IPSO_ARGS:-}" ]]; then
         [[ "${#IPSO_ARGS}" -le 512 ]] || fail "args is too long"
@@ -198,7 +191,7 @@ ipso-check:
           export IPSO_TEMP
         fi
         [[ "${IPSO_TEMP}" =~ ^[A-Za-z0-9._/-]+$ ]] || fail "IPSO_TEMP is missing or not a safe path"
-        export IPSO_VERSION="${IPSO_VERSION:-0.4.0}"
+        export IPSO_VERSION="${IPSO_VERSION:-0.8.0}"
         bin="$(bash "${here}/install.sh")"
       fi
       [[ -f "$bin" && -x "$bin" ]] || fail "the ipso binary is missing or not executable"
@@ -388,7 +381,7 @@ ipso-check:
       esac
 
       [[ "${IPSO_TEMP:-}" =~ ^[A-Za-z0-9._/-]+$ ]] || fail "IPSO_TEMP is missing or not a safe path"
-      [[ "${IPSO_VERSION:-}" == "0.4.0" ]] || fail "version must be 0.4.0"
+      [[ "${IPSO_VERSION:-}" == "0.8.0" ]] || fail "version must be 0.8.0"
 
       case "$(uname -s)/$(uname -m)" in
         Linux/x86_64) platform=linux_amd64 ;;
@@ -432,10 +425,10 @@ ipso-check:
       printf '%s\n' "${directory}/ipso"
       IPSO_INSTALL
       cat >"${dir}/checksums.txt" <<'IPSO_CHECKSUMS'
-      632511629b3f8bbb01defba4156638177c454da951baf216fb70a0cc1350ab60  ipso_0.4.0_linux_amd64.tar.gz
-      af7a23a266e580efe01b8a81d5e77757fb27d789c2c02400382fe8f7de4b5786  ipso_0.4.0_linux_arm64.tar.gz
-      92dd9231829b85d387b47f6cbb5eb3d4f11deb7802bb768c0260c6dd7a0c1eb8  ipso_0.4.0_darwin_amd64.tar.gz
-      4b84d0962d50923bce1398824d0f002fb54c7149e26d658df14266f8c5d3877b  ipso_0.4.0_darwin_arm64.tar.gz
+      8f89c3228949193f33cc82865d1db9a99e5fc6a858adcc51284e13736fe0ae85  ipso_0.8.0_linux_amd64.tar.gz
+      1c0baac65ad547218ecefcbfeef20dc9f7f8766426983f60b1374eac89012139  ipso_0.8.0_linux_arm64.tar.gz
+      53bcf55e04500f70a4887bfdf4e45cca9833bd84db177361198436973c484c1c  ipso_0.8.0_darwin_amd64.tar.gz
+      94f3e16b2e6a97f2cbaa632c812834b2e3376dce2eb6a5f4daf447148ab544a1  ipso_0.8.0_darwin_arm64.tar.gz
       IPSO_CHECKSUMS
       chmod 0755 "${dir}/check.sh" "${dir}/install.sh"
       bash "${dir}/check.sh"

@@ -247,12 +247,30 @@ run env -u AGENT_OS PATH="${base}/bin:${PATH}" CURL_MARKER="${version_marker}" I
 echo "bad hash"
 install_root="${base}/installs"
 mkdir -p "$install_root"
-run env -u AGENT_OS PATH="${base}/bin:${PATH}" IPSO_TEMP="${install_root}" IPSO_VERSION=0.4.0 bash "${task}/install.sh"
+run env -u AGENT_OS PATH="${base}/bin:${PATH}" IPSO_TEMP="${install_root}" IPSO_VERSION=0.8.0 bash "${task}/install.sh"
 [[ "$status" -eq 2 ]] || fail "a bad hash exited ${status}"
 if find "$install_root" -name ipso -type f | grep -q .; then
   fail "a bad hash left a binary"
 fi
 grep -F 'the archive hash does not match the pin' "$stderr" >/dev/null || fail "a bad hash gave no reason"
+
+echo "default version is the pinned release"
+# The pin stands in check.sh, index.js, task.json, install.sh, and checksums.txt. When one of them is
+# left behind, the task stops before the download, and not at the bad archive of the fake curl.
+expect_pinned() {
+  [[ "$status" -eq 2 ]] || fail "the default version of $1 exited ${status}"
+  grep -F 'the archive hash does not match the pin' "$stderr" >/dev/null || fail "the default version of $1 is not the pinned release: $(cat "$stderr")"
+}
+input_version="$(node -p 'require(process.argv[1]).inputs.find((input) => input.name === "version").defaultValue' "${task}/task.json")"
+fresh
+enter
+run env -u AGENT_OS -u IPSO_VERSION PATH="${base}/bin:${PATH}" IPSO_TEMP="${base}" IPSO_COMMAND=snyk bash "${task}/check.sh"
+expect_pinned check.sh
+run env -u AGENT_OS PATH="${base}/bin:${PATH}" AGENT_TEMPDIRECTORY="${base}" INPUT_COMMAND=snyk node "${task}/index.js"
+expect_pinned index.js
+run env -u AGENT_OS PATH="${base}/bin:${PATH}" AGENT_TEMPDIRECTORY="${base}" INPUT_COMMAND=snyk INPUT_VERSION="$input_version" node "${task}/index.js"
+expect_pinned task.json
+cd "$root"
 
 echo "bundle skips compile"
 : >"${base}/argv"

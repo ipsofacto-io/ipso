@@ -429,16 +429,19 @@ if doc != []:
 PY
 cd "$root"
 
-echo "pinned release refuses a later command"
-version_marker="${base}/later-command"
-rm -f "$version_marker" "$marker"
-fresh
-enter
-run env -u CI_RUNNER_EXECUTABLE_ARCH PATH="${base}/bin:${PATH}" CURL_MARKER="${version_marker}" IPSO_TEMP="${base}" IPSO_COMMAND=snyk bash "${pack}/check.sh"
-[[ "$status" -eq 2 ]] || fail "a later command exited ${status}"
-[[ ! -e "$version_marker" && ! -e "$marker" ]] || fail "a later command downloaded or ran"
-grep -F 'that command is not in the pinned release' "$stderr" >/dev/null || fail "a later command gave no reason"
-cd "$root"
+echo "default version is the pinned release"
+# The pin stands in the version input, check.sh, install.sh, and checksums.txt. When one of them is
+# left behind, the job stops before the download, and not at the bad archive of the fake curl.
+input_version="$(sed -n '/^    version:$/,/^    cli-path:$/s/^      default: "\(.*\)"$/\1/p' "$outside")"
+[[ -n "$input_version" ]] || fail "the version input has no default"
+for version in "" "$input_version"; do
+  fresh
+  enter
+  run env -u CI_RUNNER_EXECUTABLE_ARCH PATH="${base}/bin:${PATH}" IPSO_TEMP="${base}" IPSO_VERSION="$version" IPSO_COMMAND=snyk bash "${pack}/check.sh"
+  [[ "$status" -eq 2 ]] || fail "the default version '${version}' exited ${status}"
+  grep -F 'the archive hash does not match the pin' "$stderr" >/dev/null || fail "the default version '${version}' is not the pinned release: $(cat "$stderr")"
+  cd "$root"
+done
 
 echo "stale evidence is not republished"
 fresh
@@ -595,7 +598,7 @@ run env -u CI_RUNNER_EXECUTABLE_ARCH PATH="${base}/bin:${PATH}" CURL_MARKER="${v
 echo "bad hash"
 install_root="${base}/installs"
 mkdir -p "$install_root"
-run env -u CI_RUNNER_EXECUTABLE_ARCH PATH="${base}/bin:${PATH}" IPSO_TEMP="${install_root}" IPSO_VERSION=0.4.0 bash "${pack}/install.sh"
+run env -u CI_RUNNER_EXECUTABLE_ARCH PATH="${base}/bin:${PATH}" IPSO_TEMP="${install_root}" IPSO_VERSION=0.8.0 bash "${pack}/install.sh"
 [[ "$status" -eq 2 ]] || fail "a bad hash exited ${status}"
 if find "$install_root" -name ipso -type f | grep -q .; then
   fail "a bad hash left a binary"

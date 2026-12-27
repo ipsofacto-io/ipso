@@ -59,13 +59,6 @@ case "${IPSO_COMMAND:-}" in
   plan | ci | checkov | snyk | wiz | sonarqube | dependabot | pulumi | cloudformation | arm | depcruise | semgrep | archunit | importlinter | kyverno | gatekeeper | eslint) ;;
   *) fail "command must be plan, ci, checkov, snyk, wiz, sonarqube, dependabot, pulumi, cloudformation, arm, depcruise, semgrep, archunit, importlinter, kyverno, gatekeeper, or eslint" ;;
 esac
-if [[ -z "${IPSO_CLI_PATH:-}" ]]; then
-  case "${IPSO_COMMAND}" in
-    snyk | wiz | sonarqube | dependabot)
-      fail "that command is not in the pinned release"
-      ;;
-  esac
-fi
 
 if [[ -n "${IPSO_ARGS:-}" ]]; then
   [[ "${#IPSO_ARGS}" -le 512 ]] || fail "args is too long"
@@ -110,7 +103,7 @@ else
     export IPSO_TEMP
   fi
   [[ "${IPSO_TEMP}" =~ ^[A-Za-z0-9._/-]+$ ]] || fail "IPSO_TEMP is missing or not a safe path"
-  export IPSO_VERSION="${IPSO_VERSION:-0.4.0}"
+  export IPSO_VERSION="${IPSO_VERSION:-0.8.0}"
   bin="$(bash "${here}/install.sh")"
 fi
 [[ -f "$bin" && -x "$bin" ]] || fail "the ipso binary is missing or not executable"
