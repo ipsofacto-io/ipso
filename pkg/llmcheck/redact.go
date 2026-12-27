@@ -56,12 +56,12 @@ const (
 	// The input can be text inside JSON, with its line breaks and quotes escaped.
 	lineBreak = `(?:\r?\n|(?:\\+r)?\\+n)`
 	// An escaped line break ends the text around the value. With two backslashes it is a part of the value.
-	escapedValue = `[bfru@$]{0,2}\\+"((?:[^"\\\s]|\\[^"\\\snrt]|\\{2,}[^"\\\s])(?:[^"\\\n]|\\[^"\\\nnrt]|\\{2,}[^"\\\n])*)?\\+"`
+	escapedValue = `[bflnru@$]{0,2}(?:\\+"\\+")?\\+"((?:[^"\\\s]|\\[^"\\\snrt]|\\{2,}[^"\\\s])(?:[^"\\\n]|\\[^"\\\nnrt]|\\{2,}[^"\\\n])*)?\\+"`
 	// A quote with a space after it ends a string instead: "password=" + password.
-	quotedValue = `[bfru@$]{0,2}(?:"((?:[^"\\\s]|\\.)(?:[^"\\\n]|\\.)*)?"|'((?:[^'\\\s]|\\.|'')(?:[^'\\\n]|\\.|'')*)?'|\x60([^\x60\s][^\x60\n]*)?\x60)`
+	quotedValue = `[bflnru@$]{0,2}(?:(?:"")?"((?:[^"\\\s]|\\.)(?:[^"\\\n]|\\.)*)?"|'((?:[^'\\\s]|\\.|'')(?:[^'\\\n]|\\.|'')*)?'|\x60([^\x60\s][^\x60\n]*)?\x60)`
 	// A group with a name is the start of a value without quotes, or without the second one. bareEndPattern finds its end.
 	bareValue = `(?:\\*["'\x60](?P<unclosed>[^\s"'\x60+])|(?P<bare>\$\{[^{}\n]*\}|\\+[^\s"'\x60\\nrt]|[^\s"'\x60\\]))`
-	lineValue = `(?P<line>[^\s"'\x60,}=\\]*[^\s"'\x60,}=:\\]={0,2})[ \t]*(?:` + lineBreak + `|["'\x60](?:[\s,;)}\]]|$)|$)`
+	lineValue = `(?P<line>[^\s"'\x60,}=\\]*[^\s"'\x60,}=:\\]={0,2})(?:[ \t]+#|[ \t]*(?:` + lineBreak + `|["'\x60](?:[\s,;)}\]]|$)|$))`
 
 	memberAccess = `(?:[?!]?\.|->|::)`
 )
@@ -71,6 +71,7 @@ var (
 		// An alternative without a value group keeps its text. First comes where a secret is kept: an address in AWS,
 		// the name of a Kubernetes Secret, or of one of its keys.
 		`arn:[\w-]*:secretsmanager:[^\s"',]*`,
+		`\{\{resolve:(?:\$\{[^\s"'{}]*\}|[^\s"'{}])*|:SecretString:[\w.:/-]*\}\}`,
 		`(?:existing|pull|tls|\bca)[_-]?secret(?:[_-]?key)?\\*["']?[ \t]*[:=][ \t]*\\*["']?(?-i:[a-z0-9][a-z0-9.-]*)\\*["']?(?:[\s,)}\]\\]|$)`,
 		`secretKey:[ \t]*[\w.-]+[\s+-]+remoteRef`,
 		// The address that nginx forwards to.
@@ -86,15 +87,23 @@ var (
 			`(?:["'\x60\\]+\]?|\[\d*\])?[ \t]*(?:` + strings.Join([]string{
 			// After a comparison, an arrow, a default or a declared type, only text in quotes is a value.
 			`(?:[!=]==?|=>|\|\||\?\?|\|[ \t]*(?:default|d)\b|:[ \t]*&?\w[\w.<>\[\]]*(?: ?\| ?\w+)*\??[ \t]*=)[ \t(]*(?:` + quotedValue + `|` + escapedValue + `)`,
-			// On the next line, a value without quotes stands alone. Anything else is another field.
+			// On the next line, a value without quotes stands alone or has a comment behind it. Anything else is another
+			// field.
 			// Text in quotes there can be a name too: "password": ...
 			assignment + `(?:[|>][+-]?)?` + lineBreak + `[+-]?[ \t]*(?:(?:` + quotedValue + `|` + escapedValue + `)[ \t]*(?:[^\s:=]|` + lineBreak + `|$)|` + lineValue + `)`,
-			assignment + `(?:` + quotedValue + `|` + escapedValue + `|` + bareValue + `)`,
+			// Ansible marks a text that is not a template: !unsafe "...".
+			assignment + `(?:!unsafe[ \t]+)?(?:` + quotedValue + `|` + escapedValue + `|` + bareValue + `)`,
 		}, "|") + `)`,
 	}, "|"))
 	// bareEndPattern is a space, a quote, the next field of a connection string or of a query, the next call, also in
 	// brackets of its own, or an escaped line break.
 	bareEndPattern = regexp.MustCompile(`\\*["'\x60]|\s|[;&,][^\w\s"'\x60\\]*[A-Za-z](?:[\w.-]+[=:]|[A-Za-z.]+[({])|\\+[nrt]|$`)
+	// innerQuotePattern is a quote inside a value, with the characters in front of it and after it. A shell needs up to
+	// five signs for one quote: 'fa'"'"'ke'.
+	innerQuotePattern = regexp.MustCompile(`^[^\s,;:=?(\[{](?:\\*["'\x60]){1,5}[\w!?@#$^*~=<(\[{\x{80}-\x{10FFFF}-]`)
+	// quotedEndPattern is the same in front of the next field, href="?token=x"class="y", in front of the name of another
+	// secret, or in front of a tag: <code>token="x"</code>.
+	quotedEndPattern = regexp.MustCompile(`^.(?:\\*["'\x60]){1,5}(?:[A-Za-z][\w.-]+(?:\\*["'\x60])?[ \t]*[=:][ \t]*\\*["'\x60]|(?i:[\w.-]*` + secretName + `)[ \t]*[=:]|</?[A-Za-z][^<>\n]*>)`)
 )
 
 // The parts of openPattern. A password can hold brackets too, so they have to stand where code puts them.
@@ -106,13 +115,27 @@ const (
 	openEnd  = `(?:["'\x60, ]|[)}\]]+(?:[,"'\x60]|[?!]?\.[\w.]*|[;:!?]+)?)`
 )
 
+// yamlTag is the name of a tag that has a reference or a condition behind it: the functions of CloudFormation, and tags
+// of Ansible, GitLab, Docker Compose and others. Any other word after an exclamation mark can be a password.
+const yamlTag = `(?i:and|base64|condition|env|env_?var|equals|file|findinmap|getatt|if|importvalue|include|input|join|not|or|ref|reference|reset|secret|select|split|sub|transform|vault)`
+
 // These patterns recognize a value that can hold a secret of its own: {password: "...", getToken("..."), $(...) or {{ ... }}.
 var (
 	openPattern     = regexp.MustCompile(`^(?:(?:` + openName + `)?[({\[](?:\\+["'\x60]|` + openArgs + openEnd + `|&\w.*)?|[A-Z][A-Za-z]*<[\w.<>\[\]]*[)\]};,(\[{:?!]*["'\x60]?)\s?$`)
 	templatePattern = regexp.MustCompile(`^(?:\$\(|\$?\{\{)`)
+	// fieldPattern is a field in front of a space. Code has other signs there: "==", "=>" or an attribute as in user={user}.
+	fieldPattern = regexp.MustCompile(`^[\w.-]+=[^=>{]|;$`)
 	// People choose a word and a number in brackets as a password: Summer(2026).
 	wordNumberPattern = regexp.MustCompile(`^[A-Z][a-z]+\(\d{2,}\)`)
 )
+
+// placeholderName is the name in {password} or %PASSWORD%: a word without digits, a number as in {0}, or a word with a
+// short number that ends with the name of a secret as in {db1_password}. Any other word with digits can be a password,
+// which JDBC and ODBC put in braces: password={fake2026};encrypt=true. So can words with hyphens.
+const placeholderName = `(?i:(?:[a-z_.]|->)*|\d+|(?:[a-z_.]|->)*\d{1,2}(?:[a-z_.]|->)*` + secretName + `)`
+
+// placeholderCall is what can follow that name: {getPassword()}, {decrypt(password).value}, {credentials[0]}.
+const placeholderCall = `(?i:(?:(?:\([a-z_.]*\)|\[(?:[a-z_.]*|\d+)\])(?:[a-z_.]|->)*)*)`
 
 // These patterns recognize a value that is not a secret. A check for hard-coded credentials has to see it.
 var (
@@ -123,21 +146,30 @@ var (
 		`(?i:true|false|yes|no|on|off|null|nil|none|undefined|required(?:\|.*)?|optional|read|write|bearer|basic|token)`,
 		`(?i:&?str|&?string|text|bool|boolean|bytes|object|any|unknown|number|int|integer|secretstr)`,
 		`(?i:new|await|async|function|range|keyof|typeof|the|a|an|it|its|this|that|your|our|only|is|are|if|when|used|see|for|from|to|in|of|or|and|not|must|should|will|can|got|missing|invalid|expired|empty|status)`,
-		// Code: what follows == or ::, what stands between "password=" and "&user=", and a regular expression.
-		`[=>:]{1,2}[A-Za-z_$][A-Za-z_$.:>-]*`,
+		`(?i:(?:do|does|did|is|are|was|were|has|have|had|ca|could|wo|would|should|must|need)n['’]t|(?:it|that|what|there|here|who|let)['’]s|(?:i|you|we|they|it|that)['’](?:m|re|ve|ll|d))`,
+		// What follows == or ::, and the start of a placeholder: <your password>.
+		`[=>:]{1,2}[A-Za-z_$][A-Za-z_$.:>-]*|</?[A-Za-z_ .-]*`,
+	}, "|") + `)$`)
+	// referencePattern is code or a reference. A constant can be the start of a longer value, a reference is complete:
+	// no'fake, "${value}"${attributes}.
+	referencePattern = regexp.MustCompile(`^(?:` + strings.Join([]string{
+		// Code: what stands between "password=" and "&user=", and a regular expression.
 		`["'\x60]?\s*[+.]\s*[A-Za-z_$][\w.$>-]*(?:\(.*)?\s*[+.(\[,]\s*["'\x60]?|[),;].*\s.*[+(\[,=]\s*`,
 		`/\^.*`,
 		// Variables: $PASSWORD, %PASSWORD%, ${env:PASSWORD}, ${PASSWORD:?message}, {{ password }}, var.password.
-		`\$(?:[A-Z_][A-Z0-9_]*|\d)(?:@.*)?|%\w+%`,
+		`\$(?:[A-Z_][A-Z0-9_]*|\d)(?:@.*)?|%` + placeholderName + `%`,
 		`\$\{(?:(?:env|ssm|self|opt):[^{}]*|[a-z][^{}:|?=]*|[\w.]+(?::?(?:\?[^{}]*|[-=]))?)\}?(?:@.*)?`,
 		`\$?\{\{.*|(?:vars?|local|data|module|each|self|this|secrets|env|process\.env|config|settings)\.[\w.-]+`,
 		// Addresses: aws_ssm_parameter.db.value, op://prod/db/password, !Ref.
-		`[a-z]+_\w+(?:\.[\w-]+){2,}|(?:arn|op|vault|env|file|secretref|ref\+\w+):.*|![A-Za-z]+`,
-		// Files: /run/secrets/token, ./server.key.
-		`[.~]{0,2}(?:/[a-z0-9_.-]+){2,}|[a-z0-9_./~-]+\.(?:pem|key|crt)`,
-		// Placeholders: {password}, <password>, %s, %(password)s. The last one is a parameter of an OAuth challenge.
+		`[a-z]+_\w+(?:\.[\w-]+){2,}|(?:arn|op|vault|env|file|secretref|ref\+\w+):.*|!` + yamlTag,
+		// Files: /run/secrets/token, ./server.key, also in a shell: `cat /run/secrets/token`.
+		`(?:cat )?[.~]{0,2}(?:/[a-z0-9_.-]+){2,}|[a-z0-9_./~-]+\.(?:pem|key|crt)`,
+		// Templates of Ruby and PHP with one variable and no text of their own: <%= ENV['PASSWORD'] %>, <?= $password ?>.
+		`<[%?](?:=|php echo)\s*[$@]?\w[\w$:.>-]*(?:[(\[][$:]?["']?[\w.-]*["']?[)\]][\w.>-]*)*;?\s*[%?]>`,
+		// Placeholders: {password}, #{password}, {$password}, <password>, <your password>, %s, %(password)s. The last one
+		// is a parameter of an OAuth challenge.
 		// A tag can also end the text around a name: <b>Password:</b>.
-		`\{[\w.]*\}|</?[A-Za-z_ .-]*|</?[\w .-]*>|(?:\w+=)?%[-+#0-9.*]*[a-zA-Z]|%\(\w+\)s|[a-z]+(?:_[a-z]+)+=`,
+		`#?\{\$?` + placeholderName + placeholderCall + `\}|</?(?i:h\d|[a-z_.-]*|[\w.-]*` + secretName + `|[\w .-]* [\w .-]*)>|(?:\w+=)?%[-+#0-9.*]*[a-zA-Z]|%\(\w+\)s|[a-z]+(?:_[a-z]+)+=`,
 		// A marker, and what surrounds it.
 		`\[REDACTED_[A-Z_]+\](?:\\n|[)\]};,(\[{])*`,
 	}, "|") + `)$`)
@@ -226,20 +258,16 @@ func redactNamedSecrets(text string) string {
 			out.WriteString(text)
 			return out.String()
 		}
-		start, end, secret := namedValue(text, match)
+		start, end, value := namedValue(text, match)
 		out.WriteString(text[:start])
-		if secret {
-			out.WriteString(redactedSecret)
-		} else {
-			out.WriteString(text[start:end])
-		}
+		out.WriteString(value)
 		text = text[end:]
 	}
 }
 
-// namedValue finds the value in a match of namedSecretPattern and reports whether it is a secret.
+// namedValue finds the value in a match of namedSecretPattern and returns the text that takes its place.
 // The search goes on from end.
-func namedValue(text string, match []int) (start, end int, secret bool) {
+func namedValue(text string, match []int) (start, end int, replacement string) {
 	start, end = match[1], match[1]
 	bare := false
 	for i, group := range namedSecretPattern.SubexpNames() {
@@ -248,29 +276,86 @@ func namedValue(text string, match []int) (start, end int, secret bool) {
 		}
 	}
 	if start == end {
-		return start, end, false
+		return start, end, ""
 	}
 	setting := false
 	if bare {
 		end += bareEndPattern.FindStringIndex(text[end:])[0]
-		// A comma at the end comes from code, where it ends an argument.
-		setting = text[end-1] != ',' && isSetting(text[:match[3]], match[3]-match[2], text[match[3]:start])
+		// Code has spaces around the equals sign.
+		setting = text[match[3]:start] == "=" && isSetting(text[:match[3]], match[3]-match[2], text[start:end])
+	}
+	// Where all of the value starts, and the quote in front of it. A secret that goes on after its closing quote needs
+	// both: 'fa'ke.
+	whole, wholeEnd := start, end
+	quote := text[len(strings.TrimRight(text[:start], "\\\"'`")):start]
+	if start, end = innerQuotes(text, start, end); start > wholeEnd {
+		whole, quote = start, ""
 	}
 	if inner, innerEnd := defaultValue(text, start, end, bare); inner > start {
 		start, end, setting = inner, innerEnd, true
 	}
 	value := text[start:end]
-	switch {
-	case len(value) <= maxNestedValue && (templatePattern.MatchString(value) ||
+	if len(value) <= maxNestedValue && (templatePattern.MatchString(value) ||
 		isNamedReference(value) && (!setting || !isNameRune(rune(value[0]))) ||
-		bare && isOpen(value, text[end:], setting)):
-		return start, start, false
-	case isConstant(value) || repeatsName(text[:match[3]], match[3]-match[2], trimEnd(value)):
-		return start, end, false
-	case bare && !strings.HasPrefix(value, "${"):
-		return start, start + len(strings.TrimRight(value, closers)), true
+		bare && isOpen(value, text[end:], setting)) {
+		return start, start, ""
+	}
+	reference := value
+	if bare && strings.HasSuffix(value, "};") {
+		// A connection string puts a semicolon behind it: "Password={password};".
+		reference = value[:len(value)-1]
+	}
+	if referencePattern.MatchString(reference) {
+		return start, start + len(reference), reference
+	}
+	past := pastQuotes(text, end)
+	value = text[start:past]
+	if isConstant(value) || repeatsName(text[:match[3]], match[3]-match[2], trimEnd(value)) {
+		return start, past, value
+	}
+	if past > end {
+		start, value = whole, text[whole:past]
+	} else {
+		quote = ""
+	}
+	if bare && !strings.HasPrefix(value, "${") {
+		value = strings.TrimRight(value, closers)
+	}
+	end = start + len(value)
+	// The closing quote was inside the secret. Without a new one, the next call would read on to another quote.
+	for quote != "" && strings.HasPrefix(text[end:], quote) {
+		end += len(quote)
+	}
+	return start, end, redactedSecret + quote
+}
+
+// innerQuotes narrows a value with quotes of its own to the text between them. A shell ends a string that way to put a
+// variable into it: '{"password":"'$DB_PASSWORD'"}'. In '{"password":"'"$DB_PASSWORD"'"}' the value is only the first
+// of these quotes, and the variable starts behind the next one.
+func innerQuotes(text string, start, end int) (int, int) {
+	quote := text[start : start+1]
+	inner := strings.TrimSuffix(text[start+1:end], quote)
+	switch {
+	case !strings.ContainsAny(quote, "\"'`") || strings.Contains(inner, quote):
+		return start, end
+	case start+1 == end:
+		start = end + bareEndPattern.FindStringIndex(text[end:])[1]
+		return start, start + bareEndPattern.FindStringIndex(text[start:])[0]
 	default:
-		return start, end, true
+		return start + 1, start + 1 + len(inner)
+	}
+}
+
+// pastQuotes returns the end of a value that goes on after a quote: fa'ke. A quote at the end of a text, or in front of
+// the next one, has other characters around it.
+func pastQuotes(text string, end int) int {
+	for {
+		quote := innerQuotePattern.FindStringIndex(text[end-1:])
+		if quote == nil || quotedEndPattern.MatchString(text[end-1:]) {
+			return end
+		}
+		end += quote[1] - 1
+		end += bareEndPattern.FindStringIndex(text[end:])[0]
 	}
 }
 
@@ -291,17 +376,24 @@ func isOpen(value, rest string, setting bool) bool {
 	return !setting && !wordNumberPattern.MatchString(value) && openPattern.MatchString(value+next)
 }
 
-// isSetting reports whether a name and its value stand in a settings file, a shell or a query, which take the value as
-// it is: NAME=value. Code has spaces around the equals sign, a space or a bracket in front of an argument, or a sign in
-// front of a variable. before ends with the name, of which nameLength bytes say that it is a secret.
-func isSetting(before string, nameLength int, assignment string) bool {
-	if assignment != "=" {
+// isSetting reports whether NAME=value stands in a settings file, a shell, a query or a connection string, which take
+// the value as it is. Code has a space or a bracket in front of an argument, a comma behind it, or a sign in front of a
+// variable. before ends with the name, of which nameLength bytes say that it is a secret.
+func isSetting(before string, nameLength int, value string) bool {
+	if strings.HasSuffix(value, ",") {
 		return false
 	}
 	secret := before[len(before)-nameLength:]
 	outside := strings.TrimRightFunc(before, isNameRune)
 	return secret == strings.ToUpper(secret) || before[len(outside)] == '-' ||
-		strings.TrimRight(outside, " \t,([{$@") == outside
+		strings.TrimRight(outside, " \t,([{$@") == outside || followsField(outside) ||
+		strings.HasPrefix(value, "{") && strings.HasSuffix(value, "};")
+}
+
+// followsField reports whether text ends with a field of a connection string and a space: "Server=db; " or "host=db ".
+func followsField(text string) bool {
+	front := strings.TrimRight(text, " \t")
+	return front != text && fieldPattern.MatchString(front[strings.LastIndexAny(front, " \t\n\\\"'`,")+1:])
 }
 
 func isNameRune(r rune) bool {
@@ -339,7 +431,12 @@ func isReference(value string) bool {
 }
 
 func isConstant(value string) bool {
-	return constantPattern.MatchString(value) || constantPattern.MatchString(trimEnd(value))
+	for _, v := range []string{value, trimEnd(value)} {
+		if constantPattern.MatchString(v) || referencePattern.MatchString(v) {
+			return true
+		}
+	}
+	return false
 }
 
 // isNamedReference reports whether value is a variable or a member whose name says that it holds a secret.
