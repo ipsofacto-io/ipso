@@ -6,7 +6,6 @@ import (
 	"slices"
 	"time"
 
-	"github.com/ipsofacto-io/ipso/internal/compiler"
 	"github.com/ipsofacto-io/ipso/internal/config"
 	"github.com/ipsofacto-io/ipso/internal/edr"
 	"github.com/ipsofacto-io/ipso/internal/rules"
@@ -45,7 +44,7 @@ func rulesCmd(root string, args []string, stdout, stderr io.Writer, d deps) int 
 	}
 	if args[0] == "check" {
 		for _, change := range changes {
-			fprintf(stdout, "%s: out of date\n", compiler.EscapeControls(change.Path))
+			fprintf(stdout, "%s: out of date\n", change.Path)
 		}
 		if len(changes) > 0 {
 			fprintln(stdout, "run ipso rules generate")
@@ -60,10 +59,10 @@ func rulesCmd(root string, args []string, stdout, stderr io.Writer, d deps) int 
 	}
 	for _, change := range changes {
 		if change.Remove {
-			fprintf(stdout, "removed %s\n", compiler.EscapeControls(change.Path))
+			fprintf(stdout, "removed %s\n", change.Path)
 			continue
 		}
-		fprintf(stdout, "wrote %s\n", compiler.EscapeControls(change.Path))
+		fprintf(stdout, "wrote %s\n", change.Path)
 	}
 	if len(changes) == 0 {
 		fprintln(stdout, "rules files are up to date")
@@ -79,7 +78,7 @@ func loadRuleDecisions(root string, cfg config.Config, now time.Time, stdout, st
 		return nil, false
 	}
 	for _, problem := range problems {
-		fprintln(stdout, compiler.EscapeControls(problem))
+		fprintln(stdout, problem)
 	}
 	if len(problems) > 0 {
 		return nil, false
@@ -88,7 +87,7 @@ func loadRuleDecisions(root string, cfg config.Config, now time.Time, stdout, st
 	for _, item := range loaded {
 		text, ok := edr.DecisionText(item.Doc.Body)
 		if !ok {
-			fprintf(stdout, "%s: missing heading ## Decision\n", compiler.EscapeControls(item.Shown))
+			fprintf(stdout, "%s: missing heading ## Decision\n", item.Shown)
 			return nil, false
 		}
 		decisions = append(decisions, ruleDecision(item.Doc, item.Rec, item.Shown, text))

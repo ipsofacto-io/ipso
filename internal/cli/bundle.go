@@ -16,7 +16,7 @@ const bundleUsage = `usage:
 
 func bundleCmd(root string, args []string, stdout, stderr io.Writer) int {
 	if len(args) == 0 {
-		fprintln(stderr, bundleUsage)
+		fprintText(stderr, bundleUsage)
 		return 2
 	}
 	switch args[0] {
@@ -27,7 +27,7 @@ func bundleCmd(root string, args []string, stdout, stderr io.Writer) int {
 	case "verify":
 		return bundleVerify(args[1:], stdout, stderr)
 	default:
-		fprintln(stderr, bundleUsage)
+		fprintText(stderr, bundleUsage)
 		return 2
 	}
 }
@@ -35,7 +35,7 @@ func bundleCmd(root string, args []string, stdout, stderr io.Writer) int {
 func bundlePack(root string, args []string, stdout, stderr io.Writer) int {
 	opts, err := parseBundleArgs(args, false, false)
 	if err != nil {
-		fprintln(stderr, bundleUsage)
+		fprintText(stderr, bundleUsage)
 		return 2
 	}
 	built, err := compiler.LoadBuild(root)
@@ -55,7 +55,7 @@ func bundlePack(root string, args []string, stdout, stderr io.Writer) int {
 func bundleSign(args []string, stdout, stderr io.Writer) int {
 	opts, err := parseBundleArgs(args, true, false)
 	if err != nil {
-		fprintln(stderr, bundleUsage)
+		fprintText(stderr, bundleUsage)
 		return 2
 	}
 	digest, err := bundle.Sign(opts.layout, opts.key)
@@ -70,7 +70,7 @@ func bundleSign(args []string, stdout, stderr io.Writer) int {
 func bundleVerify(args []string, stdout, stderr io.Writer) int {
 	opts, err := parseBundleArgs(args, true, true)
 	if err != nil {
-		fprintln(stderr, bundleUsage)
+		fprintText(stderr, bundleUsage)
 		return 2
 	}
 	if _, err := bundle.Verify(opts.layout, opts.digest, opts.key); err != nil {
