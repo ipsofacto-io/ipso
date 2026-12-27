@@ -130,8 +130,8 @@ export function TimelineScene() {
             ))}
           </div>
         </div>
-        <RecordRow at={0} knownStep={1} title="No public buckets" knownAt="2026-01-15" validFrom="2026-03-01" keptStep={3} />
-        <RecordRow at={2} knownStep={2} title="No public buckets, including website hosting" knownAt="2026-09-01" validFrom="2026-09-01" />
+        <RecordRow at={0} knownStep={1} title="Encrypt backups" knownAt="2026-01-15" validFrom="2026-03-01" keptStep={3} />
+        <RecordRow at={2} knownStep={2} title="Encrypt backups, including log archives" knownAt="2026-09-01" validFrom="2026-09-01" />
         <div className="sc-legend">
           <span>
             <i className="sc-key-known" /> known time

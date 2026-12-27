@@ -8,9 +8,9 @@ export type ValidAt = (typeof VALID_AT)[number];
 export type KnownAt = (typeof KNOWN_AT)[number];
 
 /** The record. Each fact has the day it became known; none is rewritten later. */
-export const FIRST = { title: "No public buckets", knownAt: "2026-01-15", validFrom: "2026-03-01" } as const;
+export const FIRST = { title: "Encrypt backups", knownAt: "2026-01-15", validFrom: "2026-03-01" } as const;
 export const WAIVER = { knownAt: "2026-06-01", validFrom: "2026-06-01", validTo: "2026-07-01" } as const;
-export const LATER = { title: "No public buckets, including website hosting", knownAt: "2026-09-01", validFrom: "2026-09-01" } as const;
+export const LATER = { title: "Encrypt backups, including log archives", knownAt: "2026-09-01", validFrom: "2026-09-01" } as const;
 
 /** Today, for the fixture: every fact is on the record. */
 export const NOW: KnownAt = "2026-12-01";
@@ -77,7 +77,7 @@ export function auditAnswers(valid: ValidAt, known: KnownAt): AuditAnswers {
       detail: `A merge reads what was recorded by ${shortDate(valid)}, whatever the known date says.`,
     },
     q4: laterKnown
-      ? { short: `Yes, on ${shortDate(LATER.knownAt)}.`, detail: "A new row adds website hosting. The first row stays as it was." }
+      ? { short: `Yes, on ${shortDate(LATER.knownAt)}.`, detail: "A new row adds log archives. The first row stays as it was." }
       : { short: "Not yet.", detail: `The replacement is recorded on ${shortDate(LATER.knownAt)}.` },
     q5: !waiverKnown
       ? { short: "No waiver is known yet.", detail: `The waiver is recorded on ${shortDate(WAIVER.knownAt)}.` }
