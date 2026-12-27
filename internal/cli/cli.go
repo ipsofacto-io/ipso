@@ -127,13 +127,6 @@ func run(args []string, stdout, stderr io.Writer, d deps) int {
 	}
 }
 
-// Version, Commit, and Date are set with -X at release time.
-var (
-	Version = "dev"
-	Commit  = "none"
-	Date    = "unknown"
-)
-
 func helpText() string {
 	return fmt.Sprintf("ipso %s (%s, %s)\n\n%s", Version, Commit, Date, usage)
 }

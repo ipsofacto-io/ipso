@@ -343,12 +343,13 @@ func TestMCPProposeNeverFollowsALink(t *testing.T) {
 	}
 }
 
-// ipsoOnPath builds the real command and puts it first on PATH, because the stdio stream is the part
-// an in-process call does not cover.
-func ipsoOnPath(t *testing.T) {
+// ipsoOnPath builds the real command with the given build flags and puts it first on PATH, because the
+// stdio stream is the part an in-process call does not cover.
+func ipsoOnPath(t *testing.T, flags ...string) {
 	t.Helper()
 	dir := t.TempDir()
-	build := exec.Command("go", "build", "-o", filepath.Join(dir, "ipso"), "github.com/ipsofacto-io/ipso/cmd/ipso")
+	args := append([]string{"build", "-o", filepath.Join(dir, "ipso")}, flags...)
+	build := exec.Command("go", append(args, "github.com/ipsofacto-io/ipso/cmd/ipso")...)
 	if out, err := build.CombinedOutput(); err != nil {
 		t.Fatalf("build: %v %s", err, out)
 	}
