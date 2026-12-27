@@ -41,9 +41,15 @@ func FindTool(ctx context.Context) (Tool, error) {
 	ctx, cancel := context.WithTimeout(ctx, versionTimeout)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, "semgrep", "--version")
+	cmd.Env = childEnv()
 	out, err := toolrun.Run(ctx, cmd, toolrun.Limits{Stdout: versionLimit, Stderr: stderrLimit, Wait: commandWait})
 	if err != nil {
-		return Tool{}, &compiler.Error{Code: CodeMissing, Err: fmt.Errorf("semgrep --version: %s", toolrun.Excerpt(toolrun.Stderr(err), "semgrep failed"))}
+		reason := toolrun.Excerpt(toolrun.Stderr(err), "semgrep failed")
+		var timeout *toolrun.TimeoutError
+		if errors.As(err, &timeout) {
+			reason = "timed out"
+		}
+		return Tool{}, &compiler.Error{Code: CodeMissing, Err: fmt.Errorf("semgrep --version: %s", reason)}
 	}
 	version := strings.TrimSpace(string(out.Stdout))
 	if _, _, _, ok := toolrun.ParseSemver(version); !ok {
@@ -89,7 +95,7 @@ func (t Tool) Scan(ctx context.Context, root string, config []byte, paths []stri
 	args = append(args, cleaned...)
 	cmd := exec.CommandContext(ctx, "semgrep", args...)
 	cmd.Dir = root
-	cmd.Env = scanEnv()
+	cmd.Env = childEnv()
 	out, err := toolrun.Run(ctx, cmd, toolrun.Limits{Stdout: t.outputMax(), Stderr: stderrLimit, Wait: t.waitDelay()})
 	if err != nil {
 		return nil, scanErr(err, t.outputMax())
@@ -97,10 +103,11 @@ func (t Tool) Scan(ctx context.Context, root string, config []byte, paths []stri
 	return out.Stdout, nil
 }
 
-// scanEnv is the runner environment without SEMGREP_* variables.
+// childEnv is the runner environment without SEMGREP_* variables.
 // Those variables can narrow the scan, point it at a token, or select other rules.
-// Metrics and the version check are then turned off explicitly.
-func scanEnv() []string {
+// Metrics and the version check are then turned off explicitly. With the check on,
+// even semgrep --version asks semgrep.dev for the latest release.
+func childEnv() []string {
 	out := make([]string, 0, len(os.Environ())+2)
 	for _, item := range os.Environ() {
 		key, _, _ := strings.Cut(item, "=")
