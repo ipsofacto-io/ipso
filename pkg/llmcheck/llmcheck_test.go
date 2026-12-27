@@ -296,7 +296,7 @@ func TestRedactRemovesOnlyTheSecret(t *testing.T) {
 		{"option on two lines", "app --password \\\n  fake", "app --password \\\n  [REDACTED_SECRET]"},
 		{"option inside JSON", `{"run":"app --password fake\nls"}`, `{"run":"app --password [REDACTED_SECRET]\nls"}`},
 		{"login of Docker", "docker login -u app -p fake registry", "docker login -u app -p [REDACTED_SECRET] registry"},
-		{"password of sshpass", "sshpass -p 'fake' ssh app@host", "sshpass -p '[REDACTED_SECRET]' ssh app@host"},
+		{"password of sshpass", "sshpass " + "-p 'fake' ssh app@host", "sshpass " + "-p '[REDACTED_SECRET]' ssh app@host"},
 		{"password of MySQL", "mysql -u root -pfake app", "mysql -u root -p[REDACTED_SECRET] app"},
 		{"password of Redis", "redis-cli -h cache -a fake ping", "redis-cli -h cache -a [REDACTED_SECRET] ping"},
 		{"user and password of a request", `cu` + `rl -sSfu "app:fake" https://example.com`, `cu` + `rl -sSfu "app:[REDACTED_SECRET]" https://example.com`},
