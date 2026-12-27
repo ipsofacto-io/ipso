@@ -12,7 +12,7 @@ A model can judge text that no pattern describes. It can also word its answer di
 
 Use a rule when you can write one. A [Semgrep](semgrep-templates.md), [ESLint](eslint-rules.md) or Rego check runs offline and gives the same input the same answer. Keep a model check for what takes judgment.
 
-You need ipso 0.6.0 or later and a model: on your own machine, behind an endpoint you choose, or through a control plane that allows model checks. The output below comes from ipso 0.7.0 and Ministral 3 3B Instruct running on a laptop.
+You need ipso 0.8.0 or later and a model: on your own machine, behind an endpoint you choose, or through a control plane that allows model checks. The output below comes from Ministral 3 3B Instruct running on a laptop.
 
 ## Solution
 
