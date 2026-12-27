@@ -56,6 +56,8 @@ var (
 	otherAuthPattern = regexp.MustCompile(authHeader + `[a-z][\w-]*\s+)([\w.~+/=:-]{16,})`)
 	// The name in Token token="fake". namedSecretPattern finds the value behind it.
 	parameterPattern = regexp.MustCompile(`^[a-z_]+=$`)
+	// A call in a template, up to its first quote: Basic ${Buffer.from(auth).toString('base64')}.
+	headerCallPattern = regexp.MustCompile(`^\$\{[A-Z]\w*\.[^{}:|?]*\($`)
 	// Every value of a cookie, but not its attributes.
 	cookiePattern      = regexp.MustCompile(`(?i)(?:\bcookie\\*["'\x60]?\]?\s*[:=]\s*|\bcookie\\*["'\x60]\s*,\s*|\s(?:-b(?: |\\*["'])|--cookie[ =]))\\*["'\x60]?[\w.%-]+=[^\s"'\x60\\;]+(?:; ?[\w.%-]+(?:=[^"'\x60\\;\n]*)?)*`)
 	cookieValuePattern = regexp.MustCompile(`([\w.%-]+)=([^\s"'\x60\\;]+)`)
@@ -199,7 +201,7 @@ var (
 		`(?:(?:set|with|dial)\w*?` + secretName + `|\.(?:` + passwordName + `|(?:api|secret|access)_?key|client_?secret|(?:access|auth|refresh|bearer)_?token))\([ \t]*` + textValue + `[ \t]*\)`,
 		// XML: <password>fake</password>, and a pair of a name and a value.
 		`(?:` + xmlOpen + `[\w:.-]*?` + secretName + `(?:[ \t][^<>\\]*)?` + xmlClose + `|` + secretName + `</(?:key|name)>\s*<(?:string|value)>)` +
-			xmlSpace + `(?:<!\[CDATA\[)?([^\s<>{$\\][^<>\\]*?)(?:\]\]>)?` + xmlSpace + xmlOpen + `\\*/`,
+			xmlSpace + `(?:<!\[CDATA\[)?([^\s<>{$\\][^<>\\\n]*?)(?:\]\]>)?` + xmlSpace + xmlOpen + `\\*/`,
 		`\bname=\\*["'][\w.-]*?` + secretName + `\\*["']>\s*(?:<value>)?` + mixedValue + `</`,
 		`(?:` + passName + `|credentials)(?:\\*["']\]?)?[ \t]*(?:=>|[:=])[ \t]*` + mixedText,
 		passName + `(?:=` + mixedValue + `(?:[\s"'\x60\\,;&]|$)|:[ \t]+` + mixedValue + `[ \t]*(?:#|` + lineBreak + `|$))`,
@@ -272,7 +274,7 @@ var (
 		`/\^.*`,
 		// Variables: $PASSWORD, %PASSWORD%, ${env:PASSWORD}, ${PASSWORD:?message}, {{ password }}, var.password.
 		`\$(?:[A-Z_][A-Z0-9_]*|\d)(?:@.*)?|%` + placeholderName + `%`,
-		`\$\{(?:(?:env|ssm|self|opt):[^{}]*|[a-z][^{}:|?=]*|[A-Z]\w*[.(][^{}]*|[\w.]+(?::?(?:\?[^{}]*|[-=]))?)\}?(?:@.*)?`,
+		`\$\{(?:(?:env|ssm|self|opt):[^{}]*|[a-z][^{}:|?=]*|[\w.]+(?::?(?:\?[^{}]*|[-=]))?)\}?(?:@.*)?`,
 		`\$?\{\{.*|(?:vars?|local|data|module|each|self|this|secrets|env|process\.env|config|settings)\.[\w.-]+`,
 		// Addresses: aws_ssm_parameter.db.value, op://prod/db/password, !Ref.
 		`[a-z]+_\w+(?:\.[\w-]+){2,}|(?:arn|op|vault|env|file|secretref|ref\+\w+):.*|!` + yamlTag,
@@ -330,7 +332,9 @@ func redactOnce(input string) string {
 		out = cutKeyPattern.ReplaceAllStringFunc(out, redactCutKey)
 		out = keyRestPattern.ReplaceAllString(out, "${1}"+redactedPrivateKey)
 	}
-	out = redactCredentials(out, authHeaderPattern, func(v string) bool { return isReference(v) || parameterPattern.MatchString(v) })
+	out = redactCredentials(out, authHeaderPattern, func(v string) bool {
+		return isReference(v) || parameterPattern.MatchString(v) || headerCallPattern.MatchString(v)
+	})
 	out = redactCredentials(out, otherAuthPattern, func(v string) bool { return isReference(v) || !isMixed(v) })
 	out = cookiePattern.ReplaceAllStringFunc(out, redactCookies)
 	out = redactCredentials(out, bearerPattern, isReference)
@@ -602,11 +606,12 @@ func isOpen(value, rest string, setting bool) bool {
 // the name and the value.
 func isSetting(before string, nameLength int, sign, value string) bool {
 	braces := strings.HasPrefix(value, "{") && strings.HasSuffix(value, "};")
+	outside := strings.TrimRightFunc(before, isNameRune)
 	if sign != "=" || strings.HasSuffix(value, ",") {
-		return braces && strings.TrimSpace(sign) == "="
+		// Password = {value}; is an object in code, unless it stands behind another field.
+		return braces && strings.TrimSpace(sign) == "=" && followsField(outside)
 	}
 	secret := before[len(before)-nameLength:]
-	outside := strings.TrimRightFunc(before, isNameRune)
 	return secret == strings.ToUpper(secret) || before[len(outside)] == '-' ||
 		strings.TrimRight(outside, " \t,([{$@") == outside || followsField(outside) ||
 		settingPattern.MatchString(outside[max(0, len(outside)-40):]) || braces
