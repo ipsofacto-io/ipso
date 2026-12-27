@@ -277,7 +277,7 @@ func copilotStop(stdout, stderr io.Writer, event agentEvent, violations, notes [
 		return 0
 	}
 	if len(violations)+len(notes) > 0 {
-		fprintln(stderr, "ipso: "+strings.Join(append(violations, notes...), "\n"))
+		fprintText(stderr, "ipso: "+strings.Join(append(violations, notes...), "\n"))
 	}
 	return 0
 }
@@ -335,21 +335,21 @@ func kiroTool(_, stderr io.Writer, _ agentEvent, decision hook.Decision) int {
 	if decision.Action == hook.None {
 		return 0
 	}
-	fprintln(stderr, decision.Reason)
+	fprintText(stderr, decision.Reason)
 	return 2
 }
 
 // kiroStop can only flag. Its documentation gives a stop hook no way to send the agent back.
 func kiroStop(stdout, _ io.Writer, _ agentEvent, violations, notes []string) int {
 	if len(violations)+len(notes) > 0 {
-		fprintln(stdout, "ipso: "+strings.Join(append(violations, notes...), "\n"))
+		fprintText(stdout, "ipso: "+strings.Join(append(violations, notes...), "\n"))
 	}
 	return 0
 }
 
 func kiroSession(stdout io.Writer, text string) int {
 	if text != "" {
-		fprintln(stdout, text)
+		fprintText(stdout, text)
 	}
 	return 0
 }

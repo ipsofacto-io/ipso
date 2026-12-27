@@ -58,7 +58,7 @@ func Run(args []string, stdout, stderr io.Writer) int {
 
 func run(args []string, stdout, stderr io.Writer, d deps) int {
 	if len(args) == 0 {
-		fprintln(stderr, usage)
+		fprintText(stderr, usage)
 		return 2
 	}
 	root, err := os.Getwd()
@@ -118,10 +118,11 @@ func run(args []string, stdout, stderr io.Writer, d deps) int {
 	case "draft":
 		return draftCmd(args[1:], stdout, stderr, d)
 	case "-h", "--help", "help", "version", "--version", "-v":
-		fprintln(stdout, helpText())
+		fprintText(stdout, helpText())
 		return 0
 	default:
-		fprintf(stderr, "unknown command %q\n%s\n", args[0], usage)
+		fprintf(stderr, "unknown command %q\n", args[0])
+		fprintText(stderr, usage)
 		return 2
 	}
 }
@@ -231,7 +232,7 @@ func checkCmd(root string, args []string, stdout, stderr io.Writer, d deps) int 
 	case "llm":
 		return llmCmd(root, args[1:], stdout, stderr, d)
 	default:
-		fprintln(stderr, checkUsage)
+		fprintText(stderr, checkUsage)
 		return 2
 	}
 }
@@ -1468,14 +1469,17 @@ func explainCmd(root, slug string, stdout, stderr io.Writer) int {
 		fprintf(stderr, "%s: missing heading ## Decision\n", displayPath(root, found[0]))
 		return 1
 	}
-	fprintf(stdout, "title: %s\nstatus: %s\nid: %s\npath: %s\n", chosen.Title(), chosen.Status(), compiler.EscapeControls(chosen.ID()), compiler.EscapeControls(displayPath(root, found[0])))
+	fprintf(stdout, "title: %s\n", chosen.Title())
+	fprintf(stdout, "status: %s\n", chosen.Status())
+	fprintf(stdout, "id: %s\n", chosen.ID())
+	fprintf(stdout, "path: %s\n", displayPath(root, found[0]))
 	if sources := chosen.Sources(); len(sources) > 0 {
 		fprintln(stdout, "sources:")
 		for _, source := range sources {
-			fprintf(stdout, "  - %s %s\n", compiler.EscapeControls(source.Type), compiler.EscapeControls(source.URL))
+			fprintf(stdout, "  - %s %s\n", source.Type, source.URL)
 		}
 	}
-	fprintf(stdout, "\n%s\n", text)
+	fprintText(stdout, "\n"+text)
 	return 0
 }
 
@@ -1711,18 +1715,6 @@ func markdownFiles(root string) ([]string, error) {
 		return nil
 	})
 	return found, err
-}
-
-func fprintf(w io.Writer, format string, args ...any) {
-	if _, err := fmt.Fprintf(w, format, args...); err != nil {
-		return
-	}
-}
-
-func fprintln(w io.Writer, args ...any) {
-	if _, err := fmt.Fprintln(w, args...); err != nil {
-		return
-	}
 }
 
 func displayPath(root, path string) string {
