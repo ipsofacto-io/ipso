@@ -52,7 +52,7 @@ here="$(cd "$(dirname "$0")" && pwd)"
 if [[ -n "${IPSO_CLI_PATH:-}" ]]; then
   bin="${IPSO_CLI_PATH}"
 else
-  export IPSO_VERSION="${IPSO_VERSION:-0.4.0}"
+  export IPSO_VERSION="${IPSO_VERSION:-0.8.0}"
   bin="$(bash "${here}/install.sh")"
 fi
 [[ -f "$bin" && -x "$bin" ]] || fail "the ipso binary is missing or not executable"

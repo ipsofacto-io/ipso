@@ -29,7 +29,7 @@ const env = Object.assign({}, process.env, {
   IPSO_ARGS: input("ARGS"),
   IPSO_ENV: input("ENV"),
   IPSO_INPUT: input("INPUT"),
-  IPSO_VERSION: input("VERSION") || "0.4.0",
+  IPSO_VERSION: input("VERSION") || "0.8.0",
   IPSO_CLI_PATH: input("CLI-PATH") || input("CLIPATH"),
   IPSO_TEMP: temp,
 });

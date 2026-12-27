@@ -9,7 +9,7 @@ fail() {
 }
 
 [[ "${IPSO_TEMP:-}" =~ ^[A-Za-z0-9._/-]+$ ]] || fail "IPSO_TEMP is missing or not a safe path"
-[[ "${IPSO_VERSION:-}" == "0.4.0" ]] || fail "version must be 0.4.0"
+[[ "${IPSO_VERSION:-}" == "0.8.0" ]] || fail "version must be 0.8.0"
 
 case "${AGENT_OS:-}" in
   Windows_NT) fail "ipso check runs on Linux and macOS agents" ;;
