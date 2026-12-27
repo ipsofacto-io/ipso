@@ -54,17 +54,17 @@ func baselineCmd(root string, args []string, stdout, stderr io.Writer, d deps) i
 		return baselineExportCmd(root, args[1:], stdout, stderr)
 	}
 	if len(args) < 2 || (args[0] != "create" && args[0] != "update") {
-		fprintln(stderr, baselineUsage)
+		fprintText(stderr, baselineUsage)
 		return 2
 	}
 	runner, ok := baselineRunners[args[1]]
 	if !ok {
-		fprintln(stderr, baselineUsage)
+		fprintText(stderr, baselineUsage)
 		return 2
 	}
 	for _, arg := range args[2:] {
 		if slices.Contains([]string{"--report", "--sarif", "--bundle", "--digest", "--key"}, arg) {
-			fprintln(stderr, baselineUsage)
+			fprintText(stderr, baselineUsage)
 			return 2
 		}
 	}
@@ -87,7 +87,7 @@ func baselineCmd(root string, args []string, stdout, stderr io.Writer, d deps) i
 	d.capture = captured
 	code := runner(root, args[2:], io.Discard, stderr, d)
 	if code == 2 {
-		fprintln(stderr, baselineUsage)
+		fprintText(stderr, baselineUsage)
 		return 2
 	}
 	if !captured.done {
@@ -140,7 +140,7 @@ func baselineCmd(root string, args []string, stdout, stderr io.Writer, d deps) i
 // no connection. The decision is named by the id of its EDR file, as the local file names it.
 func baselineExportCmd(root string, args []string, stdout, stderr io.Writer) int {
 	if len(args) != 1 || args[0] == "" {
-		fprintln(stderr, baselineUsage)
+		fprintText(stderr, baselineUsage)
 		return 2
 	}
 	file, found, err := baseline.Read(root)
@@ -155,10 +155,10 @@ func baselineExportCmd(root string, args []string, stdout, stderr io.Writer) int
 	exported, err := file.Export(args[0])
 	switch {
 	case errors.Is(err, baseline.ErrNoEntry):
-		fprintf(stderr, "%s has no entry for decision %s, run ipso baseline create\n", baseline.RelPath, compiler.EscapeControls(args[0]))
+		fprintf(stderr, "%s has no entry for decision %s, run ipso baseline create\n", baseline.RelPath, args[0])
 		return 1
 	case errors.Is(err, baseline.ErrEmpty):
-		fprintf(stderr, "every entry of decision %s in %s is empty, so there is nothing to upload\n", compiler.EscapeControls(args[0]), baseline.RelPath)
+		fprintf(stderr, "every entry of decision %s in %s is empty, so there is nothing to upload\n", args[0], baseline.RelPath)
 		return 1
 	case err != nil:
 		fprintln(stderr, err)
@@ -169,7 +169,7 @@ func baselineExportCmd(root string, args []string, stdout, stderr io.Writer) int
 		fprintln(stderr, err)
 		return 1
 	}
-	if _, err := stdout.Write(raw); err != nil {
+	if _, err := io.WriteString(stdout, terminalLines(string(raw))); err != nil {
 		fprintln(stderr, err)
 		return 1
 	}
@@ -272,7 +272,7 @@ func stampBaseline(root string, compiled []compiler.Compiled) ([]string, error) 
 		key := baselineKey(check.DecisionID, check.CheckIndex)
 		if _, unused := recorded[key]; unused {
 			delete(recorded, key)
-			lines = append(lines, fmt.Sprintf("%s: %s checks[%d] has no compiled check, ignored", baseline.RelPath, compiler.EscapeControls(check.DecisionID), check.CheckIndex))
+			lines = append(lines, fmt.Sprintf("%s: %s checks[%d] has no compiled check, ignored", baseline.RelPath, check.DecisionID, check.CheckIndex))
 		}
 	}
 	return lines, nil

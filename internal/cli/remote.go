@@ -3,6 +3,7 @@ package cli
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/url"
 	"os"
@@ -124,7 +125,7 @@ func statusCmd(args []string, stdout, stderr io.Writer, d deps) int {
 			fprintln(stderr, err)
 			return 1
 		}
-		fprintf(stdout, "%s\n", raw)
+		fprintText(stdout, string(raw))
 		return 0
 	}
 	if len(out.Decisions) == 0 {
@@ -137,14 +138,14 @@ func statusCmd(args []string, stdout, stderr io.Writer, d deps) int {
 			title = "(sensitive)"
 		}
 		fprintf(stdout, "%s (%s) - %s\n", dec.Slug, dec.ID, title)
-		fprintf(stdout, "  validity:   %s (status=%s", dec.Validity.State, dec.Validity.Status)
+		validity := "status=" + dec.Validity.Status
 		if dec.Validity.ReviewBy != "" {
-			fprintf(stdout, ", review_by=%s", dec.Validity.ReviewBy)
+			validity += ", review_by=" + dec.Validity.ReviewBy
 		}
 		if dec.Validity.SupersededBy != "" {
-			fprintf(stdout, ", superseded_by=%s", dec.Validity.SupersededBy)
+			validity += ", superseded_by=" + dec.Validity.SupersededBy
 		}
-		fprintln(stdout, ")")
+		fprintf(stdout, "  validity:   %s (%s)\n", dec.Validity.State, validity)
 		for _, pr := range dec.Validity.OpenPremiseReasons {
 			fprintf(stdout, "    premise %s: %s\n", pr.PremiseID, pr.ReasonCode)
 		}
@@ -157,29 +158,25 @@ func statusCmd(args []string, stdout, stderr io.Writer, d deps) int {
 			if sc.Env != "" {
 				label += " [" + sc.Env + "]"
 			}
-			fprintf(stdout, "    scope %s: %s", label, sc.State)
-			if sc.LatestChange != nil {
-				fprintf(stdout, " | change=%s (%s)", sc.LatestChange.Result, sc.LatestChange.Command)
-				if sc.LatestChange.Stale {
-					fprintf(stdout, " [stale>%dd]", sc.LatestChange.MaxAgeDays)
-				}
-				if sc.LatestChange.ModelID != "" {
-					fprintf(stdout, " [AI-generated: model=%s prompt=%s]", sc.LatestChange.ModelID, sc.LatestChange.PromptVersion)
-				}
-			}
-			if sc.LatestLive != nil {
-				fprintf(stdout, " | live=%s (%s)", sc.LatestLive.Result, sc.LatestLive.Command)
-				if sc.LatestLive.Stale {
-					fprintf(stdout, " [stale>%dd]", sc.LatestLive.MaxAgeDays)
-				}
-				if sc.LatestLive.ModelID != "" {
-					fprintf(stdout, " [AI-generated: model=%s prompt=%s]", sc.LatestLive.ModelID, sc.LatestLive.PromptVersion)
-				}
-			}
-			fprintln(stdout, "")
+			fprintf(stdout, "    scope %s: %s%s%s\n", label, sc.State, verdictSummary("change", sc.LatestChange), verdictSummary("live", sc.LatestLive))
 		}
 	}
 	return 0
+}
+
+// verdictSummary is the part of a scope line for one verdict, or nothing when the scope has none.
+func verdictSummary(name string, latest *mcptools.VerdictSummary) string {
+	if latest == nil {
+		return ""
+	}
+	text := fmt.Sprintf(" | %s=%s (%s)", name, latest.Result, latest.Command)
+	if latest.Stale {
+		text += fmt.Sprintf(" [stale>%dd]", latest.MaxAgeDays)
+	}
+	if latest.ModelID != "" {
+		text += fmt.Sprintf(" [AI-generated: model=%s prompt=%s]", latest.ModelID, latest.PromptVersion)
+	}
+	return text
 }
 
 type humanProposalRequest struct {
@@ -298,7 +295,7 @@ func draftCmd(args []string, stdout, stderr io.Writer, d deps) int {
 			verif := mcptools.AnalyzeVerifiability(verifIn)
 			if asJSON {
 				raw, _ := json.MarshalIndent(verif, "", "  ")
-				fprintf(stdout, "%s\n", raw)
+				fprintText(stdout, string(raw))
 				return 0
 			}
 			printVerifiability(stdout, verif)
@@ -320,7 +317,7 @@ func draftCmd(args []string, stdout, stderr io.Writer, d deps) int {
 	if analyzeOnly {
 		if asJSON {
 			raw, _ := json.MarshalIndent(verif, "", "  ")
-			fprintf(stdout, "%s\n", raw)
+			fprintText(stdout, string(raw))
 			return 0
 		}
 		printVerifiability(stdout, verif)
@@ -356,7 +353,7 @@ func draftCmd(args []string, stdout, stderr io.Writer, d deps) int {
 			"verifiability": verif,
 			"proposal":      created,
 		}, "", "  ")
-		fprintf(stdout, "%s\n", raw)
+		fprintText(stdout, string(raw))
 		return 0
 	}
 	printVerifiability(stdout, verif)

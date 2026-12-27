@@ -24,7 +24,7 @@ The picture shows install, init, creating the sample EDR, and `ipso check`. Unde
 1. Download the archive for your operating system and processor from [ipso releases](https://github.com/ipsofacto-io/ipso/releases), verify the checksum, extract it and put `ipso` on your `PATH`. If you have Go, you can install it instead:
 
    ```sh
-   go install github.com/ipsofacto-io/ipso/cmd/ipso@v0.7.0
+   go install github.com/ipsofacto-io/ipso/cmd/ipso@v0.8.1
    ```
 
    With Go, make sure `GOBIN` (by default the `bin` directory under `go env GOPATH`) is on your `PATH`.
@@ -98,4 +98,4 @@ If no file matches the glob, the command still exits `0` and prints `no EDR file
 
 ## Next
 
-Install a hook so an agent is stopped before it writes a violating edit: [First agent hook](/tutorials/first-hook). When you want engines on a Terraform plan, use [Gate a Terraform plan](/how-to/terraform-plan). To try the CLI with no install, open [play.ipsoplatform.io](https://play.ipsoplatform.io) once that host is published, or start a local Compose sandbox from the [examples README](https://github.com/ipsofacto-io/examples/blob/main/README.md).
+Install a hook so an agent is stopped before it writes a violating edit: [First agent hook](/tutorials/first-hook). When you want engines on a Terraform plan, use [Gate a Terraform plan](/how-to/terraform-plan). To try the CLI with no install, open [play.ipsoplatform.io](https://play.ipsoplatform.io), which is not open to everyone yet, or start a local Compose sandbox from the [examples README](https://github.com/ipsofacto-io/examples/blob/main/README.md).

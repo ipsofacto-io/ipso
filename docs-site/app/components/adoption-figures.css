@@ -73,6 +73,7 @@
 
 /* A single sheet. The leaders line up with the actual text rows, even when they wrap. */
 .edr-sheet {
+  --fold: 2rem;
   grid-template-columns: 47% 13% 40%;
   grid-template-rows: auto repeat(3, minmax(5.75rem, auto));
   align-items: center;
@@ -85,10 +86,13 @@
   inset: 0;
   grid-area: 1 / 1 / -1 / 2;
   z-index: -1;
-  background: linear-gradient(155deg, var(--surface-raised) 60%, var(--surface-sunken));
+  /* Continue the paper outline behind the inset header along the diagonal. */
+  background:
+    linear-gradient(var(--line-strong) 0 0) top right / var(--fold) var(--fold) no-repeat,
+    linear-gradient(155deg, var(--surface-raised) 60%, var(--surface-sunken));
   border: 1px solid var(--line-strong);
-  border-radius: 10px 2rem 10px 10px;
-  clip-path: polygon(-4rem -4rem, calc(100% - 2rem) 0, 100% 2rem, calc(100% + 4rem) 2rem, calc(100% + 4rem) 120%, -4rem 120%);
+  border-radius: 10px 0 10px 10px;
+  clip-path: polygon(-4rem -4rem, calc(100% - var(--fold)) -4rem, calc(100% - var(--fold)) 0, 100% var(--fold), calc(100% + 4rem) var(--fold), calc(100% + 4rem) 120%, -4rem 120%);
   box-shadow: var(--shadow-pop);
 }
 
@@ -96,20 +100,20 @@
   grid-column: 1;
   position: relative;
   margin: 1px;
-  padding: 0.875rem 2.375rem 0.875rem 1.25rem;
+  padding: 0.875rem calc(var(--fold) + 0.375rem) 0.875rem 1.25rem;
   border-radius: 9px 0 0;
   background: linear-gradient(165deg, #51434f, #20191e 85%);
   color: #fffcfd;
   font: 600 0.875rem/1.4 var(--font-mono);
-  clip-path: polygon(0 0, calc(100% - 2rem) 0, 100% 2rem, 100% 100%, 0 100%);
+  clip-path: polygon(0 0, calc(100% - var(--fold)) 0, 100% var(--fold), 100% 100%, 0 100%);
 }
 
 .edr-name::after {
   content: "";
   position: absolute;
   inset: 0 0 auto auto;
-  width: 2rem;
-  height: 2rem;
+  width: var(--fold);
+  height: var(--fold);
   border-bottom-left-radius: 7px;
   background: linear-gradient(45deg, var(--rosa), var(--rosa-soft));
   box-shadow: 0 4px 7px #0006;

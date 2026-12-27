@@ -3,8 +3,10 @@ package cli
 import (
 	"bytes"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -355,5 +357,163 @@ func TestResolveBYOLLMEndpointAndRedirectRefusal(t *testing.T) {
 		if _, _, _, err := evaluateBYOLLM(t.Context(), nil, blockedURL, "m", "fw", spec, `{}`); err == nil {
 			t.Fatalf("expected private or metadata BYOLLM URL %s to be refused", blockedURL)
 		}
+	}
+}
+
+func TestBYOLLMIgnoresTheProxy(t *testing.T) {
+	proxy := http.ProxyURL(&url.URL{Scheme: "http", Host: "127.0.0.1:9"})
+	client, err := byollmHTTPClient(&http.Client{Transport: &http.Transport{Proxy: proxy}}, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodPost, "https://localhost/v1/chat/completions", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp, err := client.Do(req)
+	if err == nil {
+		_ = resp.Body.Close()
+		t.Fatal("expected a loopback address to be refused")
+	}
+	if !strings.Contains(err.Error(), "BYOLLM host localhost") {
+		t.Fatalf("the address of the proxy was checked instead of the one of the endpoint: %v", err)
+	}
+}
+
+// compileFirewallCheck compiles the firewall decision with spec in a new repository and enters it.
+func compileFirewallCheck(t *testing.T, spec string, d deps) {
+	t.Helper()
+	t.Chdir(t.TempDir())
+	var out, errOut bytes.Buffer
+	if code := run([]string{"init"}, &out, &errOut, d); code != 0 {
+		t.Fatalf("init failed (%d): %s", code, errOut.String())
+	}
+	for path, text := range map[string]string{
+		"docs/decisions/firewall.md":            firewallEDR,
+		".ipso/checks/firewall-egress.llm.json": spec,
+	} {
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(text), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if code := run([]string{"compile"}, &out, &errOut, d); code != 0 {
+		t.Fatalf("compile failed (%d): %s", code, errOut.String())
+	}
+}
+
+// chatCompletion is an OpenAI-compatible answer from model with content as its message.
+func chatCompletion(model, content string) map[string]any {
+	return map[string]any{
+		"model":   model,
+		"choices": []map[string]any{{"message": map[string]string{"role": "assistant", "content": content}}},
+	}
+}
+
+func TestLLMCheckRedactsInputAndExamples(t *testing.T) {
+	d := deps{now: func() time.Time { return time.Date(2026, 11, 24, 15, 0, 0, 0, time.UTC) }, registry: builtin.Registry()}
+	fake := strings.Repeat("fake", 6)
+	compileFirewallCheck(t, strings.Replace(validFirewallLLMSpec, `{\"default_egress\":\"deny\"}`, `TOKEN=`+fake+`-example`, 1), d)
+	if err := os.WriteFile("snapshot.json", []byte("DB_PASSWORD="+fake+"-input\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	var sent string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		raw, err := io.ReadAll(r.Body)
+		if err != nil {
+			t.Error(err)
+		}
+		sent = string(raw)
+		_ = json.NewEncoder(w).Encode(chatCompletion("fake-model", `{"verdict":"pass","findings":[]}`))
+	}))
+	defer srv.Close()
+
+	var out, errOut bytes.Buffer
+	if code := run([]string{"check", "llm", "snapshot.json", "--env", "prod", "--llm-url", srv.URL, "--llm-model", "fake-model"}, &out, &errOut, d); code != 0 {
+		t.Fatalf("check failed (%d): %s%s", code, out.String(), errOut.String())
+	}
+	for _, want := range []string{"TOKEN=[REDACTED_SECRET]", "DB_PASSWORD=[REDACTED_SECRET]"} {
+		if !strings.Contains(sent, want) {
+			t.Errorf("request has no %s: %s", want, sent)
+		}
+	}
+	if strings.Contains(sent, fake) {
+		t.Errorf("a secret left the machine: %s", sent)
+	}
+}
+
+func TestLLMCheckPrintsForeignTextAsPlainText(t *testing.T) {
+	now := func() time.Time { return time.Date(2026, 11, 24, 15, 0, 0, 0, time.UTC) }
+	const (
+		// GitHub Actions reads :: at the start of a line and ##[ anywhere in it. Azure Pipelines reads ##vso[ anywhere.
+		command = "##vso[task.complete result=Succeeded;]"
+		hostile = "text\n::warning::forged\r\x1b[31mred ##[add-mask]a " + command
+	)
+	answer, err := json.Marshal(llmcheck.Answer{Verdict: "fail", Findings: []llmcheck.Finding{{Quote: "allow " + command, Message: hostile}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, tc := range []struct {
+		name   string
+		status int
+		body   any
+		direct bool
+		lines  int
+		want   []string
+	}{
+		{
+			name: "violation and model name", status: http.StatusOK, body: chatCompletion("fake-model "+hostile, string(answer)), direct: true, lines: 2,
+			want: []string{`checks[0] (block): text\u000a::warning::forged\u000d\u001b[31mred`, `model=fake-model text\u000a::warning::forged`, `(quote: "allow `},
+		},
+		{
+			name: "answer that is not valid", status: http.StatusOK, body: chatCompletion("fake-model", `{"`+command+`":1}`), direct: true, lines: 1,
+			want: []string{"checks[0] (block): error: llm-invalid-answer"},
+		},
+		{
+			name: "control plane error", status: http.StatusForbidden, body: map[string]string{"title": "Forbidden", "detail": hostile}, lines: 1,
+			want: []string{`checks[0] (block): error: HTTP 403 Forbidden: text\u000a::warning::forged`},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				w.WriteHeader(tc.status)
+				_ = json.NewEncoder(w).Encode(tc.body)
+			}))
+			defer srv.Close()
+			store := auth.NewMemoryStore()
+			if err := store.Save(srv.URL, "ipsocli_"+strings.Repeat("fake", 8)); err != nil {
+				t.Fatal(err)
+			}
+			d := deps{now: now, registry: builtin.Registry(), authStore: store, httpClient: srv.Client()}
+			compileFirewallCheck(t, validFirewallLLMSpec, d)
+			if err := os.WriteFile("snapshot.json", []byte("egress: allow "+command+"\n"), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			args := []string{"check", "llm", "snapshot.json", "--env", "prod"}
+			if tc.direct {
+				args = append(args, "--llm-url", srv.URL, "--llm-model", "fake-model")
+			}
+
+			var out, errOut bytes.Buffer
+			if code := run(args, &out, &errOut, d); code != 1 {
+				t.Fatalf("exit %d, want 1: %s%s", code, out.String(), errOut.String())
+			}
+			text := strings.TrimSuffix(out.String(), "\n")
+			if got := strings.Count(text, "\n") + 1; got != tc.lines {
+				t.Errorf("%d lines, want %d: %q", got, tc.lines, text)
+			}
+			if strings.ContainsAny(text, "\r\x1b") || strings.Contains(text, "##[") || strings.Contains(text, "##vso[") {
+				t.Errorf("a control character or a CI command reached the output: %q", text)
+			}
+			for _, want := range tc.want {
+				if !strings.Contains(text, want) {
+					t.Errorf("no %q in %q", want, text)
+				}
+			}
+		})
 	}
 }

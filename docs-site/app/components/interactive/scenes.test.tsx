@@ -24,13 +24,13 @@ describe("interactive blocks", () => {
   it("answers the five questions from two dates without rewriting the record", () => {
     expect(auditAnswers("2026-02-01", "2026-01-15").q1.short).toBe("Nothing in force");
     const before = auditAnswers("2026-10-01", "2026-06-01");
-    expect(before.q1.short).toBe("No public buckets");
+    expect(before.q1.short).toBe("Encrypt backups");
     expect(before.q2.changed).toBe(true);
-    expect(before.q2.detail).toMatch(/including website hosting/);
-    expect(before.q3.short).toBe("No public buckets, including website hosting");
+    expect(before.q2.detail).toMatch(/including log archives/);
+    expect(before.q3.short).toBe("Encrypt backups, including log archives");
     expect(before.q4.short).toBe("Not yet.");
     const after = auditAnswers("2026-10-01", "2026-09-01");
-    expect(after.q1.short).toMatch(/including website hosting/);
+    expect(after.q1.short).toMatch(/including log archives/);
     expect(after.q2.changed).toBeUndefined();
     expect(after.q4.short).toBe("Yes, on 1 Sep.");
     expect(auditAnswers("2026-06-15", "2026-06-01").q5.short).toBe("Yes, on this day.");

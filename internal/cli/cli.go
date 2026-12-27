@@ -45,18 +45,20 @@ type deps struct {
 	authStore   auth.Store
 	httpClient  *http.Client
 	openBrowser func(string) error
+	// stdin is the input of a check command whose path is "-".
+	stdin io.Reader
 	// capture collects raw outcomes for ipso baseline. Set, it also stops the stamped baseline from applying.
 	capture *capturedChecks
 }
 
 // Run executes one CLI invocation. args excludes the program name.
 func Run(args []string, stdout, stderr io.Writer) int {
-	return run(args, stdout, stderr, deps{now: time.Now, registry: builtin.Registry()})
+	return run(args, stdout, stderr, deps{now: time.Now, registry: builtin.Registry(), stdin: os.Stdin})
 }
 
 func run(args []string, stdout, stderr io.Writer, d deps) int {
 	if len(args) == 0 {
-		fprintln(stderr, usage)
+		fprintText(stderr, usage)
 		return 2
 	}
 	root, err := os.Getwd()
@@ -116,20 +118,14 @@ func run(args []string, stdout, stderr io.Writer, d deps) int {
 	case "draft":
 		return draftCmd(args[1:], stdout, stderr, d)
 	case "-h", "--help", "help", "version", "--version", "-v":
-		fprintln(stdout, helpText())
+		fprintText(stdout, helpText())
 		return 0
 	default:
-		fprintf(stderr, "unknown command %q\n%s\n", args[0], usage)
+		fprintf(stderr, "unknown command %q\n", args[0])
+		fprintText(stderr, usage)
 		return 2
 	}
 }
-
-// Version, Commit, and Date are set with -X at release time.
-var (
-	Version = "dev"
-	Commit  = "none"
-	Date    = "unknown"
-)
 
 func helpText() string {
 	return fmt.Sprintf("ipso %s (%s, %s)\n\n%s", Version, Commit, Date, usage)
@@ -229,7 +225,7 @@ func checkCmd(root string, args []string, stdout, stderr io.Writer, d deps) int 
 	case "llm":
 		return llmCmd(root, args[1:], stdout, stderr, d)
 	default:
-		fprintln(stderr, checkUsage)
+		fprintText(stderr, checkUsage)
 		return 2
 	}
 }
@@ -303,7 +299,7 @@ func planCmd(root string, args []string, stdout, stderr io.Writer, d deps) int {
 	}
 	var reader io.Reader
 	if opts.path == "-" {
-		reader = os.Stdin
+		reader = d.stdin
 	} else {
 		file, err := os.Open(opts.path)
 		if err != nil {
@@ -376,7 +372,7 @@ func ciCmd(root string, args []string, stdout, stderr io.Writer, d deps) int {
 	if d.now == nil {
 		d.now = time.Now
 	}
-	reader, err := openInput(opts.path)
+	reader, err := openInput(opts.path, d.stdin)
 	if err != nil {
 		fprintln(stderr, err)
 		return 1
@@ -436,7 +432,7 @@ func checkovCmd(root string, args []string, stdout, stderr io.Writer, d deps) in
 	if d.now == nil {
 		d.now = time.Now
 	}
-	reader, err := openInput(opts.path)
+	reader, err := openInput(opts.path, d.stdin)
 	if err != nil {
 		fprintln(stderr, err)
 		return 1
@@ -496,7 +492,7 @@ func findingCmd(root, tool string, args []string, stdout, stderr io.Writer, d de
 	if d.now == nil {
 		d.now = time.Now
 	}
-	reader, err := openInput(opts.path)
+	reader, err := openInput(opts.path, d.stdin)
 	if err != nil {
 		fprintln(stderr, err)
 		return 1
@@ -1059,9 +1055,14 @@ func depcruiseCmd(root string, args []string, stdout, stderr io.Writer, d deps) 
 	return 0
 }
 
-func openInput(path string) (io.ReadCloser, error) {
+// isFlag reports whether arg is an option. A lone dash is not one, because it names standard input.
+func isFlag(arg string) bool {
+	return arg != "-" && strings.HasPrefix(arg, "-")
+}
+
+func openInput(path string, stdin io.Reader) (io.ReadCloser, error) {
 	if path == "-" {
-		return io.NopCloser(os.Stdin), nil
+		return io.NopCloser(stdin), nil
 	}
 	return os.Open(path)
 }
@@ -1127,7 +1128,7 @@ func parsePlanArgs(args []string) (planOptions, error) {
 			i++
 			opts.key = args[i]
 		default:
-			if strings.HasPrefix(args[i], "-") || opts.path != "" {
+			if isFlag(args[i]) || opts.path != "" {
 				return planOptions{}, fmt.Errorf("%s", planUsage)
 			}
 			opts.path = args[i]
@@ -1260,7 +1261,7 @@ func parseBoundArgs(args []string, usage string, sha bool) (boundOptions, error)
 			i++
 			opts.sha = args[i]
 		default:
-			if strings.HasPrefix(args[i], "-") || opts.path != "" {
+			if isFlag(args[i]) || opts.path != "" {
 				return boundOptions{}, fmt.Errorf("%s", usage)
 			}
 			opts.path = args[i]
@@ -1461,14 +1462,17 @@ func explainCmd(root, slug string, stdout, stderr io.Writer) int {
 		fprintf(stderr, "%s: missing heading ## Decision\n", displayPath(root, found[0]))
 		return 1
 	}
-	fprintf(stdout, "title: %s\nstatus: %s\nid: %s\npath: %s\n", chosen.Title(), chosen.Status(), compiler.EscapeControls(chosen.ID()), compiler.EscapeControls(displayPath(root, found[0])))
+	fprintf(stdout, "title: %s\n", chosen.Title())
+	fprintf(stdout, "status: %s\n", chosen.Status())
+	fprintf(stdout, "id: %s\n", chosen.ID())
+	fprintf(stdout, "path: %s\n", displayPath(root, found[0]))
 	if sources := chosen.Sources(); len(sources) > 0 {
 		fprintln(stdout, "sources:")
 		for _, source := range sources {
-			fprintf(stdout, "  - %s %s\n", compiler.EscapeControls(source.Type), compiler.EscapeControls(source.URL))
+			fprintf(stdout, "  - %s %s\n", source.Type, source.URL)
 		}
 	}
-	fprintf(stdout, "\n%s\n", text)
+	fprintText(stdout, "\n"+text)
 	return 0
 }
 
@@ -1704,18 +1708,6 @@ func markdownFiles(root string) ([]string, error) {
 		return nil
 	})
 	return found, err
-}
-
-func fprintf(w io.Writer, format string, args ...any) {
-	if _, err := fmt.Fprintf(w, format, args...); err != nil {
-		return
-	}
-}
-
-func fprintln(w io.Writer, args ...any) {
-	if _, err := fmt.Fprintln(w, args...); err != nil {
-		return
-	}
 }
 
 func displayPath(root, path string) string {

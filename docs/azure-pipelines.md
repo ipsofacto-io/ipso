@@ -16,7 +16,7 @@ Windows agents are refused. Publishing the extension to the Marketplace is a man
 
 The task in [`packaging/azure-pipelines`](../packaging/azure-pipelines) runs one ipso check on a Linux or macOS agent. It writes the SARIF file and the verdict report under the agent temp directory, and the pipeline publishes that directory. It runs in your agent and calls no ipso service. It holds no PAT and no `System.AccessToken`.
 
-Windows agents are refused. The task installs ipso 0.4.0 only, after the sha256 in [`task/checksums.txt`](../packaging/azure-pipelines/task/checksums.txt) matches the archive. `cli-path` skips that install for a binary you already placed on the agent, and that binary is not hashed.
+Windows agents are refused. The task installs ipso 0.8.0 only, after the sha256 in [`task/checksums.txt`](../packaging/azure-pipelines/task/checksums.txt) matches the archive. `cli-path` skips that install for a binary you already placed on the agent, and that binary is not hashed.
 
 Publishing the extension to the Marketplace is a manual step. Until that upload exists, a pipeline cannot reference `IpsoCheck@1`.
 
@@ -55,7 +55,7 @@ Run the job without production secrets where you can. The report carries the pla
 
 A step runs `ipso check`, then `ipso compile`, then `ipso check <command> <args> --report <file> --sarif <file>`. `--bundle` in `args` skips the compile. The first command that fails stops the run. When the check wrote files, they are still there, and then the task exits with the check's code.
 
-`command` is one of `plan`, `ci`, `checkov`, `snyk`, `wiz`, `sonarqube`, `dependabot`, `pulumi`, `cloudformation`, `arm`, `depcruise`, `semgrep`, `archunit`, `importlinter`, `kyverno`, `gatekeeper`, or `eslint`. `args` is split on whitespace and no shell expands it. `args` cannot set `--report`, `--sarif`, `--env`, or `--input`. `env` and `input` become those flags. `snyk`, `wiz`, `sonarqube`, and `dependabot` read an evidence file the job wrote. The task does not run those scanners. The 0.4.0 release the task installs does not contain those four commands, so set `cli-path` to a binary that does.
+`command` is one of `plan`, `ci`, `checkov`, `snyk`, `wiz`, `sonarqube`, `dependabot`, `pulumi`, `cloudformation`, `arm`, `depcruise`, `semgrep`, `archunit`, `importlinter`, `kyverno`, `gatekeeper`, or `eslint`. `args` is split on whitespace and no shell expands it. `args` cannot set `--report`, `--sarif`, `--env`, or `--input`. `env` and `input` become those flags. `snyk`, `wiz`, `sonarqube`, and `dependabot` read an evidence file the job wrote. The task does not run those scanners.
 
 `depcruise`, `semgrep`, `archunit`, `importlinter`, `kyverno`, `gatekeeper`, and `eslint` need their pinned engine on `PATH`. Install it in an earlier step. The task does not install engines.
 
@@ -88,7 +88,7 @@ A plan that breaks a blocking decision fails the job. The publish step still run
 
 ## Limits
 
-The task installs ipso 0.4.0 only, after the checksum matches. `cli-path` skips that install, and that binary is not hashed.
+The task installs ipso 0.8.0 only, after the checksum matches. `cli-path` skips that install, and that binary is not hashed.
 
 ## Next
 

@@ -114,7 +114,7 @@ func parseLLMArgs(args []string) (llmOptions, error) {
 			i++
 			opts.llmModel = args[i]
 		default:
-			if strings.HasPrefix(args[i], "-") || opts.path != "" {
+			if isFlag(args[i]) || opts.path != "" {
 				return llmOptions{}, errors.New(llmUsage)
 			}
 			opts.path = args[i]
@@ -162,7 +162,7 @@ func llmCmd(root string, args []string, stdout, stderr io.Writer, d deps) int {
 		d.now = time.Now
 	}
 
-	var reader io.Reader = os.Stdin
+	reader := d.stdin
 	if opts.path != "-" {
 		f, err := os.Open(opts.path)
 		if err != nil {
@@ -452,6 +452,8 @@ func byollmHTTPClient(base *http.Client, allowLoopback bool) (*http.Client, erro
 			return nil, errors.New("BYOLLM custom RoundTripper is unsupported on non-loopback hosts; use *http.Transport so resolved IPs can be pinned")
 		}
 		tr := baseTr.Clone()
+		// With a proxy, DialContext would check the address of the proxy and not the one of the endpoint.
+		tr.Proxy = nil
 		dialer := &net.Dialer{Timeout: 15 * time.Second, KeepAlive: 30 * time.Second}
 		tr.DialContext = func(ctx context.Context, network, address string) (net.Conn, error) {
 			host, port, err := net.SplitHostPort(address)

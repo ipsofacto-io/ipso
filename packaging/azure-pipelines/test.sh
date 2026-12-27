@@ -98,16 +98,32 @@ exit 0
 EOF
 chmod 0755 "${base}/bin/curl"
 
-# Prints a logging command, then runs the real CLI.
+# Prints logging commands wherever the agent would find them, then runs the real CLI.
 cat >"${base}/vso" <<EOF
 #!/bin/sh
-printf '%s\n' '##vso[task.setvariable variable=pwned;]stolen'
-printf '%s\n' '##VSO[task.setvariable variable=pwned;]stolen'
-printf '%s\n' '#vso[task.prependpath]/tmp/pwned'
-printf '%s\n' '###vso[task.setvariable variable=pwned;]stolen'
-printf '%s\n' '##[error]stolen'
-printf '%s\n' '  ##[warning]stolen'
-printf '%s\n' 'ordinary output'
+printf '\377\376%s\n' 'after a byte order mark'
+printf '%s\n' '##vso[task.setvariable variable=pwned;]at the start'
+printf '%s\n' ' ##vso[task.setvariable variable=pwned;]after a space'
+printf '%s\n' 'bucket.##vso[task.setvariable variable=pwned;]in the middle'
+printf '%s\n' '##vso[task.debug]one ##vso[task.setvariable variable=pwned;]and another'
+printf '%s\n' '###vso[task.setvariable variable=pwned;]after three hashes'
+printf '%s\n' '####vso[task.setvariable variable=pwned;]after four hashes'
+printf '%s\n' '##VSO[task.setvariable variable=pwned;]in upper case'
+printf 'text\r##vso[task.setvariable variable=pwned;]after a carriage return\n'
+printf 'text \377 ##vso[task.setvariable variable=pwned;]after an invalid byte\n'
+printf '#\302\255#vso[task.setvariable variable=pwned;]around a soft hyphen\n'
+printf '%s\n' '＃＃vso[task.setvariable variable=pwned;]after two full-width hashes'
+printf '%s\n' '＃#vso[task.setvariable variable=pwned;]after a full-width hash and a hash'
+printf '%s\n' '#＃vso[task.setvariable variable=pwned;]after a hash and a full-width hash'
+printf '%s\n' '＃＃＃vso[task.setvariable variable=pwned;]after three full-width hashes'
+printf '＃\302\255＃vso[task.setvariable variable=pwned;]around a soft hyphen, in full width\n'
+printf '%s\n' '##vso[task.setvariable variable=pwned;]on stderr' >&2
+printf '%s\n' '##[error]a formatting line'
+printf '%s\n' 'bucket.##[group]formatting in the middle'
+printf '%s\n' '#vso[task.prependpath]/one/hash is no command'
+printf '%s\n' 'ordinary output, check #1'
+printf '%s\n' '決定 ＃12 と #3 に違反しています'
+printf '%s\n' '項目＃１を確認してください'
 exec '${IPSO_BIN}' "\$@"
 EOF
 chmod 0755 "${base}/vso"
@@ -176,24 +192,42 @@ fresh
 enter
 run env -u AGENT_OS IPSO_TEMP="${base}" IPSO_CLI_PATH="${base}/vso" IPSO_COMMAND=plan IPSO_ARGS="plans/private.json" bash "${task}/check.sh"
 [[ "$status" -eq 0 ]] || fail "the filtered check failed: $(cat "$stderr")"
-intact() {
-  if grep -F -x "$1" "$stdout"; then
-    fail "a logging command from the binary was left intact"
-  fi
+# The agent takes ##vso[ anywhere in a line of either stream, so only the task's own three lines may hold it.
+# An agent before 5.280.0 that is set to Japanese takes the full-width ＃ for a hash.
+own='^##vso\[task\.setvariable variable=(evidenceDir|report|sarif);isOutput=true\]'
+if cat "$stdout" "$stderr" | LC_ALL=C grep -a -i -E '(#|＃)(#|＃)(vso)?\[' | LC_ALL=C grep -a -v -E "$own"; then
+  fail "a logging command from the binary reached the agent"
+fi
+[[ "$(LC_ALL=C grep -a -c -E "$own" "$stdout")" -eq 3 ]] || fail "the task did not set its three variables"
+# The agent reads a log that starts with a byte order mark as UTF-16, so the task prints the first line itself.
+read -r first <"$stdout"
+[[ "$first" == 'ipso check plan' ]] || fail "the log starts with the output of the binary"
+shown() {
+  LC_ALL=C grep -a -F -x -e "$1" "$stdout" >/dev/null || fail "the log does not show: $1"
 }
-intact '##vso[task.setvariable variable=pwned;]stolen'
-intact '##VSO[task.setvariable variable=pwned;]stolen'
-intact '#vso[task.prependpath]/tmp/pwned'
-intact '###vso[task.setvariable variable=pwned;]stolen'
-intact '##[error]stolen'
-intact '  ##[warning]stolen'
-grep -F ' ##vso[task.setvariable variable=pwned;]stolen' "$stdout" >/dev/null || fail "the logging command was dropped"
-grep -F ' ##VSO[task.setvariable variable=pwned;]stolen' "$stdout" >/dev/null || fail "the upper-case logging command was dropped"
-grep -F ' #vso[task.prependpath]/tmp/pwned' "$stdout" >/dev/null || fail "the single-hash logging command was dropped"
-grep -F ' ###vso[task.setvariable variable=pwned;]stolen' "$stdout" >/dev/null || fail "the extra-hash logging command was dropped"
-grep -F ' ##[error]stolen' "$stdout" >/dev/null || fail "the formatting command was dropped"
-grep -F '   ##[warning]stolen' "$stdout" >/dev/null || fail "the indented formatting command was dropped"
-grep -F 'ordinary output' "$stdout" >/dev/null || fail "ordinary output was dropped"
+shown $'\377\376after a byte order mark'
+shown '# #vso[task.setvariable variable=pwned;]at the start'
+shown ' # #vso[task.setvariable variable=pwned;]after a space'
+shown 'bucket.# #vso[task.setvariable variable=pwned;]in the middle'
+shown '# #vso[task.debug]one # #vso[task.setvariable variable=pwned;]and another'
+shown '# # #vso[task.setvariable variable=pwned;]after three hashes'
+shown '# # # #vso[task.setvariable variable=pwned;]after four hashes'
+shown '# #VSO[task.setvariable variable=pwned;]in upper case'
+shown $'text\r# #vso[task.setvariable variable=pwned;]after a carriage return'
+shown $'text \377 # #vso[task.setvariable variable=pwned;]after an invalid byte'
+shown $'# \302\255#vso[task.setvariable variable=pwned;]around a soft hyphen'
+shown '＃ ＃vso[task.setvariable variable=pwned;]after two full-width hashes'
+shown '＃ #vso[task.setvariable variable=pwned;]after a full-width hash and a hash'
+shown '# ＃vso[task.setvariable variable=pwned;]after a hash and a full-width hash'
+shown '＃ ＃ ＃vso[task.setvariable variable=pwned;]after three full-width hashes'
+shown $'＃ \302\255＃vso[task.setvariable variable=pwned;]around a soft hyphen, in full width'
+shown '# #vso[task.setvariable variable=pwned;]on stderr'
+shown '# #[error]a formatting line'
+shown 'bucket.# #[group]formatting in the middle'
+shown '#vso[task.prependpath]/one/hash is no command'
+shown 'ordinary output, check #1'
+shown '決定 ＃12 と #3 に違反しています'
+shown '項目＃ １を確認してください'
 cd "$root"
 
 echo "windows"
@@ -213,12 +247,30 @@ run env -u AGENT_OS PATH="${base}/bin:${PATH}" CURL_MARKER="${version_marker}" I
 echo "bad hash"
 install_root="${base}/installs"
 mkdir -p "$install_root"
-run env -u AGENT_OS PATH="${base}/bin:${PATH}" IPSO_TEMP="${install_root}" IPSO_VERSION=0.4.0 bash "${task}/install.sh"
+run env -u AGENT_OS PATH="${base}/bin:${PATH}" IPSO_TEMP="${install_root}" IPSO_VERSION=0.8.0 bash "${task}/install.sh"
 [[ "$status" -eq 2 ]] || fail "a bad hash exited ${status}"
 if find "$install_root" -name ipso -type f | grep -q .; then
   fail "a bad hash left a binary"
 fi
 grep -F 'the archive hash does not match the pin' "$stderr" >/dev/null || fail "a bad hash gave no reason"
+
+echo "default version is the pinned release"
+# The pin stands in check.sh, index.js, task.json, install.sh, and checksums.txt. When one of them is
+# left behind, the task stops before the download, and not at the bad archive of the fake curl.
+expect_pinned() {
+  [[ "$status" -eq 2 ]] || fail "the default version of $1 exited ${status}"
+  grep -F 'the archive hash does not match the pin' "$stderr" >/dev/null || fail "the default version of $1 is not the pinned release: $(cat "$stderr")"
+}
+input_version="$(node -p 'require(process.argv[1]).inputs.find((input) => input.name === "version").defaultValue' "${task}/task.json")"
+fresh
+enter
+run env -u AGENT_OS -u IPSO_VERSION PATH="${base}/bin:${PATH}" IPSO_TEMP="${base}" IPSO_COMMAND=snyk bash "${task}/check.sh"
+expect_pinned check.sh
+run env -u AGENT_OS PATH="${base}/bin:${PATH}" AGENT_TEMPDIRECTORY="${base}" INPUT_COMMAND=snyk node "${task}/index.js"
+expect_pinned index.js
+run env -u AGENT_OS PATH="${base}/bin:${PATH}" AGENT_TEMPDIRECTORY="${base}" INPUT_COMMAND=snyk INPUT_VERSION="$input_version" node "${task}/index.js"
+expect_pinned task.json
+cd "$root"
 
 echo "bundle skips compile"
 : >"${base}/argv"

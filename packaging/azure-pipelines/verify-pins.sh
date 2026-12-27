@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Downloads the four pinned ipso 0.4.0 archives, checks each attestation, and checks the
+# Downloads the four pinned ipso 0.8.0 archives, checks each attestation, and checks the
 # sha256 lines shipped with the task. CI runs this on a same-repository build.
 set -euo pipefail
 
@@ -12,7 +12,7 @@ command -v gh >/dev/null 2>&1 || fail "gh is not installed"
 here="$(cd "$(dirname "$0")" && pwd)"
 checksums="${here}/task/checksums.txt"
 dest="$(mktemp -d)"
-version="0.4.0"
+version="0.8.0"
 
 hash_of() {
   if command -v sha256sum >/dev/null 2>&1; then

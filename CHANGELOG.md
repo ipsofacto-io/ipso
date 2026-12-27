@@ -1,5 +1,33 @@
 # Changelog
 
+## [0.8.1](https://github.com/ipsofacto-io/ipso/compare/v0.8.0...v0.8.1) (2026-12-27)
+
+
+### Bug Fixes
+
+* **cli:** handle more forms of values in the input of model checks ([#117](https://github.com/ipsofacto-io/ipso/issues/117)) ([212c924](https://github.com/ipsofacto-io/ipso/commit/212c924fe3faf44b4eac9697497afd8ddab3143a))
+* **cli:** make ipso check semgrep work without a network ([#116](https://github.com/ipsofacto-io/ipso/issues/116)) ([9aa703f](https://github.com/ipsofacto-io/ipso/commit/9aa703fa33ea1cd0cbb7742767399acd8a135b20))
+* **cli:** report the version of a binary built with go install ([#115](https://github.com/ipsofacto-io/ipso/issues/115)) ([35391b8](https://github.com/ipsofacto-io/ipso/commit/35391b87af6270bf28504001f20d79b942a136f8))
+* **packaging:** install ipso 0.8.0 by default ([#112](https://github.com/ipsofacto-io/ipso/issues/112)) ([85de166](https://github.com/ipsofacto-io/ipso/commit/85de16649a51de2edd68517e34bbb435ce8278b2))
+
+## [0.8.0](https://github.com/ipsofacto-io/ipso/compare/v0.7.0...v0.8.0) (2026-12-27)
+
+
+### Features
+
+* **docs:** show nested sidebar levels and group the API reference ([#96](https://github.com/ipsofacto-io/ipso/issues/96)) ([a601b0c](https://github.com/ipsofacto-io/ipso/commit/a601b0c14b4a419825b9372c1db80555e0dbcba8))
+
+
+### Bug Fixes
+
+* **azure-pipelines:** handle full-width hashes in the task output ([#111](https://github.com/ipsofacto-io/ipso/issues/111)) ([7d13f28](https://github.com/ipsofacto-io/ipso/commit/7d13f288ab44813515a6e492887d01705afd54b6))
+* **azure-pipelines:** harden the task output ([#107](https://github.com/ipsofacto-io/ipso/issues/107)) ([527ef2d](https://github.com/ipsofacto-io/ipso/commit/527ef2d84e69716340f8364f9930792ab061c6b5))
+* **cli:** accept "-" as the input of ipso check ([#106](https://github.com/ipsofacto-io/ipso/issues/106)) ([b054ac1](https://github.com/ipsofacto-io/ipso/commit/b054ac1f935fde29efd64a3f83743fe3bc38fcaf))
+* **cli:** handle quotes and references in the input of model checks ([#110](https://github.com/ipsofacto-io/ipso/issues/110)) ([6961370](https://github.com/ipsofacto-io/ipso/commit/69613700386035936a8d7c958168a4a77f5bd030))
+* **cli:** harden model checks and ignore proxies for --llm-url ([#108](https://github.com/ipsofacto-io/ipso/issues/108)) ([c473db8](https://github.com/ipsofacto-io/ipso/commit/c473db845fd9228e2bad272ffdcbaabec9d57caa))
+* **cli:** harden the output of the commands ([#109](https://github.com/ipsofacto-io/ipso/issues/109)) ([026e7ec](https://github.com/ipsofacto-io/ipso/commit/026e7ec5de1aec7a4813d2d2a4b30035ae400b5a))
+* **docs-site:** center the docs layout on wide screens ([#102](https://github.com/ipsofacto-io/ipso/issues/102)) ([ff4a3ec](https://github.com/ipsofacto-io/ipso/commit/ff4a3ecb7c0d8a5181702d7705f9a3df4d04788b))
+
 ## [0.7.0](https://github.com/ipsofacto-io/ipso/compare/v0.6.0...v0.7.0) (2026-12-17)
 
 

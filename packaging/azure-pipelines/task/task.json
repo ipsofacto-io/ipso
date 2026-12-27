@@ -3,7 +3,7 @@
   "name": "IpsoCheck",
   "friendlyName": "ipso decision check",
   "description": "Run an ipso decision check and leave its SARIF file and verdict report for the pipeline to publish.",
-  "helpMarkDown": "Linux and macOS agents only. The task installs ipso 0.4.0 after a sha256 check, or uses cli-path. It holds no Azure credential.",
+  "helpMarkDown": "Linux and macOS agents only. The task installs ipso 0.8.0 after a sha256 check, or uses cli-path. It holds no Azure credential.",
   "category": "Utility",
   "author": "ipsofacto-io",
   "version": {
@@ -49,9 +49,9 @@
       "name": "version",
       "type": "string",
       "label": "Version",
-      "defaultValue": "0.4.0",
+      "defaultValue": "0.8.0",
       "required": false,
-      "helpMarkDown": "The ipso release to install, without the leading v. Only 0.4.0 is accepted."
+      "helpMarkDown": "The ipso release to install, without the leading v. Only 0.8.0 is accepted."
     },
     {
       "name": "cli-path",

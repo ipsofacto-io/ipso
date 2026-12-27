@@ -56,7 +56,8 @@ func loginCmd(args []string, stdout, stderr io.Writer, d deps) int {
 		HTTPClient:  d.httpClient,
 		OpenBrowser: opener,
 		OnAuthURL: func(authURL string) {
-			fprintf(stderr, "Open this URL to sign in:\n  %s\n", authURL)
+			fprintln(stderr, "Open this URL to sign in:")
+			fprintf(stderr, "  %s\n", authURL)
 		},
 	})
 	if err != nil {

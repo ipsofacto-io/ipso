@@ -104,7 +104,8 @@ func TestHelpVersion(t *testing.T) {
 	if code := Run([]string{"version"}, &stdout, &stderr); code != 0 {
 		t.Fatalf("code %d", code)
 	}
-	if !strings.Contains(stdout.String(), "ipso dev") || !strings.Contains(stdout.String(), "ipso compile") {
+	first := fmt.Sprintf("ipso %s (%s, %s)\n", Version, Commit, Date)
+	if !strings.HasPrefix(stdout.String(), first) || !strings.Contains(stdout.String(), "ipso compile") {
 		t.Fatalf("output %q", stdout.String())
 	}
 }
