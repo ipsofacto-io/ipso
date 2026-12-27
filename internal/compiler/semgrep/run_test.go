@@ -38,6 +38,18 @@ func TestFindToolVersion(t *testing.T) {
 	}
 }
 
+func TestFindToolTimeout(t *testing.T) {
+	skipFakeSemgrep(t)
+	installFakeSemgrep(t)
+	t.Setenv("FAKE_SEMGREP_VERSION_SLEEP", "30")
+	ctx, cancel := context.WithTimeout(context.Background(), 500*time.Millisecond)
+	defer cancel()
+	_, err := FindTool(ctx)
+	if compiler.CodeOf(err) != CodeMissing || !strings.Contains(err.Error(), "timed out") {
+		t.Fatalf("err %v", err)
+	}
+}
+
 func TestFakeScan(t *testing.T) {
 	skipFakeSemgrep(t)
 	installFakeSemgrep(t)
@@ -91,12 +103,14 @@ func TestFakeScan(t *testing.T) {
 		if !filepath.IsAbs(used) || used == rootClean || strings.HasPrefix(used, rootClean+string(os.PathSeparator)) {
 			t.Fatalf("config path %s is inside %s", used, root)
 		}
-		envText := readText(t, envPath)
-		if !strings.Contains(envText, "metrics=off\n") || !strings.Contains(envText, "version_check=0\n") {
-			t.Fatalf("env %s", envText)
-		}
-		if strings.Contains(envText, "abc") || strings.Contains(envText, "secret") {
-			t.Fatalf("env kept a SEMGREP variable: %s", envText)
+		for _, call := range []string{"--version", "scan"} {
+			envText := readText(t, envPath+"."+call)
+			if !strings.Contains(envText, "metrics=off\n") || !strings.Contains(envText, "version_check=0\n") {
+				t.Fatalf("env of semgrep %s: %s", call, envText)
+			}
+			if strings.Contains(envText, "abc") || strings.Contains(envText, "secret") {
+				t.Fatalf("semgrep %s kept a SEMGREP variable: %s", call, envText)
+			}
 		}
 	})
 
@@ -198,7 +212,18 @@ func installFakeSemgrep(t *testing.T) {
 	t.Helper()
 	dir := t.TempDir()
 	script := `#!/bin/sh
+if [ -n "${FAKE_SEMGREP_ENV:-}" ]; then
+  {
+    printf 'metrics=%s\n' "$SEMGREP_SEND_METRICS"
+    printf 'version_check=%s\n' "$SEMGREP_ENABLE_VERSION_CHECK"
+    printf 'baseline=%s\n' "$SEMGREP_BASELINE_COMMIT"
+    printf 'token=%s\n' "$SEMGREP_APP_TOKEN"
+  } > "${FAKE_SEMGREP_ENV}.$1"
+fi
 if [ "$1" = "--version" ]; then
+  if [ -n "${FAKE_SEMGREP_VERSION_SLEEP:-}" ]; then
+    /bin/sleep "$FAKE_SEMGREP_VERSION_SLEEP"
+  fi
   printf '%s\n' "${FAKE_SEMGREP_VERSION:-1.182.1}"
   exit 0
 fi
@@ -207,14 +232,6 @@ if [ -n "${FAKE_SEMGREP_SLEEP:-}" ]; then
 fi
 if [ -n "${FAKE_SEMGREP_ARGS:-}" ]; then
   printf '%s\n' "$@" > "$FAKE_SEMGREP_ARGS"
-fi
-if [ -n "${FAKE_SEMGREP_ENV:-}" ]; then
-  {
-    printf 'metrics=%s\n' "$SEMGREP_SEND_METRICS"
-    printf 'version_check=%s\n' "$SEMGREP_ENABLE_VERSION_CHECK"
-    printf 'baseline=%s\n' "$SEMGREP_BASELINE_COMMIT"
-    printf 'token=%s\n' "$SEMGREP_APP_TOKEN"
-  } > "$FAKE_SEMGREP_ENV"
 fi
 prev=""
 cfg=""
@@ -242,6 +259,7 @@ printf '%s' "${FAKE_SEMGREP_STDOUT:-}"
 	}
 	t.Setenv("PATH", dir)
 	t.Setenv("FAKE_SEMGREP_VERSION", "1.182.1")
+	t.Setenv("FAKE_SEMGREP_VERSION_SLEEP", "")
 	t.Setenv("FAKE_SEMGREP_EXIT", "0")
 	t.Setenv("FAKE_SEMGREP_SLEEP", "")
 	t.Setenv("FAKE_SEMGREP_STDERR", "")
