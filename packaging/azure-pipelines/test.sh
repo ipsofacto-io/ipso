@@ -101,6 +101,7 @@ chmod 0755 "${base}/bin/curl"
 # Prints logging commands wherever the agent would find them, then runs the real CLI.
 cat >"${base}/vso" <<EOF
 #!/bin/sh
+printf '\377\376%s\n' 'after a byte order mark'
 printf '%s\n' '##vso[task.setvariable variable=pwned;]at the start'
 printf '%s\n' ' ##vso[task.setvariable variable=pwned;]after a space'
 printf '%s\n' 'bucket.##vso[task.setvariable variable=pwned;]in the middle'
@@ -111,11 +112,18 @@ printf '%s\n' '##VSO[task.setvariable variable=pwned;]in upper case'
 printf 'text\r##vso[task.setvariable variable=pwned;]after a carriage return\n'
 printf 'text \377 ##vso[task.setvariable variable=pwned;]after an invalid byte\n'
 printf '#\302\255#vso[task.setvariable variable=pwned;]around a soft hyphen\n'
+printf '%s\n' '＃＃vso[task.setvariable variable=pwned;]after two full-width hashes'
+printf '%s\n' '＃#vso[task.setvariable variable=pwned;]after a full-width hash and a hash'
+printf '%s\n' '#＃vso[task.setvariable variable=pwned;]after a hash and a full-width hash'
+printf '%s\n' '＃＃＃vso[task.setvariable variable=pwned;]after three full-width hashes'
+printf '＃\302\255＃vso[task.setvariable variable=pwned;]around a soft hyphen, in full width\n'
 printf '%s\n' '##vso[task.setvariable variable=pwned;]on stderr' >&2
 printf '%s\n' '##[error]a formatting line'
 printf '%s\n' 'bucket.##[group]formatting in the middle'
 printf '%s\n' '#vso[task.prependpath]/one/hash is no command'
 printf '%s\n' 'ordinary output, check #1'
+printf '%s\n' '決定 ＃12 と #3 に違反しています'
+printf '%s\n' '項目＃１を確認してください'
 exec '${IPSO_BIN}' "\$@"
 EOF
 chmod 0755 "${base}/vso"
@@ -185,14 +193,19 @@ enter
 run env -u AGENT_OS IPSO_TEMP="${base}" IPSO_CLI_PATH="${base}/vso" IPSO_COMMAND=plan IPSO_ARGS="plans/private.json" bash "${task}/check.sh"
 [[ "$status" -eq 0 ]] || fail "the filtered check failed: $(cat "$stderr")"
 # The agent takes ##vso[ anywhere in a line of either stream, so only the task's own three lines may hold it.
+# An agent before 5.280.0 that is set to Japanese takes the full-width ＃ for a hash.
 own='^##vso\[task\.setvariable variable=(evidenceDir|report|sarif);isOutput=true\]'
-if cat "$stdout" "$stderr" | LC_ALL=C grep -a -i -E '##(vso)?\[' | LC_ALL=C grep -a -v -E "$own"; then
+if cat "$stdout" "$stderr" | LC_ALL=C grep -a -i -E '(#|＃)(#|＃)(vso)?\[' | LC_ALL=C grep -a -v -E "$own"; then
   fail "a logging command from the binary reached the agent"
 fi
 [[ "$(LC_ALL=C grep -a -c -E "$own" "$stdout")" -eq 3 ]] || fail "the task did not set its three variables"
+# The agent reads a log that starts with a byte order mark as UTF-16, so the task prints the first line itself.
+read -r first <"$stdout"
+[[ "$first" == 'ipso check plan' ]] || fail "the log starts with the output of the binary"
 shown() {
   LC_ALL=C grep -a -F -x -e "$1" "$stdout" >/dev/null || fail "the log does not show: $1"
 }
+shown $'\377\376after a byte order mark'
 shown '# #vso[task.setvariable variable=pwned;]at the start'
 shown ' # #vso[task.setvariable variable=pwned;]after a space'
 shown 'bucket.# #vso[task.setvariable variable=pwned;]in the middle'
@@ -203,11 +216,18 @@ shown '# #VSO[task.setvariable variable=pwned;]in upper case'
 shown $'text\r# #vso[task.setvariable variable=pwned;]after a carriage return'
 shown $'text \377 # #vso[task.setvariable variable=pwned;]after an invalid byte'
 shown $'# \302\255#vso[task.setvariable variable=pwned;]around a soft hyphen'
+shown '＃ ＃vso[task.setvariable variable=pwned;]after two full-width hashes'
+shown '＃ #vso[task.setvariable variable=pwned;]after a full-width hash and a hash'
+shown '# ＃vso[task.setvariable variable=pwned;]after a hash and a full-width hash'
+shown '＃ ＃ ＃vso[task.setvariable variable=pwned;]after three full-width hashes'
+shown $'＃ \302\255＃vso[task.setvariable variable=pwned;]around a soft hyphen, in full width'
 shown '# #vso[task.setvariable variable=pwned;]on stderr'
 shown '# #[error]a formatting line'
 shown 'bucket.# #[group]formatting in the middle'
 shown '#vso[task.prependpath]/one/hash is no command'
 shown 'ordinary output, check #1'
+shown '決定 ＃12 と #3 に違反しています'
+shown '項目＃ １を確認してください'
 cd "$root"
 
 echo "windows"

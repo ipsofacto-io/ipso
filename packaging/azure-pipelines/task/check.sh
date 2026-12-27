@@ -63,12 +63,13 @@ sarif="${evidence}/ipso.sarif"
 [[ "$evidence" =~ ^[A-Za-z0-9._/-]+$ ]] || fail "the evidence path is not safe to publish"
 
 # Puts a space after a hash when another hash or a byte outside printable ASCII follows, so that
-# ##vso[ and ##[ are nowhere in a line and the text stays readable. The other bytes count because
-# agents before 5.280.0 look past an invisible character between the hashes. The second pass splits
-# what the first leaves of a longer run. The agent's own pause command is no option, it exists only
-# since 5.281.1. This is sed because bash 3.2 takes minutes to do it in a long line.
+# ##vso[ and ##[ are nowhere in a line and the text stays readable. Agents before 5.280.0 search
+# for ##vso[ by the rules of the job's language: they skip invisible characters, so any byte
+# outside printable ASCII counts, and in Japanese the full-width ＃ is the same as #. The second
+# pass splits what the first leaves of a longer run. The agent's own pause command is no option,
+# it exists only since 5.281.1. This is sed because bash 3.2 takes minutes to do it in a long line.
 filter() {
-  local rule='s/#(#|[^ -~])/# \1/g'
+  local rule='s/(#|＃)(#|[^ -~])/\1 \2/g'
   LC_ALL=C sed -E -e "$rule" -e "$rule"
 }
 
@@ -87,6 +88,10 @@ fi
 if [[ -n "${IPSO_INPUT:-}" ]]; then
   flags+=(--input "${IPSO_INPUT}")
 fi
+
+# The log starts with a line of the task's own. The agent looks for a byte order mark in the first
+# bytes, and after one it would read the rest as UTF-16, where the filter does not find the hashes.
+printf 'ipso check %s\n' "$IPSO_COMMAND"
 
 code=0
 run_ipso "$bin" check || code=$?
