@@ -98,16 +98,24 @@ exit 0
 EOF
 chmod 0755 "${base}/bin/curl"
 
-# Prints a logging command, then runs the real CLI.
+# Prints logging commands wherever the agent would find them, then runs the real CLI.
 cat >"${base}/vso" <<EOF
 #!/bin/sh
-printf '%s\n' '##vso[task.setvariable variable=pwned;]stolen'
-printf '%s\n' '##VSO[task.setvariable variable=pwned;]stolen'
-printf '%s\n' '#vso[task.prependpath]/tmp/pwned'
-printf '%s\n' '###vso[task.setvariable variable=pwned;]stolen'
-printf '%s\n' '##[error]stolen'
-printf '%s\n' '  ##[warning]stolen'
-printf '%s\n' 'ordinary output'
+printf '%s\n' '##vso[task.setvariable variable=pwned;]at the start'
+printf '%s\n' ' ##vso[task.setvariable variable=pwned;]after a space'
+printf '%s\n' 'bucket.##vso[task.setvariable variable=pwned;]in the middle'
+printf '%s\n' '##vso[task.debug]one ##vso[task.setvariable variable=pwned;]and another'
+printf '%s\n' '###vso[task.setvariable variable=pwned;]after three hashes'
+printf '%s\n' '####vso[task.setvariable variable=pwned;]after four hashes'
+printf '%s\n' '##VSO[task.setvariable variable=pwned;]in upper case'
+printf 'text\r##vso[task.setvariable variable=pwned;]after a carriage return\n'
+printf 'text \377 ##vso[task.setvariable variable=pwned;]after an invalid byte\n'
+printf '#\302\255#vso[task.setvariable variable=pwned;]around a soft hyphen\n'
+printf '%s\n' '##vso[task.setvariable variable=pwned;]on stderr' >&2
+printf '%s\n' '##[error]a formatting line'
+printf '%s\n' 'bucket.##[group]formatting in the middle'
+printf '%s\n' '#vso[task.prependpath]/one/hash is no command'
+printf '%s\n' 'ordinary output, check #1'
 exec '${IPSO_BIN}' "\$@"
 EOF
 chmod 0755 "${base}/vso"
@@ -176,24 +184,30 @@ fresh
 enter
 run env -u AGENT_OS IPSO_TEMP="${base}" IPSO_CLI_PATH="${base}/vso" IPSO_COMMAND=plan IPSO_ARGS="plans/private.json" bash "${task}/check.sh"
 [[ "$status" -eq 0 ]] || fail "the filtered check failed: $(cat "$stderr")"
-intact() {
-  if grep -F -x "$1" "$stdout"; then
-    fail "a logging command from the binary was left intact"
-  fi
+# The agent takes ##vso[ anywhere in a line of either stream, so only the task's own three lines may hold it.
+own='^##vso\[task\.setvariable variable=(evidenceDir|report|sarif);isOutput=true\]'
+if cat "$stdout" "$stderr" | LC_ALL=C grep -a -i -E '##(vso)?\[' | LC_ALL=C grep -a -v -E "$own"; then
+  fail "a logging command from the binary reached the agent"
+fi
+[[ "$(LC_ALL=C grep -a -c -E "$own" "$stdout")" -eq 3 ]] || fail "the task did not set its three variables"
+shown() {
+  LC_ALL=C grep -a -F -x -e "$1" "$stdout" >/dev/null || fail "the log does not show: $1"
 }
-intact '##vso[task.setvariable variable=pwned;]stolen'
-intact '##VSO[task.setvariable variable=pwned;]stolen'
-intact '#vso[task.prependpath]/tmp/pwned'
-intact '###vso[task.setvariable variable=pwned;]stolen'
-intact '##[error]stolen'
-intact '  ##[warning]stolen'
-grep -F ' ##vso[task.setvariable variable=pwned;]stolen' "$stdout" >/dev/null || fail "the logging command was dropped"
-grep -F ' ##VSO[task.setvariable variable=pwned;]stolen' "$stdout" >/dev/null || fail "the upper-case logging command was dropped"
-grep -F ' #vso[task.prependpath]/tmp/pwned' "$stdout" >/dev/null || fail "the single-hash logging command was dropped"
-grep -F ' ###vso[task.setvariable variable=pwned;]stolen' "$stdout" >/dev/null || fail "the extra-hash logging command was dropped"
-grep -F ' ##[error]stolen' "$stdout" >/dev/null || fail "the formatting command was dropped"
-grep -F '   ##[warning]stolen' "$stdout" >/dev/null || fail "the indented formatting command was dropped"
-grep -F 'ordinary output' "$stdout" >/dev/null || fail "ordinary output was dropped"
+shown '# #vso[task.setvariable variable=pwned;]at the start'
+shown ' # #vso[task.setvariable variable=pwned;]after a space'
+shown 'bucket.# #vso[task.setvariable variable=pwned;]in the middle'
+shown '# #vso[task.debug]one # #vso[task.setvariable variable=pwned;]and another'
+shown '# # #vso[task.setvariable variable=pwned;]after three hashes'
+shown '# # # #vso[task.setvariable variable=pwned;]after four hashes'
+shown '# #VSO[task.setvariable variable=pwned;]in upper case'
+shown $'text\r# #vso[task.setvariable variable=pwned;]after a carriage return'
+shown $'text \377 # #vso[task.setvariable variable=pwned;]after an invalid byte'
+shown $'# \302\255#vso[task.setvariable variable=pwned;]around a soft hyphen'
+shown '# #vso[task.setvariable variable=pwned;]on stderr'
+shown '# #[error]a formatting line'
+shown 'bucket.# #[group]formatting in the middle'
+shown '#vso[task.prependpath]/one/hash is no command'
+shown 'ordinary output, check #1'
 cd "$root"
 
 echo "windows"

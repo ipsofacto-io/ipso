@@ -2,7 +2,9 @@
 # Validates the decision files, compiles them, and runs one engine check. A failed check still
 # leaves the report and the SARIF file, then exits with that check's code. Usage errors exit 2
 # before ipso runs. ipso's own output is filtered so a logging command cannot be emitted.
-# Azure matches ##vso case-insensitively, with one or more leading hashes, and also ##[ lines.
+# The agent runs ##vso[area.action] wherever it stands in a line of stdout or stderr, and a
+# carriage return ends a line too. The prefix needs both hashes and lower case. ##[ runs nothing,
+# it only formats the line in the log.
 set -euo pipefail
 
 fail() {
@@ -60,16 +62,14 @@ report="${evidence}/report.json"
 sarif="${evidence}/ipso.sarif"
 [[ "$evidence" =~ ^[A-Za-z0-9._/-]+$ ]] || fail "the evidence path is not safe to publish"
 
-# Prefix a logging command from the repository so the agent prints it and does not run it.
+# Puts a space after a hash when another hash or a byte outside printable ASCII follows, so that
+# ##vso[ and ##[ are nowhere in a line and the text stays readable. The other bytes count because
+# agents before 5.280.0 look past an invisible character between the hashes. The second pass splits
+# what the first leaves of a longer run. The agent's own pause command is no option, it exists only
+# since 5.281.1. This is sed because bash 3.2 takes minutes to do it in a long line.
 filter() {
-  while IFS= read -r line || [[ -n "$line" ]]; do
-    line="${line%$'\r'}"
-    if [[ "$line" =~ ^[[:space:]]*#+([Vv][Ss][Oo]\[|\[) ]]; then
-      printf ' %s\n' "$line"
-    else
-      printf '%s\n' "$line"
-    fi
-  done
+  local rule='s/#(#|[^ -~])/# \1/g'
+  LC_ALL=C sed -E -e "$rule" -e "$rule"
 }
 
 run_ipso() {

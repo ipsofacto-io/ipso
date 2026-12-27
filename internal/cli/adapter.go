@@ -42,7 +42,7 @@ func adapterCmd(root string, args []string, check adapterCheck, stdout, stderr i
 	if d.now == nil {
 		d.now = time.Now
 	}
-	reader, err := openInput(opts.path)
+	reader, err := openInput(opts.path, d.stdin)
 	if err != nil {
 		fprintln(stderr, err)
 		return 1
