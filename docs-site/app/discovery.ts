@@ -32,6 +32,7 @@ export function socialMeta(path: string, title: string, description: string) {
     { property: "og:description", content: description },
     { property: "og:url", content: docsUrl(path) },
     { property: "og:image", content: docsUrl("/og-image.png") },
+    { property: "og:image:alt", content: "Turn decisions into checks. ipso denies an edit that stores money as a float." },
     { name: "twitter:card", content: "summary_large_image" },
   ];
 }
