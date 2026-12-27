@@ -69,7 +69,7 @@ func TestVerifyAnswerEnforcesVerbatimQuote(t *testing.T) {
 }
 
 func TestRedactStripsSecretsAndEmails(t *testing.T) {
-	raw := "owner=alice@example.com\nAuthorization: Bearer ipsocli_1234567890abcdefghij\napi_key = \"supersecretvalue123\"\n-----BEGIN EC PRIVATE KEY-----\nabc\n-----END EC PRIVATE KEY-----"
+	raw := "owner=alice@example.com\nAuthorization: Bearer ipsocli_1234567890abcdefghij\napi_key = \"supersecretvalue123\"\n-----BEGIN EC PRIVATE " + "KEY-----\n" + strings.Repeat("abcd", 16) + "\n-----END EC PRIVATE " + "KEY-----"
 	got := Redact(raw)
 	for _, secret := range []string{"alice@example.com", "ipsocli_1234567890abcdefghij", "supersecretvalue123", "BEGIN EC PRIVATE KEY"} {
 		if strings.Contains(got, secret) {
@@ -94,6 +94,7 @@ func TestRedactRemovesOnlyTheSecret(t *testing.T) {
 	// Built from repeated words, so that a secret scanner does not read these fakes as credentials.
 	fake := strings.Repeat("fake", 6)
 	keyBegin, keyEnd := "-----BEGIN PRIVATE "+"KEY-----", "-----END PRIVATE "+"KEY-----"
+	keyLine := strings.Repeat("fake", 16)
 	for _, tc := range []struct{ name, input, want string }{
 		{"password", "password: " + fake, "password: [REDACTED_SECRET]"},
 		{"api key", "api_key=" + fake, "api_key=[REDACTED_SECRET]"},
@@ -279,12 +280,69 @@ func TestRedactRemovesOnlyTheSecret(t *testing.T) {
 		{"token as the user of a web URL", "git+https://" + fake + "@git/app.git", "git+https://[REDACTED_CREDENTIALS]@git/app.git"},
 		{"token as the user with no password", "https://" + fake + ":@api/v1", "https://[REDACTED_CREDENTIALS]@api/v1"},
 
-		{"private key", keyBegin + "\nfake\n" + keyEnd, "[REDACTED_PRIVATE_KEY]"},
-		{"private key in a JSON file", `{"private_key":"` + keyBegin + `\nfake\n` + keyEnd + `\n"}`, `{"private_key":"[REDACTED_PRIVATE_KEY]\n"}`},
-		{"private key of PGP", "-----BEGIN PGP PRIVATE " + "KEY BLOCK-----\nfake\n-----END PGP PRIVATE " + "KEY BLOCK-----", "[REDACTED_PRIVATE_KEY]"},
-		{"private key cut off in a diff", "-" + keyBegin + "\n-" + fake + "\n-" + fake + "\n context", "-[REDACTED_PRIVATE_KEY]\n context"},
-		{"private key cut off in JSON", keyBegin + `\n` + fake + `\n` + fake, "[REDACTED_PRIVATE_KEY]"},
-		{"encrypted private key cut off", keyBegin + "\nProc-Type: 4,ENCRYPTED\nDEK-Info: AES-256-CBC,00FAKE\n\n" + fake + "\n" + fake, "[REDACTED_PRIVATE_KEY]"},
+		{"private key", keyBegin + "\n" + keyLine + "\nfake2026\n" + keyEnd, "[REDACTED_PRIVATE_KEY]"},
+		{"private key in a JSON file", `{"private_key":"` + keyBegin + `\n` + keyLine + `\n` + keyEnd + `\n"}`, `{"private_key":"[REDACTED_PRIVATE_KEY]\n"}`},
+		{"private key of PGP", "-----BEGIN PGP PRIVATE " + "KEY BLOCK-----\n\n" + keyLine + "\n" + keyLine + "\nfake2026\n=fake\n-----END PGP PRIVATE " + "KEY BLOCK-----", "[REDACTED_PRIVATE_KEY]"},
+		{"private key cut off in a diff", "-" + keyBegin + "\n-" + keyLine + "\n-" + keyLine + "\n context", "-[REDACTED_PRIVATE_KEY]\n context"},
+		{"private key cut off in JSON", keyBegin + `\n` + keyLine + `\n` + keyLine, "[REDACTED_PRIVATE_KEY]"},
+		{"encrypted private key cut off", keyBegin + "\nProc-Type: 4,ENCRYPTED\nDEK-Info: AES-256-CBC,00FAKE\n\n" + keyLine + "\n" + keyLine, "[REDACTED_PRIVATE_KEY]"},
+		{"private key without its start", "a\n" + keyLine + "\nfake2026\n" + keyEnd, "a\n[REDACTED_PRIVATE_KEY]"},
+		{"private key around code", "# " + keyBegin + "\nrun(admin)\n" + keyLine + "\n# " + keyEnd, "# " + keyBegin + "\nrun(admin)\n[REDACTED_PRIVATE_KEY]\n# " + keyEnd},
+
+		{"option", "app --db-password fake --port 5432", "app --db-password [REDACTED_SECRET] --port 5432"},
+		{"option with quotes", `app --token "fake" --org acme`, `app --token "[REDACTED_SECRET]" --org acme`},
+		{"option in a list", `["app", "--password", "fake"]`, `["app", "--password", "[REDACTED_SECRET]"]`},
+		{"option in a list of YAML", "- --password\n- fake", "- --password\n- [REDACTED_SECRET]"},
+		{"option on two lines", "app --password \\\n  fake", "app --password \\\n  [REDACTED_SECRET]"},
+		{"option inside JSON", `{"run":"app --password fake\nls"}`, `{"run":"app --password [REDACTED_SECRET]\nls"}`},
+		{"login of Docker", "docker login -u app -p fake registry", "docker login -u app -p [REDACTED_SECRET] registry"},
+		{"password of sshpass", "sshpass -p 'fake' ssh app@host", "sshpass -p '[REDACTED_SECRET]' ssh app@host"},
+		{"password of MySQL", "mysql -u root -pfake app", "mysql -u root -p[REDACTED_SECRET] app"},
+		{"password of Redis", "redis-cli -h cache -a fake ping", "redis-cli -h cache -a [REDACTED_SECRET] ping"},
+		{"user and password of a request", `cu` + `rl -sSfu "app:fake" https://example.com`, `cu` + `rl -sSfu "app:[REDACTED_SECRET]" https://example.com`},
+		{"two users in one request", `cu` + `rl -H "Cookie: a=fake" -b "b=fake" -u app:fake --proxy-user app:fake https://example.com`,
+			`cu` + `rl -H "Cookie: a=[REDACTED_SECRET]" -b "b=[REDACTED_SECRET]" -u app:[REDACTED_SECRET] --proxy-user app:[REDACTED_SECRET] https://example.com`},
+		{"many passwords in one command", "mysql" + strings.Repeat(" -pfake", 9), "mysql" + strings.Repeat(" -p[REDACTED_SECRET]", 9)},
+		{"variable with a space", "ENV DB_PASSWORD fake", "ENV DB_PASSWORD [REDACTED_SECRET]"},
+		{"variable with a space inside JSON", `{"file":"FROM x\nENV DB_PASSWORD fake\nUSER app"}`, `{"file":"FROM x\nENV DB_PASSWORD [REDACTED_SECRET]\nUSER app"}`},
+		{"setting of a tool", "aws configure set aws_secret_access_key fake", "aws configure set aws_secret_access_key [REDACTED_SECRET]"},
+		{"netrc", "machine example.com login app password fake", "machine example.com login app password [REDACTED_SECRET]"},
+		{"SQL", "CREATE USER app WITH PASSWORD 'fake';", "CREATE USER app WITH PASSWORD '[REDACTED_SECRET]';"},
+		{"SQL of Oracle", `create user app identified by "fake";`, `create user app identified by "[REDACTED_SECRET]";`},
+		{"PowerShell", `ConvertTo-SecureString "fake" -AsPlainText -Force`, `ConvertTo-SecureString "[REDACTED_SECRET]" -AsPlainText -Force`},
+		{"setter", `user.setPassword("fake");`, `user.setPassword("[REDACTED_SECRET]");`},
+		{"builder", `builder.username("sa").password("fake").build()`, `builder.username("sa").password("[REDACTED_SECRET]").build()`},
+		{"XML", "<password>fake</password>", "<password>[REDACTED_SECRET]</password>"},
+		{"XML inside JSON", `{"xml":"\u003cpassword\u003efake\u003c/password\u003e"}`, `{"xml":"\u003cpassword\u003e[REDACTED_SECRET]\u003c/password\u003e"}`},
+		{"property list", "<key>apiToken</key>\n<string>fake</string>", "<key>apiToken</key>\n<string>[REDACTED_SECRET]</string>"},
+		{"resource of Android", `<string name="api_key">fake2026</string>`, `<string name="api_key">[REDACTED_SECRET]</string>`},
+		{"short name", `{user: "app", pass: "fake2026"}`, `{user: "app", pass: "[REDACTED_SECRET]"}`},
+		{"short name in a setting", "user=app,pass=fake2026", "user=app,pass=[REDACTED_SECRET]"},
+		{"credentials", `credentials = "app:fake2026"`, `credentials = "[REDACTED_SECRET]"`},
+
+		{"authorization with another scheme", "Authorization: ApiKey fake", "Authorization: ApiKey [REDACTED_SECRET]"},
+		{"authorization with an unknown scheme", "Authorization: Acme-Key " + fake + "2026", "Authorization: Acme-Key [REDACTED_SECRET]"},
+		{"authorization with a parameter", `Authorization: Token token="fake"`, `Authorization: Token token="[REDACTED_SECRET]"`},
+		{"authorization in a call", `h.Set("Authorization", "Bearer fake")`, `h.Set("Authorization", "Bearer [REDACTED_SECRET]")`},
+		{"cookie", "Cookie: theme=fake; session=fake", "Cookie: theme=[REDACTED_SECRET]; session=[REDACTED_SECRET]"},
+		{"cookie with attributes", "Set-Cookie: session=fake; Path=/; HttpOnly", "Set-Cookie: session=[REDACTED_SECRET]; Path=/; HttpOnly"},
+		{"cookie of curl", `curl -b "session=fake" https://example.com`, `curl -b "session=[REDACTED_SECRET]" https://example.com`},
+		{"Stripe key", "sk_" + "live_" + fake, "[REDACTED_SECRET]"},
+		{"Stripe webhook secret", "whsec" + "_" + fake, "[REDACTED_SECRET]"},
+		{"HCP Terraform token", "fakefakefakefa.atlas" + "v1." + keyLine, "[REDACTED_SECRET]"},
+		{"Slack webhook", "https://hooks.slack.com/" + "services/TFAKE/BFAKE/" + fake, "https://hooks.slack.com/services/[REDACTED_SECRET]"},
+		{"Discord webhook", "https://discord.com/api/" + "webhooks/1234/" + fake, "https://discord.com/api/webhooks/[REDACTED_SECRET]"},
+
+		{"doubled quotes", `1,"{""user"":""app"",""password"":""fake""}"`, `1,"{""user"":""app"",""password"":""[REDACTED_SECRET]""}"`},
+		{"doubled quotes in SQL", "EXEC('ALTER LOGIN app WITH PASSWORD = N''fake''')", "EXEC('ALTER LOGIN app WITH PASSWORD = N''[REDACTED_SECRET]''')"},
+		{"doubled quotes in Visual Basic", `"PASSWORD=""fake"""`, `"PASSWORD=""[REDACTED_SECRET]"""`},
+		{"doubled quotes without an end", `DB_PASSWORD=""fake`, `DB_PASSWORD=""[REDACTED_SECRET]`},
+		{"doubled quotes inside JSON", `{"csv":"\"\"password\"\":\"\"fake\"\""}`, `{"csv":"\"\"password\"\":\"\"[REDACTED_SECRET]\"\""}`},
+
+		{"value in braces in a Dockerfile", "ENV password={fake2026}", "ENV password=[REDACTED_SECRET]}"},
+		{"value in braces behind an option", "docker run -e password={fake2026} app", "docker run -e password=[REDACTED_SECRET]} app"},
+		{"value with brackets in a list", "- db_password=fa(ke2026)", "- db_password=[REDACTED_SECRET])"},
+		{"value in braces with spaces around the sign", "Server = db; Password = {fake2026}; Encrypt = yes", "Server = db; Password = [REDACTED_SECRET]}; Encrypt = yes"},
 		{"email address", "jane.doe@example.com owns it", "[REDACTED_EMAIL] owns it"},
 		{"email address after an escaped line break", `owner:\njane@example.com`, `owner:\n[REDACTED_EMAIL]`},
 	} {
@@ -312,6 +370,10 @@ func FuzzRedactAgainChangesNothing(f *testing.F) {
 	f.Add(`DB_PASSWORD=fa?"fa?"fa?"fa?"fa?"fa?"fa?"fa?"`)
 	f.Add(`password: 'fa'b'' c'b'' c'b'' c'b'' c'b'' c'b'' c'b'' c'b'' c'`)
 	f.Add(`password: \"fa"ke b\"fa"ke b\"fa"ke b\"fa"ke b\"fa"ke b\"fa"ke b\"fa"ke b\"`)
+	f.Add(`app --password "fake" && curl ` + `-u app:fake https://example.com`)
+	f.Add("Cookie: session=fake; Path=/\nAuthorization: ApiKey fake")
+	f.Add(`""password"":""fake"",<password>fake</password>`)
+	f.Add("-----BEGIN PRIVATE " + "KEY-----\n" + strings.Repeat("fake", 16) + "\nrun()\n-----END PRIVATE " + "KEY-----")
 	f.Fuzz(func(t *testing.T, text string) {
 		got := Redact(text)
 		if again := Redact(got); again != got {
@@ -337,6 +399,60 @@ func TestRedactKeepsWhatTheModelHasToJudge(t *testing.T) {
 			"API key:\n  Copy it from the console.",
 			"Token:\n  issue#12 has the steps.",
 			"All tests pass: unit, lint",
+			"Use the --password option to log in.",
+			"Using --password via the CLI is insecure.",
+			"  --password string   Password for the database",
+			"authentication, authorization, token management",
+			"A value is identified by `code: 'ERR_INVALID'`.",
+		},
+		"options and commands": {
+			"app --password PASSWORD --token <token>",
+			"docker login --password-stdin registry",
+			`docker login -u app -p "$PASS" registry`,
+			"app --ask-password now",
+			`args = ["--password", "--port"]`,
+			`@click.option("--api-key", "api_key", envvar="API_KEY")`,
+			`app --token "${TOKEN}" --org acme`,
+			"mysql -u root -p app",
+			"go test -bench=BenchmarkRedact && go build -buildmode=c-shared",
+			`curl -u "$USER:$PASS" https://example.com`,
+			"docker run -p 8080:80 -u 1000:1000 app",
+			"ENV DB_PASSWORD $PASS",
+		},
+		"calls and XML": {
+			"user.setPassword(form.getPassword());",
+			`vault.secret("db-password")`,
+			`builder.withSecret("db")`,
+			`client.token("name")`,
+			`prompt.password("Enter your password")`,
+			`setToken("token", value)`,
+			"<password>${db.password}</password>",
+			"<Token>{value}</Token>",
+			`<string name="forgot_password">Forgot password?</string>`,
+			`variable "db_password" {`,
+		},
+		"headers": {
+			`authorization = "AWS_IAM"`,
+			"authorization: RBAC with 3 roles",
+			"headers['Authorization'] = `Basic ${Buffer.from(auth).toString('base64')}`",
+			"cookie: { maxAge: 60000, httpOnly: true }",
+			"Set-Cookie: session=${id}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=3600",
+		},
+		"names with other meanings": {
+			`credentials: "include"`,
+			"credentials = flow.step2_exchange(code)",
+			"pass=12 fail=0",
+			"pass: isSubset$1(expected, received),",
+			`compass = "north12345"`,
+		},
+		"empty text": {
+			`{password:"",user:""}`,
+			`{"password": "", "token": ""}`,
+			`token=""id="x"`,
+		},
+		"code between the markers of a key": {
+			`("-----BEGIN RSA PRIVATE ` + `KEY-----", "-----END RSA PRIVATE ` + `KEY-----")`,
+			"# -----BEGIN PRIVATE " + "KEY-----\nallow(admin)\n# -----END PRIVATE " + "KEY-----",
 		},
 		"settings that are not secrets": {
 			"max_tokens: 4096",
@@ -592,6 +708,9 @@ func TestRedactKeepsWhatTheModelHasToJudge(t *testing.T) {
 func TestRedactStaysFastOnHostileInput(t *testing.T) {
 	for _, unit := range []string{"token={{", "token=a(", "password: ${"} {
 		Redact(strings.Repeat(unit, 512<<10/len(unit)))
+	}
+	for _, unit := range []string{"token=!a'b", "pass=ab12cd,", `credentials="a1`, "curl -u ", "docker login ", "mysql -px ", "mysql ", "-----BEGIN PRIVATE " + "KEY-----"} {
+		Redact(strings.Repeat(unit, 128<<10/len(unit)))
 	}
 	Redact("password: " + strings.Repeat("${A:-", 100_000))
 }
