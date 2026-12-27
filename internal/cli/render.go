@@ -18,7 +18,7 @@ const (
 
 func renderCmd(root string, args []string, stdout, stderr io.Writer) int {
 	if len(args) == 0 {
-		fprintln(stderr, renderUsage)
+		fprintText(stderr, renderUsage)
 		return 2
 	}
 	switch args[0] {
@@ -27,7 +27,7 @@ func renderCmd(root string, args []string, stdout, stderr io.Writer) int {
 	case "kustomize":
 		return renderKustomize(root, args[1:], stdout, stderr)
 	default:
-		fprintln(stderr, renderUsage)
+		fprintText(stderr, renderUsage)
 		return 2
 	}
 }

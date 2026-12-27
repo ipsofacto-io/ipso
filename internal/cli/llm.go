@@ -12,7 +12,6 @@ import (
 	"net/netip"
 	"net/url"
 	"os"
-	"regexp"
 	"strings"
 	"time"
 
@@ -25,15 +24,6 @@ import (
 )
 
 const llmUsage = "usage: ipso check llm <input|-> [--target kind] [--env name] [--input name] [--live] [--report file] [--sarif file] [--bundle dir --digest sha256:hex --key public.pem] [--server url] [--llm-url url --llm-model id]"
-
-// ciCommandPattern matches the start of a log command, which GitHub Actions and Azure Pipelines accept anywhere in a line.
-var ciCommandPattern = regexp.MustCompile(`(?i)##(vso)?\[`)
-
-// terminalText makes text from a model, an endpoint or the control plane safe to print: it stays on one line, and it
-// controls neither the terminal nor the CI runner that reads the log.
-func terminalText(value string) string {
-	return ciCommandPattern.ReplaceAllString(compiler.EscapeControls(value), `#\u0023${1}[`)
-}
 
 type llmOptions struct {
 	path     string
@@ -275,8 +265,7 @@ func llmCmd(root string, args []string, stdout, stderr io.Writer, d deps) int {
 		}
 		cancel()
 		if err != nil {
-			// The error can quote the answer of an endpoint.
-			return compiler.Outcome{Err: errors.New(terminalText(err.Error()))}
+			return compiler.Outcome{Err: err}
 		}
 		key := fmt.Sprintf("%s/%d", entry.DecisionID, entry.CheckIndex)
 		metaByKey[key] = modelMeta{modelID: modelID, promptVersion: promptVer}
@@ -286,7 +275,7 @@ func llmCmd(root string, args []string, stdout, stderr io.Writer, d deps) int {
 		violations := make([]compiler.Violation, 0, len(ans.Findings))
 		for _, f := range ans.Findings {
 			violations = append(violations, compiler.Violation{
-				Message:  terminalText(fmt.Sprintf("%s (quote: %q) [AI-generated: model=%s prompt=%s]", f.Message, f.Quote, modelID, promptVer)),
+				Message:  fmt.Sprintf("%s (quote: %q) [AI-generated: model=%s prompt=%s]", f.Message, f.Quote, modelID, promptVer),
 				Identity: []string{f.Quote},
 			})
 		}
@@ -302,7 +291,7 @@ func llmCmd(root string, args []string, stdout, stderr io.Writer, d deps) int {
 		if m, ok := metaByKey[key]; ok {
 			verdicts[i].ModelID = m.modelID
 			verdicts[i].PromptVersion = m.promptVersion
-			fprintf(stdout, "  [AI-generated] %s#%d model=%s prompt=%s\n", verdicts[i].Slug, verdicts[i].CheckIndex, terminalText(m.modelID), terminalText(m.promptVersion))
+			fprintf(stdout, "  [AI-generated] %s#%d model=%s prompt=%s\n", verdicts[i].Slug, verdicts[i].CheckIndex, m.modelID, m.promptVersion)
 		}
 	}
 	report.Verdicts = verdicts
