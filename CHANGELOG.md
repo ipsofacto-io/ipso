@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.8.1](https://github.com/ipsofacto-io/ipso/compare/v0.8.0...v0.8.1) (2026-12-27)
+
+
+### Bug Fixes
+
+* **cli:** handle more forms of values in the input of model checks ([#117](https://github.com/ipsofacto-io/ipso/issues/117)) ([212c924](https://github.com/ipsofacto-io/ipso/commit/212c924fe3faf44b4eac9697497afd8ddab3143a))
+* **cli:** make ipso check semgrep work without a network ([#116](https://github.com/ipsofacto-io/ipso/issues/116)) ([9aa703f](https://github.com/ipsofacto-io/ipso/commit/9aa703fa33ea1cd0cbb7742767399acd8a135b20))
+* **cli:** report the version of a binary built with go install ([#115](https://github.com/ipsofacto-io/ipso/issues/115)) ([35391b8](https://github.com/ipsofacto-io/ipso/commit/35391b87af6270bf28504001f20d79b942a136f8))
+* **packaging:** install ipso 0.8.0 by default ([#112](https://github.com/ipsofacto-io/ipso/issues/112)) ([85de166](https://github.com/ipsofacto-io/ipso/commit/85de16649a51de2edd68517e34bbb435ce8278b2))
+
 ## [0.8.0](https://github.com/ipsofacto-io/ipso/compare/v0.7.0...v0.8.0) (2026-12-27)
 
 
