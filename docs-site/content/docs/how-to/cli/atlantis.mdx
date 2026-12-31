@@ -1,23 +1,59 @@
 ---
 title: "Atlantis"
-description: "Atlantis runs terraform plan and terraform apply from pull request comments. One server-side workflow adds ipso check plan to its plan stage, so a plan that breaks a blocking"
+description: "Add ipso check plan to the plan stage of Atlantis, so a plan that breaks a blocking decision can't be applied from a comment."
 ---
 
 ## Context
 
-Atlantis runs `terraform plan` and `terraform apply` from pull request comments. One server-side workflow adds `ipso check plan` to its plan stage, so a plan that breaks a blocking decision cannot be applied.
+Tom, a backend developer in an online shop, wants to test a service from home and opens its endpoint to the internet. It's one changed line. Atlantis plans the pull request, the plan looks fine, and Tom writes `atlantis apply` in a comment. Kate, the platform engineer who reviews Terraform, has ten other pull requests to read.
 
 ## Problem
 
-A comment that applies a plan can ship a resource the decision forbids, unless the plan stage fails first.
+A minute later the endpoint is public. The shop has a decision that endpoints stay private, but Atlantis doesn't know it. A comment that applies a plan can ship a resource the decision forbids, unless the plan stage fails first.
 
 ## Before you start
 
-Put the `ipso` binary in the Atlantis image. ipso runs on the Atlantis server and calls no ipso service.
+Put the `ipso` binary in the Atlantis image, as under [Install](#install). ipso runs on the Atlantis server and calls no ipso service.
 
 ## Solution
 
 [Atlantis](https://www.runatlantis.io/) runs `terraform plan` and `terraform apply` from pull request comments. One server-side workflow adds `ipso check plan` to its plan stage, so a plan that breaks a blocking decision cannot be applied. ipso runs on the Atlantis server and calls no ipso service.
+
+### 1. Kate: add the check to the plan stage
+
+Kate adds [the workflow](#the-workflow) to the Atlantis server. After each plan it runs these commands from the root of the repository. This is what they print for Tom's plan:
+
+```bash run exit=1
+ipso check && ipso compile && ipso check plan public-plan.json
+```
+
+```text output
+docs/decisions/endpoint-owner.md: ok
+docs/decisions/private-endpoints.md: ok
+docs/decisions/endpoint-owner.md: checks[0] (opa): compiled 1 artifact
+docs/decisions/private-endpoints.md: checks[0] (opa): compiled 1 artifact
+private-endpoints: checks[0] (block): terraform_data.endpoint: service endpoints stay private
+endpoint-owner: checks[0] (warn): pass
+```
+
+### 2. Tom: read the answer on the pull request
+
+Atlantis posts a plan error with those lines, before Kate has opened the pull request. The comment names the decision, the resource and the reason. If Tom writes `atlantis apply` anyway, there's no plan to apply.
+
+### 3. Tom: keep the endpoint private
+
+Tom takes the line back, and Atlantis plans again:
+
+```bash run
+ipso check plan private-plan.json
+```
+
+```text output
+private-endpoints: checks[0] (block): pass
+endpoint-owner: checks[0] (warn): terraform_data.endpoint: service endpoints name an owning team
+```
+
+The missing owner is only a warning, because the team decided so. The plan succeeds, and `atlantis apply` works.
 
 [`ipsofacto-io/examples`](https://github.com/ipsofacto-io/examples/tree/main/atlantis) runs this workflow on a real Atlantis whenever the sample changes, and you can run it on your machine with one command.
 
@@ -121,8 +157,8 @@ The comment then shows only the exit status, the command, and the directory. The
 
 ## Limits
 
-Who can change the verdict, and where plan data goes, is under those headings. ipso does not call an ipso service.
+[Who can change the verdict](#who-can-change-the-verdict), and [where plan data goes](#where-plan-data-goes), is under those headings. ipso does not call an ipso service.
 
 ## Next
 
-Install and the workflow are under those headings. More than one environment is the last part of the solution.
+Start with [Install](#install) and [the workflow](#the-workflow). If your Terraform has several environments, read [More than one environment](#more-than-one-environment).

@@ -3650,7 +3650,7 @@
       "method": "post",
       "path": "/v1/exports",
       "summary": "Ask for an export of the tenant, encrypted to an age public key.",
-      "description": "Only a human admin can perform this operation, so an agent receives 403. The export is the archive `ipso-server tenant export` writes, and `ipso-server tenant restore` reads it. The worker makes it, so the answer is 202 and the export is `pending` until it is `ready`: read it with `get_export`. It is encrypted to the one native or hybrid age public key in `recipient`, which the route refuses with 400 when it cannot read it, and the server never keeps the archive in the clear. A tenant holds one current export. While one is pending or running this is 409. A tenant may ask again ten minutes after its last export finished or failed, and sooner is 429 with `Retry-After`. A new request replaces a finished export: the old one is no longer served, and its parts are kept for half an hour so that a download in flight can end. An export is kept for 24 hours and then deleted. The request is logged with the person's id in the same transaction.",
+      "description": "Only a human admin can perform this operation, so an agent receives 403. The export is the archive `ipso-server tenant export` writes, and `ipso-server tenant restore` reads it. The worker makes it, so the answer is 202 and the export is `pending` until it is `ready`: read it with `get_export`. It is encrypted to the one hybrid age public key in `recipient`, which the route refuses with 400 when it cannot read it, and the server never keeps the archive in the clear. A tenant holds one current export. While one is pending or running this is 409. A tenant may ask again ten minutes after its last export finished or failed, and sooner is 429 with `Retry-After`. A new request replaces a finished export: the old one is no longer served, and its parts are kept for half an hour so that a download in flight can end. An export is kept for 24 hours and then deleted. The request is logged with the person's id in the same transaction.",
       "tags": [
         "export"
       ],
@@ -3711,7 +3711,7 @@
           "schema": "Error"
         }
       ],
-      "curl": "curl -sS -X POST \"https://api.ipsoplatform.io/v1/exports\" \\\n  -H \"Authorization: Bearer $IPSO_TOKEN\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"recipient\":\"age1ql3z7hjy54pw3hyww5ayyfg7zqgvc7w3j2elw8zmrj2kg5sfn9aqmcac8p\"}'"
+      "curl": "curl -sS -X POST \"https://api.ipsoplatform.io/v1/exports\" \\\n  -H \"Authorization: Bearer $IPSO_TOKEN\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"recipient\":\"age1pq1...\"}'"
     },
     {
       "operationId": "get_export",

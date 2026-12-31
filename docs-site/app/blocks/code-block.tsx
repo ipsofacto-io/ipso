@@ -170,7 +170,7 @@ export function DocsCode({ source, lang = "text" }: { source: string; lang?: str
   );
 
   return (
-    <figure className={shell ? "docs-code docs-term" : "docs-code"}>
+    <figure className={shell ? "docs-code docs-term" : label === "Text" ? "docs-code docs-code-output" : "docs-code"}>
       <figcaption className="docs-code-bar">
         <span className="docs-term-dots" aria-hidden="true">
           <i />

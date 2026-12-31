@@ -1,23 +1,108 @@
 ---
 title: "Baselines"
-description: "A baseline lets a team adopt a decision without fixing every existing violation first. Violations that exist when you create it are waived on later checks, and new ones still fail."
+description: "Adopt a decision without fixing every existing violation first. Old violations are waived and counted, and new ones still fail."
 ---
 
 ## Context
 
-A baseline lets a team adopt a decision without fixing every existing violation first. Violations that exist when you create it are waived on later checks, and new ones still fail.
+On Monday Sarah, a security engineer in an online shop, turns on a new decision: no storage bucket may be public. One bucket has been public for years, and another team still depends on it. An hour later Tom, a backend developer, opens a pull request that raises a timeout, and CI runs the new check on the whole Terraform plan.
 
 ## Problem
 
-Turning a decision on fails the repository on findings that are already there. Waiting to adopt it lets new findings land with the old ones.
+Tom's pull request fails on a bucket that Tom never touched, and so does everyone else's. By lunch someone asks to switch the check off. Waiting until the old bucket is fixed isn't better, because new public buckets can land in the meantime.
 
 ## Before you start
 
-`ipso baseline create` and `update` take the same arguments as `ipso check`, including `--env` and `--input`, for the engines the page names. Commit `.ipso/baseline.json`. The new baseline applies after the next `ipso compile`.
+- The decision is in the repository, with a check that `ipso check` can run. Sarah's uses the [Terraform plan template](/how-to/cli/templates) `aws/s3-no-public-acl`.
+- You have the input of that check. Here it's a Terraform plan, saved with `terraform show -json tfplan > plan.json`.
+- Not every check can have a baseline. The exceptions are under [What cannot be baselined](#what-cannot-be-baselined).
 
 ## Solution
 
-A baseline lets a team adopt a decision without fixing every existing violation first. Violations that exist when you create it are waived on later checks, and new ones still fail.
+A baseline is a list of the violations that are already there. Later checks waive those, keep counting them, and still fail on a new one. So the decision is in force from the first day, and nobody has to fix everything first.
+
+### 1. Tom: see what blocks the pull request
+
+Tom compiles the decisions and runs the same check as CI:
+
+```bash run exit=1
+ipso compile
+ipso check plan plan.json
+```
+
+```text output
+docs/decisions/no-public-s3-acl.md: checks[0] (opa): compiled 2 artifacts
+no-public-s3-acl: checks[0] (block): aws_s3_bucket.artifacts: aws_s3_bucket_acl.artifacts acl must not be public-read
+```
+
+The decision is right, but it stops the wrong person. `artifacts` is the old bucket.
+
+### 2. Sarah: record what was already there
+
+Sarah creates a baseline from the same plan:
+
+```bash run
+ipso baseline create plan plan.json
+```
+
+```text output
+no-public-s3-acl: checks[0]: recorded 1
+wrote .ipso/baseline.json, run ipso compile to apply it
+```
+
+One old violation is on the list. Sarah commits `.ipso/baseline.json`, so the team can review it like any other change.
+
+### 3. Tom: run the same check again
+
+The baseline applies after the next `ipso compile`. The plan hasn't changed:
+
+```bash run
+ipso compile
+ipso check plan plan.json
+```
+
+```text output
+docs/decisions/no-public-s3-acl.md: checks[0] (opa): compiled 2 artifacts
+no-public-s3-acl: checks[0] (block): waived (baseline: 1)
+```
+
+Tom can merge. The old bucket isn't forgotten, because every result still counts it.
+
+### 4. Tom: add a public bucket by mistake
+
+A week later Tom adds a bucket for exports and leaves it public. The new plan is in `next-plan.json`:
+
+```bash run exit=1
+ipso check plan next-plan.json
+```
+
+```text output
+no-public-s3-acl: checks[0] (block): aws_s3_bucket.exports: aws_s3_bucket_acl.exports acl must not be public-read
+no-public-s3-acl: checks[0] (block): baselined: 1
+```
+
+The old bucket is still set aside, and the new one is stopped.
+
+### 5. Kate: clean up and shorten the list
+
+Weeks later Kate, a platform engineer, makes both buckets private and saves the plan as `clean-plan.json`. Then Kate updates the baseline:
+
+```bash run
+ipso check plan clean-plan.json
+ipso baseline update plan clean-plan.json
+```
+
+```text output
+no-public-s3-acl: checks[0] (block): pass
+no-public-s3-acl: checks[0]: removed 1, kept 0
+wrote .ipso/baseline.json, run ipso compile to apply it
+```
+
+The list is empty. If the old bucket becomes public again, the check fails.
+
+### Other engines
+
+`ipso baseline create|update` takes the same arguments as `ipso check`, including `--env` and `--input`, for `plan`, `checkov`, `depcruise`, `semgrep`, `archunit`, `importlinter`, `kyverno`, `gatekeeper`, and `eslint`. Run it once per engine. For Semgrep, that is:
 
 ```bash
 ipso compile
@@ -26,7 +111,7 @@ ipso compile
 ipso check semgrep .
 ```
 
-`ipso baseline create|update` takes the same arguments as `ipso check`, including `--env` and `--input`, for `plan`, `checkov`, `depcruise`, `semgrep`, `archunit`, `importlinter`, `kyverno`, `gatekeeper`, and `eslint`. Run it once per engine, and commit `.ipso/baseline.json`. The new baseline applies after the next `ipso compile`, which copies it into the build the way it copies waivers. `--report`, `--sarif`, and `--bundle` are refused here.
+Commit `.ipso/baseline.json`. The new baseline applies after the next `ipso compile`, which copies it into the build the way it copies waivers. `--report`, `--sarif`, and `--bundle` are refused here.
 
 ### Create and update
 
@@ -106,12 +191,14 @@ The file holds a random salt. Repository readers can see it, and it is never upl
 
 ## Check the result
 
-Later checks waive the fingerprinted violations and still fail a new one. `--report`, `--sarif`, and `--bundle` are refused on create and update.
+Run the check twice. With the violations you recorded, it exits `0` and prints `waived (baseline: N)`. With a new one, it exits `1` and names it. For Sarah's team, that is Tom's pull request passing in step 3 and the exports bucket failing in step 4.
 
 ## Limits
 
-What cannot be baselined, and what a fingerprint covers, is under those headings. A baseline has no deadline. It is not a waiver.
+- A baseline doesn't fix anything. The old bucket stays public until someone changes it.
+- A baseline has no deadline, so it isn't a waiver. To accept a violation until a date, use a [time-boxed waiver](/explanation/waivers).
+- [What cannot be baselined](#what-cannot-be-baselined) and [what a fingerprint covers](#what-a-fingerprint-covers) have their own sections above.
 
 ## Next
 
-Upload a baseline to the control plane is under that heading. Protecting the file is the last part of the solution.
+If you use the control plane, [upload the baseline](#upload-a-baseline-to-the-control-plane) so that it reads the results the same way. Then [protect the file](#protecting-the-file), because anyone who can commit can edit it.

@@ -5,11 +5,11 @@ description: "Show the decisions in force for a catalog entity from a read-only 
 
 ## Context
 
-A Backstage catalog entity can show the decisions in force for its environment. The card reads the control plane. It does not compile or check the repository.
+It's Saturday, and Emma, a payments developer in an online shop, is on call for the shipping service. Another team wrote it. Emma opens its page in Backstage, the shop's service catalog, and finds the repository, the owner and the dashboards.
 
 ## Problem
 
-The token that reads verdicts is a credential. Putting it in `app-config.yaml` publishes it to anyone who can read that file. A URL with a user, a query, or a fragment is not a base URL the plugin should call.
+The page doesn't say which decisions apply to the service in production, or whether its checks pass. Emma would have to clone the repository and read a folder of files before touching anything. Giving the page access to the control plane has a trap too: the token that reads verdicts is a credential, and in `app-config.yaml` it's published to anyone who can read that file.
 
 ## Before you start
 
@@ -17,15 +17,31 @@ You have a Backstage app, a read-only person token, and an `https` base URL for 
 
 ## Solution
 
-The backend holds the token in `IPSO_TOKEN`. Do not put that token in `app-config.yaml`. `IPSO_BASE_URL` must be an `https` URL with no userinfo, query, or fragment.
+A card on the entity's page shows the decisions in force for its environment, and how many of them pass. The card reads the control plane. It does not compile or check the repository.
 
-Annotate the catalog entity with `ipsofacto.io/env`. Add `ipsofacto.io/repo` as `owner/name` when the GitHub project slug is not enough. The card calls `POST /v1/resolve` and `GET /v1/verdicts`. A decision counts as passing only when every mapped repo has a latest pass verdict for every check in that environment.
+### 1. Kate: keep the token in the backend
+
+Kate, a platform engineer, sets two variables for the Backstage backend:
+
+- `IPSO_TOKEN` holds the read-only token. It stays in the backend and never goes in `app-config.yaml`.
+- `IPSO_BASE_URL` is an `https` URL with no userinfo, query, or fragment. The plugin refuses to call anything else.
+
+### 2. Kate: say what the service maps to
+
+The shipping team's catalog entry gets two annotations:
+
+- `ipsofacto.io/env` is the environment to show, such as `prod`.
+- `ipsofacto.io/repo` is the repository as `owner/name`. It's only needed when the GitHub project slug is not enough.
 
 The full annotation table is in the package README: [packaging/backstage](https://github.com/ipsofacto-io/ipso/blob/main/packaging/backstage/README.md).
 
+### 3. Emma: read the card
+
+The card calls `POST /v1/resolve` for the decisions and `GET /v1/verdicts` for the results. Emma sees each decision by name, and knows what to keep in mind before changing something at night.
+
 ## Check the result
 
-The card lists the decisions for that entity and environment. A decision passes only when every mapped repo has a latest pass verdict for every check.
+The card lists the decisions for that entity and environment. A decision counts as passing only when every mapped repo has a latest pass verdict for every check in that environment.
 
 ## Limits
 

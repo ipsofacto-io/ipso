@@ -1,15 +1,15 @@
 ---
 title: "Agent hooks"
-description: "ipso hook <agent> [event] answers an agent's hooks, for claude-code, codex, copilot, cursor, and kiro. ipsofacto-io/agent-plugins holds the plugin and install files."
+description: "Check an agent's edit before it's saved, and know which agents can be stopped: Claude Code, Codex, Copilot, Cursor and Kiro."
 ---
 
 ## Context
 
-<code>{"ipso hook <agent> [event]"}</code> answers an agent's hooks, for `claude-code`, `codex`, `copilot`, `cursor`, and `kiro`. `ipsofacto-io/agent-plugins` holds the plugin and install files.
+At lunchtime Emma, a payments developer in an online shop, gives a coding agent a list of small tasks and walks away. The first one is refunds. The agent is about to store the amount as a `float64`, and the shop has a decision that says money is an `int64`. That decision only warns.
 
 ## Problem
 
-Every agent gets the same decision. What it can do with that decision differs: a deny on one agent is an ask, or a fail-open, on another. Copying one vendor's file into another vendor's path does not give you the same enforcement.
+With a warning, the hook asks a person. Emma is at lunch, so the agent waits for an hour and the list isn't done. With another agent the same warning refuses the edit, and an agent with no hook just writes the file. Every agent gets the same decision, but what it can do with that decision differs: a deny on one agent is an ask, or a fail-open, on another. Copying one vendor's file into another vendor's path does not give you the same enforcement.
 
 ## Before you start
 
@@ -17,13 +17,66 @@ Run `ipso init` first. The hook acts only in a repository with an `.ipso` direct
 
 ## Solution
 
-<code>{"ipso hook <agent> [event]"}</code> answers an agent's hooks, for `claude-code`, `codex`, `copilot`, `cursor`, and `kiro`. `ipsofacto-io/agent-plugins` holds the plugin and install files.
+<code>{"ipso hook <agent> [event]"}</code> answers an agent's hooks, for `claude-code`, `codex`, `copilot`, `cursor`, and `kiro`. `ipsofacto-io/agent-plugins` holds the plugin and install files. Before leaving an agent alone, Emma decides which answers it should be able to handle without a person.
 
-The hook acts only in a repository with an `.ipso` directory, so run `ipso init` first. It decides on this machine with no LLM and makes no network call.
+### 1. Emma: see what the agent gets today
+
+The refund edit is in `edit.json`, in the form that Claude Code sends it:
+
+```bash run
+ipso compile
+ipso hook claude-code PreToolUse < edit.json
+```
+
+```text output
+docs/decisions/money-is-int64.md: checks[0] (opa): compiled 1 artifact
+{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"ipso: a person should look at this edit.\n- Money fields use int64 (money-is-int64), decision docs/decisions/money-is-int64.md: services/refund.go: money is a float"}}
+```
+
+`ask` needs somebody at the keyboard.
+
+### 2. Emma: make the decision block
+
+There's nothing to discuss about a `float64` for money, so the team changes the decision from `warning` to `blocking`:
+
+```bash run
+sed -i.bak 's/criticality: warning/criticality: blocking/' docs/decisions/money-is-int64.md
+ipso compile
+ipso hook claude-code PreToolUse < edit.json
+```
+
+```text output
+docs/decisions/money-is-int64.md: checks[0] (opa): compiled 1 artifact
+{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"ipso: this edit violates a decision in force.\n- Money fields use int64 (money-is-int64), decision docs/decisions/money-is-int64.md: services/refund.go: money is a float\nTo change a decision, use the decisions.propose tool."}}
+```
+
+A `deny` doesn't need Emma. The agent reads the reason and tries again with an `int64`.
+
+### 3. The agent: write the file another way
+
+Agents also run shell commands, and a script can write a file without showing the hook its content. This one is `services/refund.go`:
+
+```go file=services/refund.go
+package pay
+
+type Refund struct{ Amount float64 }
+```
+
+When the agent says it's done, the `Stop` hook looks at what changed in the working tree:
+
+```bash run
+echo '{}' | ipso hook claude-code Stop
+```
+
+```text output
+{"decision":"block","reason":"ipso: the working tree violates decisions in force. Fix these, or use the decisions.propose tool to change a decision.\nipso: this edit violates a decision in force.\n- Money fields use int64 (money-is-int64), decision docs/decisions/money-is-int64.md: services/refund.go: money is a float\nTo change a decision, use the decisions.propose tool."}
+```
+
+The agent is sent back once to fix it. When Emma comes back from lunch, the list is done and the refund amount is an `int64`.
 
 ### Enforcement per agent
 
-Every agent gets the same decision. What it can do with that decision differs, so this is what a person can rely on:
+Emma uses Claude Code. For another agent, this is what a person can rely on:
 
 | Agent | Hook | A `block` violation | A `warn` violation, a protected path, or a check that cannot run | At stop | With no `ipso` binary |
 | --- | --- | --- | --- | --- | --- |
@@ -54,7 +107,7 @@ A hook is a convenience on one machine. The gate is a required check on the pull
 
 ### PreToolUse
 
-For a tool that edits a file or runs a shell command, including `Edit`, `Write`, `MultiEdit`, `NotebookEdit`, `Bash`, and Codex's `apply_patch`, the hook works out the content after the edit and runs the `agent-edit` checks whose scope covers the file. `docs/mcp.md` shows how to write one. A shell command has no path, so it reaches every `agent-edit` check through `input.command`.
+For a tool that edits a file or runs a shell command, including `Edit`, `Write`, `MultiEdit`, `NotebookEdit`, `Bash`, and Codex's `apply_patch`, the hook works out the content after the edit and runs the `agent-edit` checks whose scope covers the file. [The MCP page](/reference/cli/mcp#evaluating-an-edit) shows how to write one. A shell command has no path, so it reaches every `agent-edit` check through `input.command`.
 
 | Situation | Answer |
 | --- | --- |
@@ -91,7 +144,7 @@ Pass `--bundle`, `--digest`, and `--key`, or set the plugin options `bundle_dir`
 
 ## Check the result
 
-A `block` violation is denied where the agent can deny it. The table under Enforcement per agent is what a person can rely on. With v0.4.0, a violating edit was denied in a live session of Codex, Copilot CLI, and Cursor, and refused in Kiro. The Copilot cloud agent has not been tried.
+A `block` violation is denied where the agent can deny it. The table under [Enforcement per agent](#enforcement-per-agent) is what a person can rely on. With v0.4.0, a violating edit was denied in a live session of Codex, Copilot CLI, and Cursor, and refused in Kiro. The Copilot cloud agent has not been tried.
 
 ## Limits
 

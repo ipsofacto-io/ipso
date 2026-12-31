@@ -3,8 +3,10 @@ import { useState } from "react";
 import { DocsCode } from "../blocks/code-block";
 import { DiagramFigure } from "../components/diagrams/DiagramFigure";
 import type { Diagram, Point } from "../components/diagrams/model";
+import { UseCase } from "../components/use-case/UseCase";
 import type { ApiGroup, ApiOperation } from "./model";
 import { groupUrl, operationUrl, sections, type ApiListing } from "./navigation";
+import { operationCases } from "./operation-cases";
 import { operationPurpose } from "./operation-purpose";
 
 const apiMap: Diagram = {
@@ -90,6 +92,7 @@ export function ApiOperationList({ groups, operations }: { groups: ApiGroup[]; o
 }
 
 export function ApiOperationDetail({ operation, group }: { operation: ApiOperation; group: ApiGroup }) {
+  const useCase = operationCases[operation.operationId];
   return (
     <div className="docs-api">
       <p className="docs-api-path">
@@ -99,6 +102,8 @@ export function ApiOperationDetail({ operation, group }: { operation: ApiOperati
       <p>
         <a href={groupUrl(group)}>{group.title} operations</a>
       </p>
+      {useCase ? <UseCase useCase={useCase} /> : null}
+      <h2 id="call">What the call does</h2>
       {operation.description ? <p>{operation.description}</p> : null}
       <OperationFigure operation={operation} />
       <h2 id="auth">Auth and role</h2>

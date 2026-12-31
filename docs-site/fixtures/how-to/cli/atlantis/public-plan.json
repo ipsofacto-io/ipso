@@ -1,0 +1,23 @@
+{
+  "format_version": "1.2",
+  "resource_changes": [
+    {
+      "address": "terraform_data.endpoint",
+      "mode": "managed",
+      "type": "terraform_data",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "after": {
+          "input": {
+            "public": true,
+            "owner": "team-orders"
+          },
+          "triggers_replace": null
+        },
+        "after_unknown": {}
+      }
+    }
+  ]
+}

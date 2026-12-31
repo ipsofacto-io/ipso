@@ -7,19 +7,30 @@ ipso connects a team decision to the checks that enforce it. For example, you ca
 
 Try the [five-minute quickstart](/tutorials/quickstart) to validate your first Engineering Decision Record (EDR). The browser playground at [play.ipsoplatform.io](https://play.ipsoplatform.io) runs the same CLI checks with no install. It is not open to everyone yet. Local Compose sandboxes are described in the [examples README](https://github.com/ipsofacto-io/examples/blob/main/README.md).
 
+## The people in these pages
+
+Every page starts from something that happens at work, and shows how to solve it. It's always the same small online shop. The shop and its people are invented.
+
+- **Tom**, backend developer. Has a deadline and wants the change to go out.
+- **Emma**, payments developer. Owns the billing service.
+- **Kate**, platform engineer. Runs CI and the infrastructure, and is on call when they break.
+- **Sarah**, security engineer. Owns the rules that nobody may skip.
+- **James**, staff engineer. Made most of the decisions that the others follow.
+- **A coding agent**, which writes code for Tom and Emma and doesn't know what the team decided.
+
 ## Before you install
 
-- [From ADRs to EDRs](/explanation/adr-to-edr): what to add to an existing decision and how to connect a rule.
-- [How ipso works](/explanation/architecture): what runs offline, what contacts a service and what can block a merge.
-- [When to use ipso and alternatives](/explanation/alternatives): compare direct checks, other tools and the evidence each workflow needs.
+- [From ADRs to EDRs](/explanation/adr-to-edr): James is sure the team decided this, and nobody finds where. What to add to an existing decision and how to connect a rule.
+- [How ipso works](/explanation/architecture): Sarah asks what leaves the network. What runs offline, what contacts a service and what can block a merge.
+- [When to use ipso and alternatives](/explanation/alternatives): Emma already has a rule in CI. Compare direct checks, other tools and the evidence each workflow needs.
 
 <PipelineScene />
 
 ## Put a decision to work
 
-- [First agent hook](/tutorials/first-hook) (after the quickstart)
-- [Gate a Terraform plan](/how-to/terraform-plan)
-- [CLI reference](/reference/cli/cli-reference)
-- [Control plane API](/reference/api)
-- [EDR v1.2 specification](/reference/edr/v1.2)
-- [Bitemporality](/explanation/bitemporality)
+- [First agent hook](/tutorials/first-hook) (after the quickstart): an agent is about to store money as a `float64`.
+- [Gate a Terraform plan](/how-to/terraform-plan): a copied project brings a public bucket along.
+- [CLI reference](/reference/cli/cli-reference): a CI job is red, and you want to know what the exit code means.
+- [Control plane API](/reference/api): you want the same answers from a script.
+- [EDR v1.2 specification](/reference/edr/v1.2): you write a record, or a tool that reads one.
+- [Bitemporality](/explanation/bitemporality): an auditor asks what was in force in March, and who knew.

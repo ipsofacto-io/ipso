@@ -1,5 +1,21 @@
 # SARIF output
 
+## When you need this
+
+**Situation:** Sarah, a security engineer, opens an ipso alert in GitHub code scanning. It points to `docs/decisions/no-public-s3-acl.md`, and there's no such file.
+
+**Problem:** The file is in `services/checkout/docs/decisions`. The workflow runs ipso inside `services/checkout`, so the paths in the SARIF file start there. GitHub reads them from the root of the checkout.
+
+**Solution:** Run ipso from the root, so both count from the same place.
+
+**Steps:**
+
+1. Remove `working-directory` from the step and list `services/checkout/docs/decisions/**/*.md` in `.ipso/config.yaml` at the root.
+2. Run `ipso compile` and the check from the root, with `--sarif`.
+3. [Upload the file](#uploading) under the same category. It replaces the old alerts.
+
+## Write a SARIF file
+
 Every engine check takes `--sarif <file>`: `plan`, `ci`, `checkov`, `snyk`, `wiz`, `sonarqube`, `dependabot`, `pulumi`, `cloudformation`, `arm`, `depcruise`, `semgrep`, `archunit`, `importlinter`, `kyverno`, `gatekeeper`, and `eslint`. The file holds one SARIF 2.1.0 run.
 
 ```bash

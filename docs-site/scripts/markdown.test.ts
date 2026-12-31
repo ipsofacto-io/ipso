@@ -22,6 +22,27 @@ describe("synced markdown", () => {
     expect(body.indexOf("## Context")).toBeLessThan(body.indexOf("Functional Source License"));
   });
 
+  it("describes the page, not the case it opens on", () => {
+    const wrapped = wrapMarkdown("# Baselines\n\n## Context\n\nOn Monday Sarah turns on a decision.\n", "doc", {
+      sourcePath: "docs/baseline.md",
+      repository: "ipsofacto-io/ipso",
+      commit: "main",
+      pages: new Map(),
+      description: "Adopt a decision without fixing everything first.",
+    });
+    expect(wrapped).toContain('description: "Adopt a decision without fixing everything first."');
+    expect(wrapped).toContain("On Monday Sarah");
+  });
+
+  it("links the source of a site page to the page", () => {
+    const links = { sourcePath: "docs/baseline.md", repository: "ipsofacto-io/ipso", commit: "main", pages: new Map() };
+    expect(resolveDocHref("../docs-site/content/docs/explanation/waivers.mdx#limits", links)).toBe("/explanation/waivers#limits");
+  });
+
+  it("hides the command marks of a fence from readers of the Markdown version", () => {
+    expect(cleanMarkdown("```bash run exit=1\nipso check\n```\n\n```md file=docs/a.md\n# A\n```\n")).toBe("```bash\nipso check\n```\n\n```md\n# A\n```\n");
+  });
+
   it("wraps a heading and keeps the body", () => {
     const wrapped = wrapMarkdown("# CLI reference\n\nRun commands from the repository root.\n", "doc");
     expect(wrapped).toContain('title: "CLI reference"');

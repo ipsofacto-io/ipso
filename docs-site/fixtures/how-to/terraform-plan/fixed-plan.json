@@ -1,0 +1,48 @@
+{
+  "format_version": "1.2",
+  "resource_changes": [
+    {
+      "address": "aws_s3_bucket.orders_exports",
+      "mode": "managed",
+      "type": "aws_s3_bucket",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "after": {
+          "bucket": "shop-orders-exports"
+        },
+        "after_unknown": {}
+      }
+    },
+    {
+      "address": "aws_s3_bucket_acl.orders_exports",
+      "mode": "managed",
+      "type": "aws_s3_bucket_acl",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "after": {
+          "bucket": "shop-orders-exports",
+          "acl": "private"
+        },
+        "after_unknown": {}
+      }
+    },
+    {
+      "address": "aws_sqs_queue.orders",
+      "mode": "managed",
+      "type": "aws_sqs_queue",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "after": {
+          "name": "orders"
+        },
+        "after_unknown": {}
+      }
+    }
+  ]
+}

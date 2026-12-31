@@ -1,25 +1,69 @@
 ---
 title: "ArchUnit rule file"
-description: "engine: archunit reads one JSON file named by ref and writes ArchitectureTest.java. Compile does not run a JVM."
+description: "Describe the layers of a Java project in JSON and check with ArchUnit that no class crosses them."
 ---
 
 ## Context
 
-`engine: archunit` reads one JSON file named by `ref` and writes `ArchitectureTest.java`. Compile does not run a JVM.
+Emma, a payments developer in an online shop, needs to know whether an order was already saved. The quickest way is to give the Java class `Order` its own `OrderStore`. It's one import, it compiles, and it works.
 
 ## Problem
 
-Import boundaries are easy to break from a new package, and a test the repository can edit is not the decision.
+`Order` used to be plain Java. Now every test that creates one pulls in the database code. Import boundaries are easy to break from a new package, and nobody comments on one import. A year later the tests are too slow to run before a commit.
+
+James, the staff engineer who designed the layers, could add a test for them. But a test the repository can edit is not the decision. Whoever is in a hurry changes the test.
 
 ## Before you start
 
-Add `.ipso/build` as a test source root only if you run the test yourself. `ipso check archunit` needs JDK 17 or newer on `PATH` and the three jars named in the page.
+`ipso check archunit` needs JDK 17 or newer on `PATH` and [the three jars](#evaluate-with-ipso) named on this page. Add `.ipso/build` as a test source root only if you run the test yourself.
 
 ## Solution
 
 `engine: archunit` reads one JSON file named by `ref` and writes `ArchitectureTest.java`. Compile does not run a JVM. The check mode is stamped on the manifest and does not change the test. `target` is ignored the same way.
 
 The generated class is <code>{"ipso.d<decision-id>.c<check-index>.ArchitectureTest"}</code>, with the decision id in lowercase. Every check can share `.ipso/build` as one test source root. The class imports the packages named in the file, skipping tests and jars, and runs one JUnit Jupiter test per rule.
+
+The output below comes from the [`jvm` example](https://github.com/ipsofacto-io/examples/tree/main/jvm).
+
+### 1. James: describe the layers
+
+James's decision says that domain classes don't depend on web or persistence code. It points to a JSON file with the packages:
+
+```yaml
+checks:
+  - engine: archunit
+    ref: rules/archunit.json
+```
+
+The whole file is under [File](#file).
+
+### 2. Emma: check the shortcut
+
+Emma compiles the service as usual, then checks the compiled classes:
+
+```bash
+ipso compile
+ipso check archunit target/classes --jars "$ARCHUNIT_JARS"
+```
+
+```text
+domain-free-of-adapters: checks[0] (block): domain-not-to-adapters Method <com.acme.billing.domain.Order.store()> calls constructor <com.acme.billing.persistence.OrderStore.<init>()> in (Order.java:6)
+domain-free-of-adapters: checks[0] (block): domain-not-to-adapters Method <com.acme.billing.domain.Order.store()> has return type <com.acme.billing.persistence.OrderStore> in (Order.java:0)
+domain-free-of-adapters: checks[0] (block): layers Method <com.acme.billing.domain.Order.store()> calls constructor <com.acme.billing.persistence.OrderStore.<init>()> in (Order.java:6)
+domain-free-of-adapters: checks[0] (block): layers Method <com.acme.billing.domain.Order.store()> has return type <com.acme.billing.persistence.OrderStore> in (Order.java:0)
+```
+
+One method breaks both rules of the file, twice each: it creates a store and it returns one. The command exits `1`.
+
+### 3. Emma: turn the dependency around
+
+`OrderStore` already has a method that takes an `Order`. Emma calls that one, and `Order` stays plain:
+
+```text
+domain-free-of-adapters: checks[0] (block): pass
+```
+
+The store knows about orders. Orders don't know about the store.
 
 ### File
 
@@ -48,8 +92,8 @@ A package pattern is identifiers joined by `.` or `..`, with an optional `..` at
       "type": "layers",
       "layers": [
         {"name": "web", "packages": ["com.acme.billing.web.."]},
-        {"name": "domain", "packages": ["com.acme.billing.domain.."]},
-        {"name": "persistence", "packages": ["com.acme.billing.persistence.."]}
+        {"name": "persistence", "packages": ["com.acme.billing.persistence.."]},
+        {"name": "domain", "packages": ["com.acme.billing.domain.."]}
       ]
     }
   ]
@@ -80,12 +124,14 @@ A rule that fails prints one line per ArchUnit violation: <code>{"<slug>: checks
 
 ## Check the result
 
-A rule that fails prints one line per ArchUnit violation. A tree with no class file under the imported packages is an error and is never waived.
+A rule that fails prints one line per ArchUnit violation and exits `1`. A tree with no class file under the imported packages is an error and is never waived.
 
 ## Limits
 
 `target` is ignored. The check mode is stamped on the manifest and does not change the test. `--report` writes counts and hashes only, never rule names or class names.
 
+ArchUnit checks which classes use which. It can't tell whether the layers are a good idea.
+
 ## Next
 
-The class directories and the jar hashes are under Evaluate with ipso. See a working ArchUnit check in the [`ipsofacto-io/examples` JVM example](https://github.com/ipsofacto-io/examples/tree/main/jvm).
+The class directories and the jar hashes are under [Evaluate with ipso](#evaluate-with-ipso). See a working ArchUnit check in the [`ipsofacto-io/examples` JVM example](https://github.com/ipsofacto-io/examples/tree/main/jvm).

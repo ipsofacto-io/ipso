@@ -5,24 +5,28 @@ description: "Compare ADRs, direct CI checks, Archgate, Mneme and Packmind. Deci
 
 ## Context
 
-You don't need ipso to enforce an architecture decision. If the only requirement is “Orders must not import Billing's private ledger”, a dependency-cruiser rule in a required CI job may be enough.
+Emma owns the billing service in an online shop. A dependency-cruiser rule in CI already stops Orders from importing Billing's private ledger, and it has worked for a year. When James suggests ipso, Emma asks the obvious question: why isn't the rule enough?
+
+It may well be. You don't need ipso to enforce an architecture decision. If the only requirement is “Orders must not import Billing's private ledger”, a dependency-cruiser rule in a required CI job may be all you need.
 
 ## Problem
 
-Now imagine the same team also maintains a rule against public ACLs on log buckets. One check reads TypeScript imports. The other evaluates a cloud template. When either fails, can a reviewer find the decision, its owner, the scope and the date it took effect? Can someone tell which exceptions applied to a previous release?
+The same team also maintains a rule against public ACLs on log buckets. One check reads TypeScript imports. The other evaluates a cloud template. Last week the second one failed for Tom, and it took an afternoon to find out who owns the rule and why it exists. When either check fails, can a reviewer find the decision, its owner, the scope and the date it took effect? Can someone tell which exceptions applied to a previous release?
 
 ## Proposed solution
 
-Choose the smallest workflow that answers the questions your team actually asks.
+Choose the smallest workflow that answers the questions your team actually asks. Emma and James go through this list:
 
 - **Keep an ADR** when the main need is to preserve a choice and its trade-offs. A review may be a better check than code for decisions that depend on judgment.
 - **Run a tool directly** when the check and its ownership are already clear. [OPA](https://www.openpolicyagent.org/docs) evaluates policies over structured input. [dependency-cruiser](https://github.com/sverweij/dependency-cruiser) checks JavaScript and TypeScript dependencies. [ArchUnit](https://www.archunit.org/) checks Java architecture in tests.
 - **Use the ipso CLI** when you want one way to associate different checks with [decisions in Git](/explanation/adr-to-edr). You still maintain the rules and install any required engines. A required CI job enforces them across contributors, even if no one uses an editor hook.
 - **Add the ipso server** when you need shared approvals, [time-limited exceptions](/explanation/waivers) or a record of [what was known at merge time](/explanation/bitemporality). Local checks alone do not populate a central history.
 
+They keep Emma's rule in the same tool. It gets a decision next to it, and so does the bucket rule, so both failures name a record with an owner. Nobody in the shop needs a history across repositories yet, so they leave the server out.
+
 ## How it works
 
-Other tools also connect written guidance to automated checks. The comparison below follows their published documentation, reviewed on 17 December 2026. It is not a hands-on benchmark. Where a source does not describe a feature, verify it with the project before choosing.
+Before settling on ipso, James looks at other tools that also connect written guidance to automated checks. The comparison below follows their published documentation, reviewed on 17 December 2026. It is not a hands-on benchmark. Where a source does not describe a feature, verify it with the project before choosing.
 
 ### Archgate: keep a check beside an ADR
 

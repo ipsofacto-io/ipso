@@ -2,7 +2,10 @@ import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "n
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { useCaseMarkdown } from "../app/components/use-case/model.ts";
+import { pageCaseMarkdown } from "../app/components/use-case/pages.ts";
 import type { ApiOperation, ApiReferenceData } from "../app/openapi/model.ts";
+import { operationCases } from "../app/openapi/operation-cases.ts";
 import type { IndexedPage } from "../app/search.ts";
 import { cleanMarkdown, pageUrl } from "./markdown.ts";
 
@@ -33,10 +36,14 @@ function frontmatter(source: string): { title: string; description: string; body
 }
 
 function operationMarkdown(operation: ApiOperation): string {
+  const useCase = operationCases[operation.operationId];
   const lines = [
-    operation.summary,
-    "",
     `\`${operation.method.toUpperCase()} ${operation.path}\``,
+    "",
+    ...(useCase ? [useCaseMarkdown(useCase), ""] : []),
+    "## What the call does",
+    "",
+    operation.summary,
     "",
     operation.description,
     "",
@@ -68,11 +75,12 @@ const pages: IndexedPage[] = walk(docsDir).map((file) => {
   const source = readFileSync(file, "utf8");
   const doc = frontmatter(source);
   const url = pageUrl(relative(docsDir, file));
-  return { url, title: doc.title, description: doc.description, markdown: doc.body };
+  return { url, title: doc.title, description: doc.description, markdown: `${pageCaseMarkdown(url)}${doc.body}` };
 });
 
 const license = readFileSync(join(root, "content/synced/ipso-server/LICENSE"), "utf8").trim();
-const notice = `Copyright 2026 Luca Bertelli.\n\nThis page is generated from a pinned copy of \`api/openapi.yaml\` in ipsofacto-io/ipso-server. It is licensed under the Functional Source License, Version 1.1, ALv2 Future License. It is not covered by the Apache-2.0 license of ipso. The terms are:\n\n${license}\n\n`;
+const notice = `This page is generated from a pinned copy of \`api/openapi.yaml\` in ipsofacto-io/ipso-server. It is licensed under the Functional Source License, Version 1.1, ALv2 Future License. It is not covered by the Apache-2.0 license of ipso. The terms are at the end of the page.\n\n`;
+const terms = `\n## License\n\nCopyright 2026 Luca Bertelli.\n\n${license}\n`;
 const { groups, operations } = JSON.parse(readFileSync(join(root, "app/generated/openapi.json"), "utf8")) as ApiReferenceData;
 const listing = groups.map((group) => {
   const items = operations.filter((operation) => operation.group === group.id).map((operation) => `- [\`${operation.method.toUpperCase()} ${operation.path}\`](/reference/api/${operation.operationId}): ${operation.summary}`);
@@ -83,14 +91,14 @@ for (const operation of operations) {
     url: `/reference/api/${operation.operationId}`,
     title: operation.summary,
     description: `${operation.method.toUpperCase()} ${operation.path}`,
-    markdown: `${notice}${operationMarkdown(operation)}`,
+    markdown: `${notice}${operationMarkdown(operation)}${terms}`,
   });
 }
 pages.push({
   url: "/reference/api",
   title: "Control plane API",
   description: "HTTP API of the ipso control plane.",
-  markdown: `${notice}${listing.join("\n\n")}\n`,
+  markdown: `${notice}${pageCaseMarkdown("/reference/api")}${listing.join("\n\n")}\n${terms}`,
 });
 pages.sort((a, b) => a.url.localeCompare(b.url));
 

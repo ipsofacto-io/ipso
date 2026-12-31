@@ -1,0 +1,78 @@
+{
+  "format_version": "1.2",
+  "resource_changes": [
+    {
+      "address": "aws_s3_bucket.artifacts",
+      "mode": "managed",
+      "type": "aws_s3_bucket",
+      "change": {
+        "actions": [
+          "update"
+        ],
+        "after": {
+          "bucket": "shop-artifacts"
+        },
+        "after_unknown": {}
+      }
+    },
+    {
+      "address": "aws_s3_bucket_acl.artifacts",
+      "mode": "managed",
+      "type": "aws_s3_bucket_acl",
+      "change": {
+        "actions": [
+          "update"
+        ],
+        "after": {
+          "bucket": "shop-artifacts",
+          "acl": "private"
+        },
+        "after_unknown": {}
+      }
+    },
+    {
+      "address": "aws_s3_bucket.exports",
+      "mode": "managed",
+      "type": "aws_s3_bucket",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "after": {
+          "bucket": "shop-exports"
+        },
+        "after_unknown": {}
+      }
+    },
+    {
+      "address": "aws_s3_bucket_acl.exports",
+      "mode": "managed",
+      "type": "aws_s3_bucket_acl",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "after": {
+          "bucket": "shop-exports",
+          "acl": "private"
+        },
+        "after_unknown": {}
+      }
+    },
+    {
+      "address": "aws_lambda_function.checkout",
+      "mode": "managed",
+      "type": "aws_lambda_function",
+      "change": {
+        "actions": [
+          "no-op"
+        ],
+        "after": {
+          "function_name": "checkout",
+          "timeout": 30
+        },
+        "after_unknown": {}
+      }
+    }
+  ]
+}

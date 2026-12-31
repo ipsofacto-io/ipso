@@ -1,4 +1,4 @@
-import type { AnchorHTMLAttributes, ImgHTMLAttributes, ReactNode, TableHTMLAttributes } from "react";
+import { createContext, useContext, type AnchorHTMLAttributes, type HTMLAttributes, type ImgHTMLAttributes, type ReactNode, type TableHTMLAttributes } from "react";
 import { Link } from "react-router";
 
 import { DocsPre } from "./blocks/code-block";
@@ -57,8 +57,22 @@ function DocsTable(props: TableHTMLAttributes<HTMLTableElement>) {
   );
 }
 
+const FigureBefore = createContext<{ heading?: string; diagram?: Diagram }>({});
+
+/** A figure explains the solution, so it waits for the chapters that tell the case. */
+function DocsHeading(props: HTMLAttributes<HTMLHeadingElement>) {
+  const { heading, diagram } = useContext(FigureBefore);
+  return (
+    <>
+      {diagram && props.id === heading ? <DiagramFigure diagram={diagram} /> : null}
+      <h2 {...props} />
+    </>
+  );
+}
+
 export const mdxComponents = {
   a: DocsAnchor,
+  h2: DocsHeading,
   img: DocsImage,
   pre: DocsPre,
   table: DocsTable,
@@ -76,11 +90,12 @@ export const mdxComponents = {
   TerminalScene,
 };
 
-export function MdxContent({ Content, diagram }: { Content: (props: { components: typeof mdxComponents }) => ReactNode; diagram?: Diagram }) {
+/** `figureBefore` is the id of the chapter the figure precedes. Without one, the figure opens the page. */
+export function MdxContent({ Content, diagram, figureBefore }: { Content: (props: { components: typeof mdxComponents }) => ReactNode; diagram?: Diagram; figureBefore?: string }) {
   return (
-    <>
-      {diagram && <DiagramFigure diagram={diagram} />}
+    <FigureBefore value={{ heading: figureBefore, diagram }}>
+      {diagram && !figureBefore ? <DiagramFigure diagram={diagram} /> : null}
       <Content components={mdxComponents} />
-    </>
+    </FigureBefore>
   );
 }

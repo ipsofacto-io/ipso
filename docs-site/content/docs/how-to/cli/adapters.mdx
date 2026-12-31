@@ -1,23 +1,67 @@
 ---
 title: "Pulumi, CloudFormation, CDK, and Bicep"
-description: "ipso check pulumi, ipso check cloudformation, and ipso check arm evaluate repository Rego against the output of other IaC tools, with the same modes, waivers, baselines, reports,"
+description: "Check Pulumi previews, CloudFormation and CDK templates, and Bicep or ARM templates against your decisions, like a Terraform plan."
 ---
 
 ## Context
 
-`ipso check pulumi`, `ipso check cloudformation`, and `ipso check arm` evaluate repository Rego against the output of other IaC tools, with the same modes, waivers, baselines, reports, and SARIF as `ipso check plan`.
+An online shop has three teams and three infrastructure tools. Emma's payments team uses Pulumi, Tom's team uses the AWS CDK, and a third one writes Bicep. Kate, a platform engineer, reviews the changes of all three. This morning there's one from each: a generated password, a log bucket and a storage account.
 
 ## Problem
 
-Those tools do not emit a Terraform plan. A policy written for `terraform-plan` does not see a Pulumi preview or a Bicep build unless a check reads that file.
+Kate has good rules for Terraform plans, and none of these tools emits one. A policy written for `terraform-plan` does not see a Pulumi preview or a Bicep build unless a check reads that file. So Kate keeps three setups up to date by hand, each with its own format, and the one that falls behind is the one that misses something.
 
 ## Before you start
 
-Each check reads a file the tool wrote and calls nothing: it runs no tool, resolves no parameter, and evaluates no expression. Produce the file with the command in the table.
+Each check reads a file the tool wrote and calls nothing: it runs no tool, resolves no parameter, and evaluates no expression. Produce the file with the command in [the table](#which-command-for-which-tool).
 
 ## Solution
 
-`ipso check pulumi`, `ipso check cloudformation`, and `ipso check arm` evaluate repository Rego against the output of other IaC tools, with the same modes, waivers, baselines, reports, and SARIF as `ipso check plan`. Each one reads a file the tool wrote and calls nothing: it runs no tool, resolves no parameter, and evaluates no expression.
+`ipso check pulumi`, `ipso check cloudformation`, and `ipso check arm` evaluate repository Rego against the output of other IaC tools, with the same modes, waivers, baselines, reports, and SARIF as `ipso check plan`. Kate keeps one folder of decisions, whatever tool they're for. The commands and the output below are from the [`adapters` example](https://github.com/ipsofacto-io/examples/tree/main/adapters).
+
+### 1. Emma: check a Pulumi preview
+
+Emma's program generates a database password with 8 characters. The decision asks for 16:
+
+```bash
+ipso compile
+pulumi preview --json > preview.json
+ipso check pulumi preview.json
+```
+
+```text
+long-generated-passwords: checks[0] (block): urn:pulumi:dev::adapters-fail::random:index/randomPassword:RandomPassword::databasePassword: generated passwords have at least 16 characters
+```
+
+### 2. Tom: check a CDK app
+
+One setting makes Tom's log bucket public. `cdk synth` writes a CloudFormation template, and ipso reads that:
+
+```bash
+cdk synth
+ipso check cloudformation cdk.out/AdaptersSample.template.json
+```
+
+```text
+no-public-buckets: checks[0] (block): Logs6819BB44: S3 buckets have no public ACL
+```
+
+### 3. Kate: check the third team's Bicep
+
+Bicep builds an ARM template. The storage account is inside a module, where it's easy to overlook:
+
+```bash
+bicep build main.bicep --outfile main.json
+ipso check arm main.json
+```
+
+```text
+no-public-blobs: checks[0] (block): Microsoft.Storage/storageAccounts/ipsosamplepublic: storage accounts refuse public blob access
+```
+
+Three tools and two clouds, and Kate reads one kind of result: decision, resource, reason. Each command exits `1`. Tom makes the bucket private, runs `cdk synth` again, and the check passes.
+
+### Which command for which tool
 
 | Tool | Write the input with | Check with | Check target |
 | --- | --- | --- | --- |
@@ -138,12 +182,12 @@ Plan and template data stays where the command runs. The report holds the sha256
 
 ## Check the result
 
-[`ipsofacto-io/examples`](https://github.com/ipsofacto-io/examples/tree/main/adapters) runs all four real tools on every pull request, with one example that passes and one that fails for each.
+Each `ipso check` command prints one line per violation and exits `1`, or prints `pass` and exits `0`. [`ipsofacto-io/examples`](https://github.com/ipsofacto-io/examples/tree/main/adapters) runs all four real tools on every pull request, with one example that passes and one that fails for each.
 
 ## Limits
 
-A check that selects nothing is under that heading. The data stays in the file you passed. ipso does not call the cloud.
+A check that selects nothing passes, as [above](#a-check-that-selects-nothing). The limits of each format are in its section. The data stays in the file you passed. ipso does not call the cloud, so it doesn't see what someone changes there by hand.
 
 ## Next
 
-Write a decision, then the per-tool sections, are under those headings.
+Start with [Write a decision](#write-a-decision), then read the section for your tool: [Pulumi](#pulumi), [CloudFormation and CDK](#cloudformation-and-cdk) or [Bicep and ARM](#bicep-and-arm).

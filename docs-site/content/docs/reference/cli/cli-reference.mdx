@@ -1,7 +1,23 @@
 ---
 title: "CLI reference"
-description: "Complete command reference, compiler rules, pinned engine versions, and evidence formats for the ipso CLI."
+description: "Every ipso command, with exit codes, compiler rules, pinned engine versions and evidence formats."
 ---
+
+## When you need this
+
+**Situation:** The ipso job on Tom's pull request is red. The deadline is in an hour.
+
+**Problem:** Tom, a backend developer, starts to undo the change. But a red job doesn't always mean a broken decision. A typo in the workflow or a missing tool turns it red too.
+
+**Solution:** The exit code and the last line of the log say which one it is.
+
+**Steps:**
+
+1. Look up the code under [Exit codes](#exit-codes). `2` means that the command is wrong, so compare it with the [command reference](#command-reference).
+2. With `1`, read the last line. If it names a decision and says `(block)`, run `ipso explain` with that name to see what the team decided.
+3. Any other message is a failure of the run itself, such as a missing build or engine. Fix that and run the same command locally.
+
+## How to run the commands
 
 Complete command reference, compiler rules, pinned engine versions, and evidence formats for the `ipso` CLI.
 

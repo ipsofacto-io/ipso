@@ -2,11 +2,11 @@
 
 ## Context
 
-`engine: eslint` reads one JSON file named by `ref` and writes `eslint.config.mjs`. Compile does not run Node.js.
+Tom, a backend developer in an online shop, tidies up the orders service and drops an `await` by accident. ESLint warns about the line. It's late, the warning looks like noise, and Tom silences it with a comment. The tests pass, because in the tests the payment always succeeds.
 
 ## Problem
 
-A repository ESLint config, an inline disable, or a suppressions file can turn off the rule the decision requires.
+In production a payment fails now and then. The order is confirmed anyway, because the code never waited for the answer, and Emma hears about it from customers. The team did have a rule. But a repository ESLint config, an inline disable, or a suppressions file can turn off the rule the decision requires, and nobody notices one more comment in a diff.
 
 ## Before you start
 
@@ -16,7 +16,48 @@ A repository ESLint config, an inline disable, or a suppressions file can turn o
 
 `engine: eslint` reads one JSON file named by `ref` and writes `eslint.config.mjs`. Compile does not run Node.js. `target` is required and is `javascript` or `typescript`. Severity follows the check mode: `block` becomes `error`, and `warn` and `advise` become `warn`.
 
-The generated config sets `noInlineConfig`, so an `eslint-disable` comment cannot turn a rule off. For `typescript` it imports `typescript-eslint` and sets `parserOptions.tsconfigRootDir` to the working directory.
+The generated config sets `noInlineConfig`, so an `eslint-disable` comment cannot turn a rule off. For `typescript` it imports `typescript-eslint` and sets `parserOptions.tsconfigRootDir` to the working directory. The output below comes from the [`typescript` example](https://github.com/ipsofacto-io/examples/tree/main/typescript), with the pinned ESLint.
+
+### 1. Emma: give the decision a rule
+
+Emma owns the payments code and writes down that every Promise is awaited or handled. The decision points to a rule file:
+
+```yaml
+checks:
+  - engine: eslint
+    target: typescript
+    ref: rules/eslint.json
+```
+
+`rules/eslint.json` has one rule, the one shown under [File](#file).
+
+### 2. Tom: silence the warning
+
+This is the line, with Tom's comment above it:
+
+```ts
+  // eslint-disable-next-line @typescript-eslint/no-floating-promises
+  chargeOrder(orderId, totalCents);
+```
+
+### 3. CI: check it anyway
+
+```bash
+ipso compile
+ipso check eslint services
+```
+
+```text
+no-floating-promises: checks[0] (block): @typescript-eslint/no-floating-promises services/orders/index.ts:7:3: Promises must be awaited, end with a call to .catch, end with a call to .then with a rejection handler or be explicitly marked as ignored with the `void` operator.
+```
+
+The comment made no difference, and the command exits `1`. Tom removes it and puts the `await` back:
+
+```text
+no-floating-promises: checks[0] (block): pass
+```
+
+A failed payment now fails the order, where the code can handle it.
 
 ### File
 
@@ -55,6 +96,8 @@ eslint --config .ipso/build/<decision-id>/<index>/eslint.config.mjs --suppressio
 
 Severity follows the check mode: `block` becomes `error`, and `warn` and `advise` become `warn`. `off` is rejected. A file ESLint cannot parse fails the check.
 
+The check makes sure that the code waits for the payment. What the code does when the payment fails is up to its author.
+
 ## Next
 
-Running the compiled config by hand is under Running ESLint by hand. See a working ESLint check in the [`ipsofacto-io/examples` TypeScript example](https://github.com/ipsofacto-io/examples/tree/main/typescript). ArchUnit is [archunit-rules.md](archunit-rules.md).
+Running the compiled config by hand is under [Running ESLint by hand](#running-eslint-by-hand). See a working ESLint check in the [`ipsofacto-io/examples` TypeScript example](https://github.com/ipsofacto-io/examples/tree/main/typescript). ArchUnit is [archunit-rules.md](archunit-rules.md).

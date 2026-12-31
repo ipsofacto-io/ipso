@@ -5,24 +5,102 @@ description: "Compile an in-force decision and evaluate a Terraform or OpenTofu 
 
 ## Context
 
-A plan JSON is the input `ipso check plan` evaluates. The decision is already an EDR in the repository. The check runs locally and does not call Terraform.
+Tom, a backend developer in an online shop, joined last month and needs a bucket and a queue for the orders service. An older project has something close, so Tom copies its Terraform, changes the names and gets ready to open a pull request.
 
 ## Problem
 
-A plan can introduce a resource the decision forbids. Reviewing the plan by eye misses it, and a later apply keeps the resource.
+The copy brings a public bucket along. The team decided against public buckets long ago, but nobody told Tom, and the plan isn't wrong for Terraform. Reviewing it by eye can miss one line out of hundreds. After the next apply, the bucket is there to stay.
 
 ## Before you start
 
-`ipso` is installed, `ipso init` has been run, and the decision file is an EDR with `engine: opa` and `target: terraform-plan`. You can produce a plan JSON with `terraform show -json` or `tofu show -json`. The browser playground at [play.ipsoplatform.io](https://play.ipsoplatform.io), which is not open to everyone yet, includes plan fixtures. The local core sandbox described in the [examples README](https://github.com/ipsofacto-io/examples/blob/main/README.md) also includes those fixtures, so you can run `ipso check plan` before you install Terraform.
+- `ipso` is installed and `ipso init` has been run.
+- The decision is an EDR in the repository, with a check that has `engine: opa` and `target: terraform-plan`.
+- You can save a plan as JSON with `terraform show -json` or `tofu show -json`.
+
+To try this before you install Terraform, use one with ready-made plans: the browser playground at [play.ipsoplatform.io](https://play.ipsoplatform.io), which is not open to everyone yet, or the local core sandbox described in the [examples README](https://github.com/ipsofacto-io/examples/blob/main/README.md).
 
 ## Solution
 
-1. Write the EDR with `engine: opa` and `target: terraform-plan`. A built-in template uses `ref: ipso:<id>`, for example `ipso:aws/s3-no-public-acl`. The template list is [Terraform plan templates](/how-to/cli/templates).
-2. Run `ipso compile` to write the checks to `.ipso/build/`. See [how compilation and evaluation use different inputs](/how-to/compilers#prepare-and-evaluate).
-3. Produce a plan JSON with `terraform show -json` or `tofu show -json`.
-4. Run `ipso check plan plan.json`.
+`ipso check plan` reads the plan, compares it with the decisions in the repository and names each one it breaks. It runs on Tom's laptop, before anyone reviews the change, and it doesn't call Terraform.
 
-Add `--sarif plan.sarif` when the pipeline uploads Code Scanning results. A signed bundle replaces the local build: pass `--bundle`, `--digest`, and `--key` to `ipso check plan`.
+### 1. Sarah: give the decision a check
+
+Sarah, a security engineer, owns the decision `no-public-s3-acl`. Its check uses a rule that comes with ipso, so there's no policy to write:
+
+```yaml
+checks:
+  - engine: opa
+    target: terraform-plan
+    ref: ipso:aws/s3-no-public-acl
+```
+
+`ref: ipso:<id>` names a built-in template. The full list is in [Terraform plan templates](/how-to/cli/templates).
+
+### 2. Tom: compile the decisions
+
+```bash run
+ipso compile
+```
+
+```text output
+docs/decisions/no-public-s3-acl.md: checks[0] (opa): compiled 2 artifacts
+```
+
+This writes the checks to `.ipso/build/`. Tom runs it again only when a decision changes. [Check compilers](/how-to/compilers#prepare-and-evaluate) explains how compiling and checking use different inputs.
+
+### 3. Tom: save the plan and check it
+
+Tom plans as usual and saves the plan as JSON:
+
+```bash
+terraform plan -out tfplan
+terraform show -json tfplan > plan.json
+```
+
+Then ipso reads it:
+
+```bash run exit=1
+ipso check plan plan.json
+```
+
+```text output
+no-public-s3-acl: checks[0] (block): aws_s3_bucket.orders_exports: aws_s3_bucket_acl.orders_exports acl must not be public-read
+```
+
+The line starts with the name of the decision, then says which resource breaks it and how.
+
+### 4. Tom: ask why, then fix it
+
+```bash run
+ipso explain no-public-s3-acl
+```
+
+```text output
+title: S3 buckets have no public ACL
+status: accepted
+id: 01MACW3J910JTEPHZK542WJKKK
+path: docs/decisions/no-public-s3-acl.md
+sources:
+  - spec https://example.com/buckets
+
+No S3 bucket in a Terraform plan has a public ACL.
+```
+
+Nothing reads the bucket from outside, so Tom makes it private in the Terraform code. The new plan is in `fixed-plan.json`:
+
+```bash run
+ipso check plan fixed-plan.json
+```
+
+```text output
+no-public-s3-acl: checks[0] (block): pass
+```
+
+Tom opens the pull request now. Kate, the platform engineer who reviews it, can look at the design instead of hunting for public buckets.
+
+### In a pipeline
+
+Add `--sarif plan.sarif` when the pipeline uploads Code Scanning results. A signed bundle replaces the local build, so a pull request can't change the rules it's checked with: pass `--bundle`, `--digest` and `--key` to `ipso check plan`.
 
 ## Check the result
 
@@ -30,7 +108,7 @@ Exit `0` means no blocking check failed. Exit `1` means a blocking violation or 
 
 ## Limits
 
-`ipso check plan` does not run Terraform or OpenTofu, and it does not apply the plan. It evaluates the JSON you give it.
+`ipso check plan` does not run Terraform or OpenTofu, and it does not apply the plan. It evaluates the JSON you give it. It doesn't see a bucket that someone makes public by hand in the cloud console.
 
 ## Next
 

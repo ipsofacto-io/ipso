@@ -1,15 +1,17 @@
 ---
 title: "Spacelift, env0, and Scalr"
-description: "Spacelift, env0, and Scalr run Terraform or OpenTofu on their own workers and let you run commands around each phase. A hook runs ipso check plan on the worker, against the run's"
+description: "Stop a Terraform or OpenTofu run on Spacelift, env0 or Scalr when its plan breaks a decision. The check runs on the platform's own worker."
 ---
 
 ## Context
 
-Spacelift, env0, and Scalr run Terraform or OpenTofu on their own workers and let you run commands around each phase. A hook runs `ipso check plan` on the worker, against the run's own plan, and a non-zero exit stops the run.
+Kate, a platform engineer in an online shop, checks every Terraform plan in CI before a merge. Terraform itself doesn't run there. It runs on a platform such as Spacelift, env0 or Scalr, on the platform's own workers. On Thursday Tom, a backend developer, starts a run there directly, to test a service from home. It opens an endpoint to the internet.
 
 ## Problem
 
-There is no webhook and no ipso service. If the CLI is missing on the worker, or the run can edit the decision, the block does not hold.
+Kate's check never sees that plan. It only runs on pull requests, and this change didn't come from one. The run finishes green and the endpoint is public.
+
+Adding a hook on the platform helps only if it can hold. There is no webhook and no ipso service, so if the CLI is missing on the worker, or the run can edit the decision, the block does not hold.
 
 ## Before you start
 
@@ -17,9 +19,47 @@ Bake `ipso` into the runner image. There is no token. The plan stays on the work
 
 ## Solution
 
-Spacelift, env0, and Scalr run Terraform or OpenTofu on their own workers and let you run commands around each phase. A hook runs `ipso check plan` on the worker, against the run's own plan, and a non-zero exit stops the run. There is no webhook, no ipso service, and no token, so the plan stays on the worker.
+Spacelift, env0, and Scalr let you run commands around each phase of a run. A hook runs `ipso check plan` on the worker, against the run's own plan, and a non-zero exit stops the run. There is no webhook, no ipso service, and no token, so the plan stays on the worker.
 
 > Validation status: the Scalr hook ran on Scalr on 2026-11-02, and a blocking violation stopped the apply, as [Validation on Scalr](#validation-on-scalr) records. The Spacelift and env0 hooks have not run on their platforms. [`ipsofacto-io/examples`](https://github.com/ipsofacto-io/examples/tree/main/platforms) runs the exact hook commands on a real Terraform plan and checks their exit codes, and the vendor column in each section says what the vendor documents. Validate on a test stack before you rely on the block, as the last section describes.
+
+### 1. Kate: run the check where the plan is
+
+Before touching the platform, Kate tries the commands of the hook on Tom's plan:
+
+```sh run exit=1
+ipso check && ipso compile && ipso check plan plan.json
+```
+
+```text output
+docs/decisions/endpoint-owner.md: ok
+docs/decisions/private-endpoints.md: ok
+docs/decisions/endpoint-owner.md: checks[0] (opa): compiled 1 artifact
+docs/decisions/private-endpoints.md: checks[0] (opa): compiled 1 artifact
+private-endpoints: checks[0] (block): terraform_data.endpoint: service endpoints stay private
+endpoint-owner: checks[0] (warn): pass
+```
+
+The command exits `1`. On the platform, that's what stops the run before the apply.
+
+### 2. Kate: make sure that a warning doesn't stop it
+
+Tom makes the endpoint private again and forgets to name its owner. The team decided that this only warns:
+
+```sh run
+ipso check plan warn-plan.json
+```
+
+```text output
+private-endpoints: checks[0] (block): pass
+endpoint-owner: checks[0] (warn): terraform_data.endpoint: service endpoints name an owning team
+```
+
+The exit code is `0`, so the run goes on, with the warning in its log.
+
+### 3. Kate: add the hook to the platform
+
+Kate reads what every platform needs, then follows the section for the one the shop uses: [Spacelift](#spacelift), [env0](#env0) or [Scalr](#scalr). The last step is a [run on a test stack](#validate-it-on-a-test-stack).
 
 ### What every platform needs
 
@@ -142,4 +182,4 @@ An install inside a hook can be lost between phases. The vendor column in each s
 
 ## Next
 
-What every platform needs, and how to validate on a test stack, is under those headings.
+Go through [what every platform needs](#what-every-platform-needs), then [validate it on a test stack](#validate-it-on-a-test-stack). To check pull requests with Atlantis instead, see [atlantis.md](/how-to/cli/atlantis).

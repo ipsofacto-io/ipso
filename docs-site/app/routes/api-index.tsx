@@ -1,5 +1,7 @@
 import { findNeighbour } from "fumadocs-core/page-tree";
 
+import { caseToc, pageCases } from "../components/use-case/pages";
+import { PageCaseIntro } from "../components/use-case/UseCase";
 import { pageLinks, socialMeta } from "../discovery";
 import reference from "../generated/openapi.json";
 import { ApiOperationList } from "../openapi/ApiReference";
@@ -26,7 +28,7 @@ export function meta() {
 export default function ApiIndex({ loaderData }: { loaderData: ReturnType<typeof loader> }) {
   const { groups, operations } = loaderData;
   const neighbours = findNeighbour(source.pageTree, "/reference/api");
-  const toc: TocItem[] = [...groups.map((group) => ({ title: group.title, url: `#${group.id}`, depth: 2 })), { title: "License", url: "#license", depth: 2 }];
+  const toc: TocItem[] = [...caseToc("/reference/api"), ...groups.map((group) => ({ title: group.title, url: `#${group.id}`, depth: 2 })), { title: "License", url: "#license", depth: 2 }];
   return (
     <DocsShell
       title="Control plane API"
@@ -37,6 +39,7 @@ export default function ApiIndex({ loaderData }: { loaderData: ReturnType<typeof
       previous={neighbours.previous && typeof neighbours.previous.name === "string" ? { name: neighbours.previous.name, url: neighbours.previous.url } : undefined}
       next={neighbours.next && typeof neighbours.next.name === "string" ? { name: neighbours.next.name, url: neighbours.next.url } : undefined}
     >
+      <PageCaseIntro {...pageCases["/reference/api"]!} />
       <ApiOperationList groups={groups} operations={operations} />
       <ServerLicense />
     </DocsShell>

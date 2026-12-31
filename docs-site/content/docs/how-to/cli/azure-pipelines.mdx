@@ -1,27 +1,55 @@
 ---
 title: "Azure Pipelines"
-description: "The task in packaging/azure-pipelines runs one ipso check on a Linux or macOS agent. It runs in your agent and calls no ipso service."
+description: "Run one ipso check in Azure Pipelines and publish the report, also when the check fails."
 ---
 
 ## Context
 
-The task in [`packaging/azure-pipelines`](https://github.com/ipsofacto-io/ipso/tree/main/packaging/azure-pipelines) runs one ipso check on a Linux or macOS agent. It runs in your agent and calls no ipso service.
+Tom, a backend developer in an online shop, changes a storage bucket for invoices, and the Azure Pipelines job turns red. That's correct: the plan breaks a decision. Sarah, a security engineer, opens the run to see which one, for the monthly review.
 
 ## Problem
 
-The check has to fail the job when a decision fails, and the SARIF file still has to be published. The task holds no PAT and no `System.AccessToken`.
+There's nothing to open. The job failed, so it never reached the step that publishes the report. Sarah has to read the log and copy the line by hand. The check has to fail the job when a decision fails, and the SARIF file still has to be published. And the task that does it shouldn't need a token to the shop's Azure DevOps.
 
 ## Before you start
 
-Windows agents are refused. Publishing the extension to the Marketplace is a manual step. Until that upload exists, a pipeline cannot reference `IpsoCheck@1`.
+The task in [`packaging/azure-pipelines`](https://github.com/ipsofacto-io/ipso/tree/main/packaging/azure-pipelines) runs one ipso check on a Linux or macOS agent. Windows agents are refused.
+
+Publishing the extension to the Marketplace is a manual step. Until that upload exists, a pipeline cannot reference `IpsoCheck@1`.
 
 ## Solution
 
-The task in [`packaging/azure-pipelines`](https://github.com/ipsofacto-io/ipso/tree/main/packaging/azure-pipelines) runs one ipso check on a Linux or macOS agent. It writes the SARIF file and the verdict report under the agent temp directory, and the pipeline publishes that directory. It runs in your agent and calls no ipso service. It holds no PAT and no `System.AccessToken`.
+The task checks and writes the files. A separate step publishes them, also when the check failed. The task runs in your agent and calls no ipso service. It holds no PAT and no `System.AccessToken`.
 
-Windows agents are refused. The task installs ipso 0.8.0 only, after the sha256 in [`task/checksums.txt`](https://github.com/ipsofacto-io/ipso/blob/main/packaging/azure-pipelines/task/checksums.txt) matches the archive. `cli-path` skips that install for a binary you already placed on the agent, and that binary is not hashed.
+### 1. Kate: see what the task will do
 
-Publishing the extension to the Marketplace is a manual step. Until that upload exists, a pipeline cannot reference `IpsoCheck@1`.
+Kate, a platform engineer, runs the same commands on Tom's plan:
+
+```bash run exit=1
+ipso check
+ipso compile
+ipso check plan plan.json --report report.json --sarif ipso.sarif
+```
+
+```text output
+docs/decisions/no-public-s3-acl.md: ok
+docs/decisions/no-public-s3-acl.md: checks[0] (opa): compiled 2 artifacts
+no-public-s3-acl: checks[0] (block): aws_s3_bucket.invoices: aws_s3_bucket_acl.invoices acl must not be public-read
+```
+
+The exit code is `1`, and both files have been written before that.
+
+### 2. Kate: publish on failure too
+
+The publish step has `condition: succeededOrFailed()`. That one line is the difference between Sarah's empty run and a run with a report. Kate copies the [example pipeline](#example-pipeline), which has it.
+
+### 3. Sarah: open the report
+
+The job is still red. The `ipso-evidence` artifact is attached to the run, with the SARIF file and the verdict report.
+
+### What the task does
+
+It writes the SARIF file and the verdict report under the agent temp directory, and the pipeline publishes that directory. The task installs ipso 0.8.0 only, after the sha256 in [`task/checksums.txt`](https://github.com/ipsofacto-io/ipso/blob/main/packaging/azure-pipelines/task/checksums.txt) matches the archive. `cli-path` skips that install for a binary you already placed on the agent, and that binary is not hashed.
 
 ### Example pipeline
 
@@ -95,4 +123,4 @@ The task installs ipso 0.8.0 only, after the checksum matches. `cli-path` skips 
 
 ## Next
 
-The example pipeline is under Example pipeline. GitHub Actions is [github-action.md](/how-to/cli/github-action).
+The example pipeline is under [Example pipeline](#example-pipeline). GitHub Actions is [github-action.md](/how-to/cli/github-action).

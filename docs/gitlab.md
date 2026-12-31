@@ -2,27 +2,57 @@
 
 ## Context
 
-The component in [`packaging/gitlab`](../packaging/gitlab) runs one ipso check on a Linux or macOS runner. It runs in your runner and calls no ipso service.
+It's Friday evening. Tom, a backend developer in an online shop, has a merge request that adds a bucket for invoices. The job that checks the plan is red. GitLab still shows the Merge button, everyone else has gone home, and Tom presses it.
 
 ## Problem
 
-A merge request can merge while a decision fails, unless the pipeline is required and the job exits non-zero. The component does not change that project setting.
+On Monday Sarah finds a public bucket full of invoices, and a red job that nobody read. A merge request can merge while a decision fails, unless the pipeline is required and the job exits non-zero. The component does not change that project setting.
 
 ## Before you start
 
-Publishing the component to the CI/CD Catalog is a manual step. Until that release exists, a pipeline cannot include it. Windows runners are refused.
+The component in [`packaging/gitlab`](../packaging/gitlab) runs one ipso check on a Linux or macOS runner. Windows runners are refused.
+
+Publishing the component to the CI/CD Catalog is a manual step. Until that release exists, a pipeline cannot include it.
 
 ## Solution
 
-The component in [`packaging/gitlab`](../packaging/gitlab) runs one ipso check on a Linux or macOS runner. A failed check exits non-zero. A project that requires a successful pipeline then blocks the merge request. The component does not change that project setting. It writes `ipso-evidence/report.json`, `ipso-evidence/ipso.sarif`, and `ipso-evidence/gl-code-quality.json`. GitLab shows the Code Quality report on the merge request Reports tab, including when the job fails. Inline annotations on the diff are a GitLab Ultimate feature of that same report. The component does not set `artifacts:reports:sarif`, because GitLab ingests those findings only after a successful job.
+The component runs the check in your runner and calls no ipso service. A failed check exits non-zero. A project that requires a successful pipeline then blocks the merge request. And because the findings are on the merge request itself, Tom sees them before the button.
 
-It runs in your runner and calls no ipso service. It unsets the job token, the clone URL that embeds that token, `DOCKER_AUTH_CONFIG`, and the registry, dependency-proxy, and deploy passwords before it downloads ipso or runs a check. Before ipso runs, it removes userinfo from every http and https URL in `.git/config` and in each submodule config under `.git/modules`, it removes http extraheader lines, it removes a symlink at `ipso-evidence` without following it, and it refuses a symlink at those config files. Windows runners are refused. The component installs ipso 0.8.0 only, after the sha256 in [`checksums.txt`](../packaging/gitlab/checksums.txt) matches the archive. `cli-path` skips that install for a binary you already placed on the runner, and that binary is not hashed.
+### 1. Kate: see what the job will print
 
-Publishing the component to the CI/CD Catalog is a manual step. Until that release exists, a pipeline cannot include it. The example below uses the path and version of that release.
+Kate, a platform engineer, runs the job's three commands on Tom's plan:
+
+```bash run exit=1
+ipso check
+ipso compile
+ipso check plan plan.json
+```
+
+```text output
+docs/decisions/no-public-s3-acl.md: ok
+docs/decisions/no-public-s3-acl.md: checks[0] (opa): compiled 2 artifacts
+no-public-s3-acl: checks[0] (block): aws_s3_bucket.invoices: aws_s3_bucket_acl.invoices acl must not be public-read
+```
+
+The exit code is `1`, and in the pipeline it fails the job.
+
+### 2. Kate: require the pipeline
+
+This is the part that would have stopped Friday's merge. In the project settings Kate makes a successful pipeline a condition for merging. The component can't do that for the project.
+
+### 3. Kate: include the component
+
+Kate adds the [example pipeline](#example-pipeline) with the plan of the project. It hasn't been run on GitLab yet, so Kate tries it on a merge request that should fail before anyone relies on it.
+
+### What the component does
+
+It writes `ipso-evidence/report.json`, `ipso-evidence/ipso.sarif`, and `ipso-evidence/gl-code-quality.json`. GitLab shows the Code Quality report on the merge request Reports tab, including when the job fails. Inline annotations on the diff are a GitLab Ultimate feature of that same report. The component does not set `artifacts:reports:sarif`, because GitLab ingests those findings only after a successful job.
+
+It unsets the job token, the clone URL that embeds that token, `DOCKER_AUTH_CONFIG`, and the registry, dependency-proxy, and deploy passwords before it downloads ipso or runs a check. Before ipso runs, it removes userinfo from every http and https URL in `.git/config` and in each submodule config under `.git/modules`, it removes http extraheader lines, it removes a symlink at `ipso-evidence` without following it, and it refuses a symlink at those config files. The component installs ipso 0.8.0 only, after the sha256 in [`checksums.txt`](../packaging/gitlab/checksums.txt) matches the archive. `cli-path` skips that install for a binary you already placed on the runner, and that binary is not hashed.
 
 ### Example pipeline
 
-This job checks a plan that breaks a blocking decision, so the job fails. The Code Quality report is still published. The [`ipsofacto-io/examples` GitLab sample](https://github.com/ipsofacto-io/examples/tree/main/gitlab) has the same pipeline. It has not been run on GitLab. `ci / gitlab` in this repository proves the exit code and the files.
+The example uses the path and version of the Catalog release. This job checks a plan that breaks a blocking decision, so the job fails. The Code Quality report is still published. The [`ipsofacto-io/examples` GitLab sample](https://github.com/ipsofacto-io/examples/tree/main/gitlab) has the same pipeline. It has not been run on GitLab. `ci / gitlab` in this repository proves the exit code and the files.
 
 ```yaml
 workflow:
@@ -65,4 +95,4 @@ The component installs ipso 0.8.0 only, after the checksum matches. `cli-path` s
 
 ## Next
 
-The example pipeline and the inputs are under Example pipeline. A GitHub Actions job is [github-action.md](github-action.md).
+The example pipeline and the inputs are under [Example pipeline](#example-pipeline). A GitHub Actions job is [github-action.md](github-action.md).

@@ -1,13 +1,17 @@
 ---
 title: "Model checks"
-description: "Some decisions don't fit a rule: nobody can list every internal name to keep out of customer messages. A check with engine: llm asks a model to judge the input instead."
+description: "Ask a model to judge text that no rule can describe. A rejection counts only if the model quotes words that are in the input."
 ---
 
 ## Context
 
-Some decisions don't fit a rule: nobody can list every internal name to keep out of customer messages. A check with `engine: llm` asks a model to judge the input instead.
+A customer of an online shop asks for a refund and gets this message: “ledger-db-2 timed out”. The customer writes to support, and support forwards it to Emma, a payments developer. The message helped nobody, and it told a stranger what the shop calls its ledger database.
+
+The team decides that messages to customers never name an internal system.
 
 ## Problem
+
+Emma can't write a rule for that. Nobody can list every internal name, and a list of forbidden words misses the one that somebody adds next week. A check with `engine: llm` asks a model to judge the input instead.
 
 A model can judge text that no pattern describes. It can also word its answer differently from one run to the next, miss a violation or reject a correct message. Before it can stop a change, the team needs to know what it rejected, which model answered and where the input went.
 
@@ -19,9 +23,11 @@ You need ipso 0.8.1 or later and a model: on your own machine, behind an endpoin
 
 ## Solution
 
+ipso sends the input and your question to a model, and counts a rejection only if the model quotes words that are in the input. Emma writes the decision and the question, runs the check, and corrects the question when the model gets it wrong.
+
 ### Write the decision
 
-The record looks like any other. Its check points to the file that holds the question for the model.
+Emma writes the record like any other. Its check points to the file that holds the question for the model.
 
 ```markdown
 ---
@@ -78,7 +84,7 @@ A model reads the message file and must quote the words it rejects.
 
 ### Write the question
 
-Save this file as `.ipso/checks/customer-messages.llm.json`:
+The question says what to reject and what's fine. Emma saves this file as `.ipso/checks/customer-messages.llm.json`:
 
 ```json
 {
@@ -111,14 +117,14 @@ The examples are sent with the question to show the model what you mean. ipso do
 
 ### Run it
 
-Save the messages to check as `messages.txt`:
+The shop keeps its messages in a file, `messages.txt`. The second line is the one the customer got:
 
 ```text
 refund.pending: Your refund is on its way. It can take up to five days.
 refund.failed: ledger-db-2 timed out
 ```
 
-Start a model server that supports the chat completions API. This example uses [llama.cpp](https://github.com/ggml-org/llama.cpp) and listens only on your machine:
+Emma starts a model server that supports the chat completions API. This example uses [llama.cpp](https://github.com/ggml-org/llama.cpp) and listens only on your machine:
 
 ```bash
 llama-server --host 127.0.0.1 --port 8080 --model Ministral-3-3B-Instruct-2512-Q4_K_M.gguf --alias ministral-3-3b-instruct-2512
@@ -138,7 +144,7 @@ customer-messages-hide-internals: checks[0] (block): Message contains an interna
   [AI-generated] customer-messages-hide-internals#0 model=ministral-3-3b-instruct-2512 prompt=llm-check-v1
 ```
 
-Change the second line to `refund.failed: Try again in a few minutes` and the command exits `0`:
+Emma changes the second line to `refund.failed: Try again in a few minutes`, and the command exits `0`:
 
 ```text
 customer-messages-hide-internals: checks[0] (block): pass
@@ -159,13 +165,13 @@ In all three cases ipso sends the question as you wrote it, the examples and the
 
 ### Run it in CI
 
-Run the same command in a CI job and keep the key in the CI secret store. A rejection stops a merge only if the repository requires that job to pass.
+On Emma's laptop the check helps Emma. To cover everyone who edits the messages, run the same command in a CI job and keep the key in the CI secret store. A rejection stops a merge only if the repository requires that job to pass.
 
 Agent hooks don't run model checks, because they make no network calls. `ipso rules generate` still gives agents the text of the decision before they write, unless the record is tagged `sensitive`.
 
 ### When the model gets it wrong
 
-Without the last sentence of the rubric, the same model rejected this correct message five times out of five:
+The last sentence of the rubric wasn't there at first. Without it, the same model rejected this correct message five times out of five:
 
 ```text
 Something went wrong on our side, error 5031. Try again later.
