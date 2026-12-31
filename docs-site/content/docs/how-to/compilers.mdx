@@ -5,11 +5,11 @@ description: "Extend checks with built-in templates and the engine compilers the
 
 ## Context
 
-A check is an Engineering Decision Record plus an engine the CLI already knows how to run. The binary compiles the record into that engine's input.
+Kate, a platform engineer in an online shop, reviews three changes before lunch: a bucket in a Terraform plan, an import between two TypeScript services, and a pod in a Helm chart. The team has a decision about each one.
 
 ## Problem
 
-A new policy language, or a scaffold command that emits a plugin, would be a second way to write the same check. The CLI does not ship that command.
+No single tool reads all three. Kate has to know which engine reads which file, how each one wants its rules written, and what its result looks like. A policy language of ipso's own would only be one more to learn, and a second way to write the same check.
 
 ## Before you start
 
@@ -17,11 +17,37 @@ A new policy language, or a scaffold command that emits a plugin, would be a sec
 
 ## Solution
 
-Run `ipso check` to validate the EDRs without running an engine. Then run `ipso compile` to prepare checks from the decisions in force and their rules. The compiler writes the engine inputs to `.ipso/build/`. Only `ipso check <engine>` uses those inputs to evaluate your code, template or plan.
+A check is a decision plus an engine the CLI already knows how to run. The decision names the engine, and ipso turns it into the file that this engine reads. Kate runs the same two steps for all three.
+
+### 1. Kate: name the engine in each decision
+
+| What Kate checks | In the decision | Checked with |
+| --- | --- | --- |
+| The bucket in the Terraform plan | `engine: opa`, `target: terraform-plan` | `ipso check plan plan.json` |
+| The import between two services | `engine: depcruise` | `ipso check depcruise services` |
+| The pod in the Helm chart | `engine: kyverno` | `ipso check kyverno rendered/api` |
+
+### 2. Kate: compile them all at once
+
+```bash run
+ipso check
+ipso compile
+```
+
+```text output
+docs/decisions/no-public-s3-acl.md: ok
+docs/decisions/pods-run-as-non-root.md: ok
+docs/decisions/service-import-boundaries.md: ok
+docs/decisions/no-public-s3-acl.md: checks[0] (opa): compiled 2 artifacts
+docs/decisions/pods-run-as-non-root.md: checks[0] (kyverno): compiled 1 artifact
+docs/decisions/service-import-boundaries.md: checks[0] (depcruise): compiled 1 artifact
+```
+
+One line for each decision, with the engine in brackets. `ipso check` validated the EDRs without running an engine. `ipso compile` prepared checks from the decisions in force and their rules, and wrote the engine inputs to `.ipso/build/`. Only `ipso check <engine>` uses those inputs to evaluate your code, template or plan.
 
 <CompilerFigure />
 
-Choose the compiler for your input:
+### 3. Kate: open the guide for each engine
 
 - Built-in Terraform and OpenTofu templates: [Terraform plan templates](/how-to/cli/templates) ([Terraform example](https://github.com/ipsofacto-io/examples/tree/main/terraform))
 - Semgrep templates and `ipso check semgrep`: [Semgrep templates](/how-to/cli/semgrep-templates) ([TypeScript example](https://github.com/ipsofacto-io/examples/tree/main/typescript), [JVM example](https://github.com/ipsofacto-io/examples/tree/main/jvm))
@@ -32,11 +58,11 @@ Choose the compiler for your input:
 
 ## Check the result
 
-The matching `ipso check <engine>` command exits `0` when it finishes without an error or a blocking violation.
+The matching `ipso check <engine>` command exits `0` when it finishes without an error or a blocking violation. Whatever the engine, the result has the same form: decision, resource or file, reason.
 
 ## Limits
 
-There is no plugin scaffold. An engine that is not in the list above is not a compiler this CLI runs.
+There is no plugin scaffold, and no command that emits a plugin. An engine that is not in the list above, or in the CLI reference, is not a compiler this CLI runs.
 
 ## Next
 

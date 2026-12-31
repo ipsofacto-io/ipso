@@ -1,3 +1,4 @@
+import { USE_CASE_ID, USE_CASE_TITLE } from "../components/use-case/model";
 import { pageLinks, socialMeta } from "../discovery";
 import reference from "../generated/openapi.json";
 import { ApiOperationDetail } from "../openapi/ApiReference";
@@ -8,6 +9,8 @@ import { DocsShell, type TocItem } from "../shell/DocsShell";
 import { source } from "../source";
 
 const toc: TocItem[] = [
+  { title: USE_CASE_TITLE, url: `#${USE_CASE_ID}`, depth: 2 },
+  { title: "What the call does", url: "#call", depth: 2 },
   { title: "Auth and role", url: "#auth", depth: 2 },
   { title: "Parameters", url: "#parameters", depth: 2 },
   { title: "Body", url: "#body", depth: 2 },

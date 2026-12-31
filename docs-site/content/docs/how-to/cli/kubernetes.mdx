@@ -1,15 +1,15 @@
 ---
 title: "Kubernetes, Helm, and Kustomize"
-description: "ipso check kyverno and ipso check gatekeeper read plain manifests. ipso render turns a Helm chart or a Kustomize directory into one, so the same compiled checks cover what those"
+description: "Render a Helm chart or a Kustomize overlay without a cluster and check the manifests with Kyverno or Gatekeeper."
 ---
 
 ## Context
 
-`ipso check kyverno` and `ipso check gatekeeper` read plain manifests. `ipso render` turns a Helm chart or a Kustomize directory into one, so the same compiled checks cover what those tools would deploy.
+Emma, a payments developer in an online shop, deploys the API with a Helm chart. Last month someone set `runAsNonRoot` to `false` in the production values, to debug a crash, and never set it back. Today Emma opens a pull request for a new image version. The chart's template looks fine, and it says <code>{"runAsNonRoot: {{ .Values.runAsNonRoot }}"}</code>.
 
 ## Problem
 
-A chart and an overlay are not the manifests a policy sees unless something renders them. Rendering against a cluster would need credentials this check must not have.
+The reviewer reads the template and the template is right. The container that goes to production runs as root anyway, because the value comes from another file. A chart and an overlay are not the manifests a policy sees unless something renders them. And rendering against a cluster would need credentials this check must not have.
 
 ## Before you start
 
@@ -17,18 +17,53 @@ Rendering needs no cluster, no kubeconfig, and no network. The tools on `PATH` m
 
 ## Solution
 
-`ipso check kyverno` and `ipso check gatekeeper` read plain manifests. `ipso render` turns a Helm chart or a Kustomize directory into one, so the same compiled checks cover what those tools would deploy. Rendering needs no cluster, no kubeconfig, and no network.
+`ipso render` turns a Helm chart or a Kustomize directory into plain manifests, and `ipso check kyverno` and `ipso check gatekeeper` read those. So the same compiled checks cover what those tools would deploy. Rendering needs no cluster, no kubeconfig, and no network.
+
+The shop has two decisions about pods: they run as non-root, checked with Kyverno, and they name an owner, checked with Gatekeeper. The output on this page comes from a run with the tools in [the table below](#what-you-need-on-path).
+
+### 1. Emma: render the chart with the production values
 
 ```bash
 ipso compile
 ipso render helm charts/api --values charts/api/values-prod.yaml --out rendered/api
+```
+
+```text
+docs/decisions/0001-run-as-non-root.md: checks[0] (kyverno): compiled 1 artifact
+docs/decisions/0002-require-owner-label.md: checks[0] (opa): compiled 2 artifacts
+wrote rendered/api/manifests.yaml: 1 document
+```
+
+`rendered/api/manifests.yaml` is what Helm would deploy. The line that looked fine in the template now says `runAsNonRoot: false`.
+
+### 2. Emma: check what was rendered
+
+```bash
 ipso check kyverno rendered/api
 ```
+
+```text
+run-as-non-root: checks[0] (block): default/Pod/ipso-api: runAsNonRoot must be true
+```
+
+The command exits `1`. It names the decision, the pod and the reason. Emma sets the value back to `true`, renders again, and the check passes:
+
+```text
+run-as-non-root: checks[0] (block): pass
+```
+
+### 3. Kate: do the same with Kustomize
+
+Kate, a platform engineer, deploys another service with Kustomize. Only the render command changes:
 
 ```bash
 ipso compile
 ipso render kustomize deploy/overlays/prod --out rendered/prod
 ipso check gatekeeper rendered/prod
+```
+
+```text
+require-owner-label: checks[0] (block): pass
 ```
 
 The [`ipsofacto-io/examples` Kubernetes sample](https://github.com/ipsofacto-io/examples/tree/main/kubernetes) runs both on every pull request, with a passing chart and overlay plus failing variants for Kyverno and Gatekeeper.
@@ -83,6 +118,8 @@ A render prints where it wrote and how many documents it holds. The check that r
 
 The tool starts with an empty `PATH` and no inherited secrets. That is a limit on what the tools are asked to do, not an operating system sandbox. `lookup` in a Helm template finds nothing. Render with values that hold no secrets.
 
+ipso checks the manifests, not the cluster. If someone changes a pod with `kubectl`, you need an admission controller to stop it.
+
 ## Next
 
-[`ipsofacto-io/examples`](https://github.com/ipsofacto-io/examples/tree/main/kubernetes) runs both on every pull request.
+[`ipsofacto-io/examples`](https://github.com/ipsofacto-io/examples/tree/main/kubernetes) runs both on every pull request. To add the render and the check to a pipeline, see [github-action.md](/how-to/cli/github-action).

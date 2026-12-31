@@ -2,23 +2,77 @@
 
 ## Context
 
-`ipso deliver` brings a check that a person accepted in a control plane into a repository, so the check is part of what `ipso compile` builds.
+On Monday James, a staff engineer in an online shop, reviews a check that the control plane suggested for the decision against public buckets, and approves it. On Thursday Tom, a backend developer, merges a public bucket for invoices. CI was green.
 
 ## Problem
 
-An accepted check that stays only in the control plane is not what `ipso compile` builds on the next run in the repository.
+James approved the check in the control plane. CI builds its checks from the decision files in the repository, and nobody changed those. An accepted check that stays only in the control plane is not what `ipso compile` builds on the next run in the repository. CI doesn't warn about it either, because a decision with no check has nothing to fail.
 
 ## Before you start
 
-A CLI session from `ipso login`, or `IPSO_TOKEN`, can fetch the first page. A file or `-` needs no connection and no credential. The read is `GET /v1/accepted-checks`, 50 checks a page, at most 100.
+A CLI session from `ipso login`, or `IPSO_TOKEN`, can fetch the first page of accepted checks. A file or `-` needs no connection and no credential. The read is `GET /v1/accepted-checks`, 50 checks a page, at most 100.
 
 ## Solution
 
-Approval does not change your checkout. Run `ipso deliver` with an exported file, standard input or `--repo`. Only `--repo` makes the CLI contact the control plane.
+`ipso deliver` brings a check that a person accepted in a control plane into a repository, so the check is part of what `ipso compile` builds. Run it with an exported file, standard input or `--repo`. Only `--repo` makes the CLI contact the control plane.
 
 ![A file or a server response feeds ipso deliver. It updates the matching EDR and writes rule files when needed. A separate compile step builds the checks.](diagrams/deliver.svg)
 
-Review the change in Git. A built-in template needs only an EDR entry. A delivered Rego or model check also needs its rule file. Run `ipso compile` to prepare the updated checks in `.ipso/build/`.
+### 1. Kate: see why CI was green
+
+Kate, a platform engineer, runs the same commands as CI on Tom's plan:
+
+```bash run
+ipso compile
+ipso check plan plan.json
+```
+
+```text output
+no checks selected
+```
+
+The decision says `checks: []`, so there was nothing to compile and nothing to check.
+
+### 2. Kate: deliver the approved check
+
+Kate has the accepted checks of the repository in a file. With `ipso deliver --repo acme/shop` the command would fetch them itself.
+
+```bash run
+ipso deliver accepted-checks.json
+```
+
+```text output
+docs/decisions/no-public-s3-acl.md: added check 0194f2a0-7b1c-7d3e-8a4f-1b2c3d4e5f60 (ipso:aws/s3-no-public-acl)
+```
+
+It added three lines to the decision:
+
+```bash run
+sed -n '/^checks/,/ref:/p' docs/decisions/no-public-s3-acl.md
+```
+
+```yaml output
+checks:
+  - engine: opa
+    target: terraform-plan
+    ref: ipso:aws/s3-no-public-acl
+```
+
+A built-in template needs only this entry. A delivered Rego or model check also needs its rule file.
+
+### 3. Kate: compile and check again
+
+```bash run exit=1
+ipso compile
+ipso check plan plan.json
+```
+
+```text output
+docs/decisions/no-public-s3-acl.md: checks[0] (opa): compiled 2 artifacts
+no-public-s3-acl: checks[0] (block): aws_s3_bucket.invoices: aws_s3_bucket_acl.invoices acl must not be public-read
+```
+
+Now the bucket fails. Kate opens a pull request with the changed decision file, so the team can [review it](#review) in Git. From the next run on, CI has the check that James approved on Monday.
 
 ### Use
 
@@ -91,12 +145,12 @@ A delivered Rego file is code from model output that a person accepted in the co
 
 ## Check the result
 
-Delivery is repeatable. `ipso compile` after a deliver builds the checks that were written. What it reports and skips is under What it reports and skips.
+`git diff` shows the new entry, and `ipso compile` prints one line for it. Delivery is repeatable: a second run says that the check `is already delivered` and changes nothing. What it holds back is under [What it reports and skips](#what-it-reports-and-skips).
 
 ## Limits
 
-What stops a deliver is under What stops it. The command does not accept a check. A person accepted it in the control plane first.
+What stops a deliver is under [What stops it](#what-stops-it). The command does not accept a check. A person accepted it in the control plane first. Approval alone does not change your checkout, so somebody has to run the command and merge the result.
 
 ## Next
 
-Review is the last part of the solution. Run `ipso compile` after the files change.
+Read [Review](#review) before you merge a delivered rule file. The templates a check can name are in [templates.md](templates.md) and [semgrep-templates.md](semgrep-templates.md).

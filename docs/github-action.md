@@ -2,19 +2,56 @@
 
 ## Context
 
-[`ipsofacto-io/ipso-action`](https://github.com/ipsofacto-io/ipso-action) runs one ipso check in a GitHub Actions job, uploads its SARIF file to code scanning, and keeps the SARIF file and the verdict report as a workflow artifact.
+Tom, a backend developer in an online shop, opens a pull request with a public bucket for invoices. The check in CI fails, as it should. Sarah, a security engineer, wants to see what it found: today on the pull request, and next month in a report.
 
 ## Problem
 
-A pull request needs the check on the runner, with the SARIF file still uploaded when the check fails, and with no call to an ipso service.
+The job stops at the first error. The findings are in a log that only Tom opens, the upload step after it never ran, and in a few months the log is gone. Making the check pass so that the upload runs would be worse. A pull request needs the check on the runner, with the SARIF file still uploaded when the check fails, and with no call to an ipso service.
 
 ## Before you start
 
-The action runs in your runner. The example workflow is the starting point. The [`ipsofacto-io/examples` workflow](https://github.com/ipsofacto-io/examples/blob/main/.github/workflows/ipso.yml) runs the same job against the [Terraform example](https://github.com/ipsofacto-io/examples/tree/main/terraform).
+The action runs in your runner. The [example workflow](#example-workflow) is the starting point. The [`ipsofacto-io/examples` workflow](https://github.com/ipsofacto-io/examples/blob/main/.github/workflows/ipso.yml) runs the same job against the [Terraform example](https://github.com/ipsofacto-io/examples/tree/main/terraform).
 
 ## Solution
 
-[`ipsofacto-io/ipso-action`](https://github.com/ipsofacto-io/ipso-action) runs one ipso check in a GitHub Actions job, uploads its SARIF file to code scanning, and keeps the SARIF file and the verdict report as a workflow artifact. It runs in your runner and calls no ipso service.
+[`ipsofacto-io/ipso-action`](https://github.com/ipsofacto-io/ipso-action) runs one ipso check in a GitHub Actions job, uploads its SARIF file to code scanning, and keeps the SARIF file and the verdict report as a workflow artifact. It does both when the check fails too, and only then fails the job. It runs in your runner and calls no ipso service.
+
+### 1. Kate: see what the job will do
+
+Kate, a platform engineer, runs the same commands as the action on Tom's plan:
+
+```bash run exit=1
+ipso check
+ipso compile
+ipso check plan plan.json --report report.json --sarif ipso.sarif
+```
+
+```text output
+docs/decisions/no-public-s3-acl.md: ok
+docs/decisions/no-public-s3-acl.md: checks[0] (opa): compiled 2 artifacts
+no-public-s3-acl: checks[0] (block): aws_s3_bucket.invoices: aws_s3_bucket_acl.invoices acl must not be public-read
+```
+
+The last command exits `1`. The two files are there anyway:
+
+```bash run
+ls report.json ipso.sarif
+```
+
+```text output
+ipso.sarif
+report.json
+```
+
+`ipso.sarif` is what GitHub shows as an alert. `report.json` holds the verdicts and the hash of the plan, for Sarah's report.
+
+### 2. Kate: add the job
+
+Kate copies the [example workflow](#example-workflow) below, pins the action to a full commit SHA and makes the job required on `main`.
+
+### 3. Sarah: read the result
+
+On Tom's pull request the job is red, and the finding is an alert under code scanning, with the name of the decision. Both files are attached to the workflow run. Tom fixes the bucket, the next run is green, and the alert closes.
 
 ### Example workflow
 
@@ -92,7 +129,7 @@ The job fails when the check exits non-zero. The SARIF file is uploaded to code 
 
 ## Limits
 
-It calls no ipso service. What a step runs, and what a fork or a private repository changes, is under What a step runs and Private repositories and forks.
+It calls no ipso service. A failed job blocks a merge only if the repository requires it. What a step runs, and what a fork or a private repository changes, is under [What a step runs](#what-a-step-runs) and [Private repositories and forks](#private-repositories-and-forks).
 
 ## Next
 

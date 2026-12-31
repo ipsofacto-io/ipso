@@ -5,21 +5,35 @@ description: "valid time and known time answer five audit questions without rewr
 
 ## Context
 
-An audit asks two different questions that look alike. What was in force on a date, and what did we know on a date. One clock cannot answer both.
+It's December, and an auditor asks Sarah, a security engineer in an online shop, about backups. Was there a rule to encrypt them on 1 April? And what did the team know when it shipped a release in June?
 
 ## Problem
 
-A later correction, a waiver, or a superseding decision changes what you know today. If that write replaces the old row, you can no longer say what was true, or what you knew, at an earlier moment.
+The two questions look alike, but one clock can't answer both. The first asks what was in force on a date. The second asks what the team knew on a date.
+
+A lot has happened since April. In June there was a waiver, and in September a new decision added log archives. If each of those replaced the old row, Sarah can only show today's rule. Nobody can say what was true, or what the team knew, at an earlier moment.
 
 ## Proposed solution
 
-A decision has a valid interval (`valid_from`, `valid_to`) and a moment it became known (`known_at`). Changing what you know today adds a fact. It does not rewrite the past row.
+Each decision has two times. Its valid interval (`valid_from`, `valid_to`) says when it applies. `known_at` says when it became known. Changing what you know today adds a fact. It does not rewrite the past row.
 
 ## How it works
 
 <TimelineScene />
 
-The scrubber uses one fixture. "Encrypt backups" is known on 2026-01-15 and valid from 2026-03-01. A waiver for June 2026 is recorded on 2026-06-01. A superseding decision is known on 2026-09-01. Pick the day you ask about (`valid_at`) and the day whose record you read (`known_at`). The five answers change. The past facts do not.
+These are the facts in Sarah's register:
+
+| What was recorded | Known on | In force |
+| --- | --- | --- |
+| Decision “Encrypt backups” | 15 January 2026 | From 1 March 2026 |
+| A waiver for June | 1 June 2026 | 1 to 30 June 2026 |
+| A decision that replaces the first one and adds log archives | 1 September 2026 | From 1 September 2026 |
+
+For April, Sarah asks what was in force on 1 April. The answer is “Encrypt backups”, and it's the same whether Sarah reads the record of June or the one of December.
+
+For the June release the answer has two parts. On 15 June the decision was in force and waived, and the team knew about the waiver, because it was recorded on 1 June. It didn't know about log archives. That came in September, and nothing in the record suggests otherwise.
+
+Try both in the scrubber. Pick the day you ask about (`valid_at`) and the day whose record you read (`known_at`). The five answers change. The past facts do not.
 
 <BitemporalScrubber />
 

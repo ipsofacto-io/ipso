@@ -166,12 +166,16 @@ describe("OpenAPI model", () => {
     expect(() => operationsFrom(copy)).toThrow(/duplicate operationId/);
   });
 
+  it("shows the start of a hybrid age key", () => {
+    const spec = parse(readFileSync("content/synced/ipso-server/api/openapi.yaml", "utf8")) as unknown;
+    expect(operationsFrom(spec).find((item) => item.operationId === "start_export")?.curl).toContain('"recipient":"age1pq1..."');
+  });
+
   it("samples values the control plane accepts", () => {
     const spec = parse(readFileSync("content/synced/ipso-server/api/openapi.yaml", "utf8")) as unknown;
     const live = operationsFrom(spec);
     const curl = (id: string) => live.find((item) => item.operationId === id)?.curl ?? "";
     expect(curl("audit_merges")).toContain(`sha=${"0".repeat(40)}`);
-    expect(curl("start_export")).toContain('"recipient":"age1ql3z7hjy54pw3hyww5ayyfg7zqgvc7w3j2elw8zmrj2kg5sfn9aqmcac8p"');
     expect(curl("allow_premise_host")).toContain('"host":"example.com"');
     expect(curl("register_agent_pin")).toContain("MCowBQYDK2VwAyEA");
     expect(curl("record_supersession")).toContain("00000000-0000-4000-8000-000000000001");

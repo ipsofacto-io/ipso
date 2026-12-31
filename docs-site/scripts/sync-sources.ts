@@ -27,44 +27,46 @@ interface Copy {
   from: string;
   to: string;
   mode: "doc" | "example" | "raw";
+  /** What the page is for, in search results and link previews. */
+  description?: string;
   diagram?: string;
 }
 
 const copies: Copy[] = [
-  { repo: "ipso", from: "docs/hooks.md", to: "content/docs/how-to/cli/hooks.mdx", mode: "doc" },
-  { repo: "ipso", from: "docs/platforms.md", to: "content/docs/how-to/cli/platforms.mdx", mode: "doc" },
-  { repo: "ipso", from: "docs/rules-files.md", to: "content/docs/how-to/cli/rules-files.mdx", mode: "doc" },
-  { repo: "ipso", from: "docs/github-action.md", to: "content/docs/how-to/cli/github-action.mdx", mode: "doc" },
-  { repo: "ipso", from: "docs/gitlab.md", to: "content/docs/how-to/cli/gitlab.mdx", mode: "doc" },
-  { repo: "ipso", from: "docs/azure-pipelines.md", to: "content/docs/how-to/cli/azure-pipelines.mdx", mode: "doc" },
-  { repo: "ipso", from: "docs/atlantis.md", to: "content/docs/how-to/cli/atlantis.mdx", mode: "doc" },
-  { repo: "ipso", from: "docs/kubernetes.md", to: "content/docs/how-to/cli/kubernetes.mdx", mode: "doc" },
-  { repo: "ipso", from: "docs/baseline.md", to: "content/docs/how-to/cli/baseline.mdx", mode: "doc" },
-  { repo: "ipso", from: "docs/adapters.md", to: "content/docs/how-to/cli/adapters.mdx", mode: "doc" },
-  { repo: "ipso", from: "docs/templates.md", to: "content/docs/how-to/cli/templates.mdx", mode: "doc" },
-  { repo: "ipso", from: "docs/eslint-rules.md", to: "content/docs/how-to/cli/eslint-rules.mdx", mode: "doc" },
-  { repo: "ipso", from: "docs/semgrep-templates.md", to: "content/docs/how-to/cli/semgrep-templates.mdx", mode: "doc" },
-  { repo: "ipso", from: "docs/archunit-rules.md", to: "content/docs/how-to/cli/archunit-rules.mdx", mode: "doc" },
-  { repo: "ipso", from: "docs/llm-checks.md", to: "content/docs/how-to/cli/llm-checks.mdx", mode: "doc" },
-  { repo: "ipso", from: "docs/deliver.md", to: "content/docs/how-to/cli/deliver.mdx", mode: "doc", diagram: "deliver" },
-  { repo: "ipso", from: "docs/cli-reference.md", to: "content/docs/reference/cli/cli-reference.mdx", mode: "doc" },
-  { repo: "ipso", from: "docs/mcp.md", to: "content/docs/reference/cli/mcp.mdx", mode: "doc" },
-  { repo: "ipso", from: "docs/sarif.md", to: "content/docs/reference/cli/sarif.mdx", mode: "doc" },
-  { repo: "ipso", from: "docs/security.md", to: "content/docs/reference/cli/security.mdx", mode: "doc" },
-  { repo: "ipso-server", from: "docs/install.md", to: "content/docs/how-to/server/install.mdx", mode: "doc" },
-  { repo: "ipso-server", from: "docs/local-stack.md", to: "content/docs/how-to/server/local-stack.mdx", mode: "doc" },
-  { repo: "ipso-server", from: "docs/github-app.md", to: "content/docs/how-to/server/github-app.mdx", mode: "doc", diagram: "github-app" },
-  { repo: "ipso-server", from: "docs/hcp-terraform-run-task.md", to: "content/docs/how-to/server/hcp-terraform-run-task.mdx", mode: "doc", diagram: "hcp-run-task" },
-  { repo: "ipso-server", from: "docs/login.md", to: "content/docs/how-to/server/login.mdx", mode: "doc" },
-  { repo: "ipso-server", from: "docs/architecture.md", to: "content/docs/reference/server/architecture.mdx", mode: "doc", diagram: "control-plane" },
-  { repo: "ipso-server", from: "docs/roles.md", to: "content/docs/reference/server/roles.mdx", mode: "doc" },
-  { repo: "ipso-server", from: "docs/tenants.md", to: "content/docs/reference/server/tenants.mdx", mode: "doc" },
-  { repo: "ipso-server", from: "docs/database.md", to: "content/docs/reference/server/database.mdx", mode: "doc" },
-  { repo: "ipso-server", from: "docs/audit-log.md", to: "content/docs/reference/server/audit-log.mdx", mode: "doc" },
-  { repo: "ipso-server", from: "docs/verdicts.md", to: "content/docs/reference/server/verdicts.mdx", mode: "doc" },
-  { repo: "ipso-server", from: "docs/web-app.md", to: "content/docs/reference/server/web-app.mdx", mode: "doc" },
-  { repo: "ipso-server", from: "docs/telemetry.md", to: "content/docs/reference/server/telemetry.mdx", mode: "doc" },
-  { repo: "ipso-server", from: "docs/evals.md", to: "content/docs/reference/server/evals.mdx", mode: "doc" },
+  { repo: "ipso", from: "docs/hooks.md", to: "content/docs/how-to/cli/hooks.mdx", mode: "doc", description: "Check an agent's edit before it's saved, and know which agents can be stopped: Claude Code, Codex, Copilot, Cursor and Kiro." },
+  { repo: "ipso", from: "docs/platforms.md", to: "content/docs/how-to/cli/platforms.mdx", mode: "doc", description: "Stop a Terraform or OpenTofu run on Spacelift, env0 or Scalr when its plan breaks a decision. The check runs on the platform's own worker." },
+  { repo: "ipso", from: "docs/rules-files.md", to: "content/docs/how-to/cli/rules-files.mdx", mode: "doc", description: "Write the decisions in force into the files that AI coding agents read, and find out when those files are out of date." },
+  { repo: "ipso", from: "docs/github-action.md", to: "content/docs/how-to/cli/github-action.mdx", mode: "doc", description: "Run one ipso check in a GitHub Actions job and keep its findings, also when the check fails." },
+  { repo: "ipso", from: "docs/gitlab.md", to: "content/docs/how-to/cli/gitlab.mdx", mode: "doc", description: "Run one ipso check in a GitLab job and show the findings on the merge request." },
+  { repo: "ipso", from: "docs/azure-pipelines.md", to: "content/docs/how-to/cli/azure-pipelines.mdx", mode: "doc", description: "Run one ipso check in Azure Pipelines and publish the report, also when the check fails." },
+  { repo: "ipso", from: "docs/atlantis.md", to: "content/docs/how-to/cli/atlantis.mdx", mode: "doc", description: "Add ipso check plan to the plan stage of Atlantis, so a plan that breaks a blocking decision can't be applied from a comment." },
+  { repo: "ipso", from: "docs/kubernetes.md", to: "content/docs/how-to/cli/kubernetes.mdx", mode: "doc", description: "Render a Helm chart or a Kustomize overlay without a cluster and check the manifests with Kyverno or Gatekeeper." },
+  { repo: "ipso", from: "docs/baseline.md", to: "content/docs/how-to/cli/baseline.mdx", mode: "doc", description: "Adopt a decision without fixing every existing violation first. Old violations are waived and counted, and new ones still fail." },
+  { repo: "ipso", from: "docs/adapters.md", to: "content/docs/how-to/cli/adapters.mdx", mode: "doc", description: "Check Pulumi previews, CloudFormation and CDK templates, and Bicep or ARM templates against your decisions, like a Terraform plan." },
+  { repo: "ipso", from: "docs/templates.md", to: "content/docs/how-to/cli/templates.mdx", mode: "doc", description: "Built-in rules for Terraform and OpenTofu plans on AWS and Azure. Name one in a decision instead of writing Rego." },
+  { repo: "ipso", from: "docs/eslint-rules.md", to: "content/docs/how-to/cli/eslint-rules.mdx", mode: "doc", description: "Let a decision set an ESLint rule for JavaScript or TypeScript that a comment in the code can't turn off." },
+  { repo: "ipso", from: "docs/semgrep-templates.md", to: "content/docs/how-to/cli/semgrep-templates.mdx", mode: "doc", description: "Built-in Semgrep rules for Go, Java, JavaScript, TypeScript and Python. Name one in a decision instead of writing the pattern." },
+  { repo: "ipso", from: "docs/archunit-rules.md", to: "content/docs/how-to/cli/archunit-rules.mdx", mode: "doc", description: "Describe the layers of a Java project in JSON and check with ArchUnit that no class crosses them." },
+  { repo: "ipso", from: "docs/llm-checks.md", to: "content/docs/how-to/cli/llm-checks.mdx", mode: "doc", description: "Ask a model to judge text that no rule can describe. A rejection counts only if the model quotes words that are in the input." },
+  { repo: "ipso", from: "docs/deliver.md", to: "content/docs/how-to/cli/deliver.mdx", mode: "doc", diagram: "deliver", description: "Bring a check that a person accepted in the control plane into the repository, so CI runs it." },
+  { repo: "ipso", from: "docs/cli-reference.md", to: "content/docs/reference/cli/cli-reference.mdx", mode: "doc", description: "Every ipso command, with exit codes, compiler rules, pinned engine versions and evidence formats." },
+  { repo: "ipso", from: "docs/mcp.md", to: "content/docs/reference/cli/mcp.mdx", mode: "doc", description: "Let an AI coding agent ask which decisions apply and check a patch before it writes. Local, over stdio, with no login." },
+  { repo: "ipso", from: "docs/sarif.md", to: "content/docs/reference/cli/sarif.mdx", mode: "doc", description: "What a SARIF file from ipso contains, what it leaves out and how to upload it to code scanning." },
+  { repo: "ipso", from: "docs/security.md", to: "content/docs/reference/cli/security.mdx", mode: "doc", description: "What each ipso command accesses, what stays offline and how each check engine is hardened against untrusted code." },
+  { repo: "ipso-server", from: "docs/install.md", to: "content/docs/how-to/server/install.mdx", mode: "doc", description: "Install the control plane with the Helm chart or the Compose bundle, so one registry answers which decisions apply to every repository." },
+  { repo: "ipso-server", from: "docs/local-stack.md", to: "content/docs/how-to/server/local-stack.mdx", mode: "doc", description: "Start the control plane on a laptop with one Compose file, get a token and call the API. For trying it and for development." },
+  { repo: "ipso-server", from: "docs/github-app.md", to: "content/docs/how-to/server/github-app.mdx", mode: "doc", diagram: "github-app", description: "Let the ipso GitHub App check the decision files of a pull request before the merge, with no workflow file in the repository." },
+  { repo: "ipso-server", from: "docs/hcp-terraform-run-task.md", to: "content/docs/how-to/server/hcp-terraform-run-task.mdx", mode: "doc", diagram: "hcp-run-task", description: "Check every run of an HCP Terraform or Terraform Enterprise workspace against a signed policy bundle, and stop the apply when a decision is broken." },
+  { repo: "ipso-server", from: "docs/login.md", to: "content/docs/how-to/server/login.mdx", mode: "doc", description: "Let people sign in to the control plane with Google, Microsoft, GitHub or your own OpenID Connect provider, and invite them with a link." },
+  { repo: "ipso-server", from: "docs/architecture.md", to: "content/docs/reference/server/architecture.mdx", mode: "doc", diagram: "control-plane", description: "Which process of the control plane does what: the API, the worker, the GitHub App, the run task and the model gateway." },
+  { repo: "ipso-server", from: "docs/roles.md", to: "content/docs/reference/server/roles.mdx", mode: "doc", description: "The seven roles of the control plane, what each one may do, and why a call answers 403." },
+  { repo: "ipso-server", from: "docs/tenants.md", to: "content/docs/reference/server/tenants.mdx", mode: "doc", description: "The operator commands that create, export, restore and delete a tenant, and what a deletion covers." },
+  { repo: "ipso-server", from: "docs/database.md", to: "content/docs/reference/server/database.mdx", mode: "doc", description: "Prepare PostgreSQL 18 for the control plane, with the two roles, the steps that need a superuser and the migrations." },
+  { repo: "ipso-server", from: "docs/audit-log.md", to: "content/docs/reference/server/audit-log.mdx", mode: "doc", description: "How the hash chain of the audit log works, how to read the log and how to check that no entry was changed." },
+  { repo: "ipso-server", from: "docs/verdicts.md", to: "content/docs/reference/server/verdicts.mdx", mode: "doc", description: "Send the results of ipso check from CI to the control plane and read them for each repository and decision." },
+  { repo: "ipso-server", from: "docs/web-app.md", to: "content/docs/reference/server/web-app.mdx", mode: "doc", description: "The pages of the web app, the actions a person takes there and the role each one needs." },
+  { repo: "ipso-server", from: "docs/telemetry.md", to: "content/docs/reference/server/telemetry.mdx", mode: "doc", description: "Send traces and metrics of the control plane over OTLP, and what they never contain." },
+  { repo: "ipso-server", from: "docs/evals.md", to: "content/docs/reference/server/evals.mdx", mode: "doc", description: "How ipso measures the models it uses, with the scores of the provider route and of a small local model." },
   { repo: "ipso-server", from: "api/openapi.yaml", to: "content/synced/ipso-server/api/openapi.yaml", mode: "raw" },
   { repo: "edr-spec", from: "spec/edr-v1.2.md", to: "content/docs/reference/edr/v1.2.mdx", mode: "doc" },
   { repo: "edr-spec", from: "spec/edr-v1.1.md", to: "content/docs/reference/edr/v1.1.mdx", mode: "doc" },
@@ -177,17 +179,11 @@ function linkContext(sources: Sources, copy: Copy, pages: ReadonlyMap<string, st
   const repository = copy.repo === "ipso" ? "ipsofacto-io/ipso" : `ipsofacto-io/${copy.repo}`;
   const commit = copy.repo === "ipso" ? "main" : sources[copy.repo].commit;
   const license = copy.repo === "ipso-server" ? readPinned(repoDir("ipso-server"), sources["ipso-server"].commit, "LICENSE").toString("utf8").trim() : "";
-  const howTo = copy.to.startsWith("content/docs/how-to/server/");
   const notice = `This page is a pinned copy of a public file from ipsofacto-io/ipso-server at \`${commit}\`.`;
   const terms = "It is licensed under the Functional Source License, Version 1.1, ALv2 Future License. It is not covered by the Apache-2.0 license of ipso.";
-  const preface =
-    copy.repo !== "ipso-server"
-      ? undefined
-      : howTo
-        ? `${notice} ${terms} The terms follow the guide.`
-        : `${notice}\n\nCopyright 2026 Luca Bertelli.\n\n${terms} The terms are:\n\n${license}`;
-  const closing = copy.repo === "ipso-server" && howTo ? `Copyright 2026 Luca Bertelli.\n\n${license}` : undefined;
-  return { sourcePath: copy.from, repository, commit, pages, preface, closing };
+  const preface = copy.repo === "ipso-server" ? `${notice} ${terms} The terms are at the end of the page.` : undefined;
+  const closing = copy.repo === "ipso-server" ? `Copyright 2026 Luca Bertelli.\n\n${license}` : undefined;
+  return { sourcePath: copy.from, repository, commit, pages, preface, closing, description: copy.description };
 }
 
 export function planFiles(sources = loadPins()): PlannedFile[] {

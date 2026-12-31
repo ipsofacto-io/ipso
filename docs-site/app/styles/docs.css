@@ -688,6 +688,11 @@ body {
   white-space: pre;
 }
 
+/* Output wraps like a terminal, so the end of a message is on screen. */
+.docs-code-output .docs-code-line {
+  white-space: pre-wrap;
+}
+
 .docs-code-out {
   border-top: 1px solid var(--line);
   color: var(--ink-muted);

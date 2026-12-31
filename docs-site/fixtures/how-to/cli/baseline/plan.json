@@ -1,0 +1,49 @@
+{
+  "format_version": "1.2",
+  "resource_changes": [
+    {
+      "address": "aws_s3_bucket.artifacts",
+      "mode": "managed",
+      "type": "aws_s3_bucket",
+      "change": {
+        "actions": [
+          "no-op"
+        ],
+        "after": {
+          "bucket": "shop-artifacts"
+        },
+        "after_unknown": {}
+      }
+    },
+    {
+      "address": "aws_s3_bucket_acl.artifacts",
+      "mode": "managed",
+      "type": "aws_s3_bucket_acl",
+      "change": {
+        "actions": [
+          "no-op"
+        ],
+        "after": {
+          "bucket": "shop-artifacts",
+          "acl": "public-read"
+        },
+        "after_unknown": {}
+      }
+    },
+    {
+      "address": "aws_lambda_function.checkout",
+      "mode": "managed",
+      "type": "aws_lambda_function",
+      "change": {
+        "actions": [
+          "update"
+        ],
+        "after": {
+          "function_name": "checkout",
+          "timeout": 30
+        },
+        "after_unknown": {}
+      }
+    }
+  ]
+}

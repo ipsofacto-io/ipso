@@ -1,5 +1,22 @@
 # Security model and engine isolation
 
+## When you need this
+
+**Situation:** Kate, a platform engineer, wants ipso on the CI runner that builds the releases of an online shop. That runner has no internet access and holds the signing keys.
+
+**Problem:** Sarah, a security engineer, has to approve it. “It works offline” isn't enough: ipso also starts other tools, and those run on code from the pull request.
+
+**Solution:** This page lists what each command contacts and what each engine is kept from doing, so Sarah can approve commands one by one.
+
+**Steps:**
+
+1. Find the commands of the job under [Network and offline guarantees](#network-and-offline-guarantees).
+2. Read the row of each tool the job starts under [Engine hardening](#engine-hardening).
+3. Move the check to a step without the signing keys, because no engine is a sandbox.
+4. Install a [verified release](#trusted-installation-and-vulnerability-reporting).
+
+## What this page covers
+
 This document explains what `ipso` accesses, what stays offline, how each check engine is hardened against untrusted repository inputs, and where process boundaries stop.
 
 ## Network and offline guarantees

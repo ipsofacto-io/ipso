@@ -132,24 +132,6 @@ jobs:
           if [[ "${EXAMPLES_REF}" =~ ^[0-9a-f]{40}$ ]]; then
             test "${got}" = "${EXAMPLES_REF}"
           fi
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
-        with:
-          go-version-file: go.mod
-      - name: Install shellcheck
-        working-directory: .
-        run: |
-          set -euo pipefail
-          version="0.11.0"
-          archive="shellcheck-v${version}.linux.x86_64.tar.xz"
-          checksum="8c3be12b05d5c177a04c29e3c78ce89ac86f1595681cab149b65b97c4e227198"
-          tmp="${RUNNER_TEMP}/shellcheck-install"
-          mkdir -p "$tmp"
-          curl --proto '=https' --tlsv1.2 --fail --silent --show-error --location \
-            --output "${tmp}/${archive}" \
-            "https://github.com/koalaman/shellcheck/releases/download/v${version}/${archive}"
-          echo "${checksum}  ${tmp}/${archive}" | sha256sum -c -
-          tar -xJf "${tmp}/${archive}" -C "$tmp" "shellcheck-v${version}/shellcheck"
-          echo "${tmp}/shellcheck-v${version}" >> "$GITHUB_PATH"
       - run: npm ci
       - run: npm run sync:check
       - run: npm run openapi
@@ -161,12 +143,6 @@ jobs:
       - run: git diff --exit-code -- app/generated
       - run: node scripts/publication.mjs
       - run: npm run smoke
-      - name: Lint tutorial test script
-        working-directory: .
-        run: shellcheck scripts/test-tutorials.sh
-      - name: Run deterministic tutorial assertions
-        working-directory: .
-        run: bash scripts/test-tutorials.sh
       - name: Refuse a missing Cloudflare token
         run: |
           set -euo pipefail

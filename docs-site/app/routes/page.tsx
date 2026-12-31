@@ -4,6 +4,9 @@ import { useLoaderData } from "react-router";
 import { guides } from "../components/diagrams/guides";
 import type { Diagram } from "../components/diagrams/model";
 import { reference } from "../components/diagrams/reference";
+import { USE_CASE_TITLE } from "../components/use-case/model";
+import { caseToc, pageCases } from "../components/use-case/pages";
+import { PageCaseIntro } from "../components/use-case/UseCase";
 import { pageLinks, socialMeta } from "../discovery";
 import contentIndex from "../generated/content-index.json";
 import { MdxContent } from "../mdx";
@@ -54,12 +57,21 @@ function asNeighbour(item: { name: unknown; url: string } | undefined): Neighbou
   return { name: typeof item.name === "string" ? item.name : "Page", url: item.url };
 }
 
+/** The chapter that ends the case: the solution of a guide, or the lookup of a reference page. */
+function chapterAfterCase(toc: TocItem[]): string | undefined {
+  const chapters = toc.filter((item) => item.depth === 2);
+  const at = chapters.findIndex((item) => item.title === USE_CASE_TITLE);
+  const chapter = at >= 0 ? chapters[at + 1] : chapters.find((item) => ["Solution", "How it works"].includes(item.title));
+  return chapter?.url.slice(1);
+}
+
 export default function DocsPage() {
   const data = useLoaderData() as LoaderData;
   const page = source.getPage(slugsFrom(data.url));
   if (!page) return null;
   const neighbours = findNeighbour(source.pageTree, page.url);
-  const toc: TocItem[] = page.data.toc.flatMap((item) => {
+  const pageCase = pageCases[page.url];
+  const chapters: TocItem[] = page.data.toc.flatMap((item) => {
     const title = textOf(item.title).replace(/\s+/g, " ").trim();
     return title ? [{ title, url: item.url, depth: item.depth }] : [];
   });
@@ -69,11 +81,12 @@ export default function DocsPage() {
       description={data.description}
       url={page.url}
       tree={source.pageTree}
-      toc={toc}
+      toc={[...caseToc(page.url), ...chapters]}
       previous={asNeighbour(neighbours.previous)}
       next={asNeighbour(neighbours.next)}
     >
-      <MdxContent Content={page.data.body} diagram={data.diagram} />
+      {pageCase ? <PageCaseIntro {...pageCase} /> : null}
+      <MdxContent Content={page.data.body} diagram={data.diagram} figureBefore={pageCase ? undefined : chapterAfterCase(chapters)} />
     </DocsShell>
   );
 }

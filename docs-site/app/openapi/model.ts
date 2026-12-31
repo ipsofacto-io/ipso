@@ -97,7 +97,8 @@ function expandClass(set: string): string | null {
 }
 
 const PUBLIC_KEY = "MCowBQYDK2VwAyEAs/0bJU880UD4sQZSRhHLUfIALULw9N3wDf2wKf+gW0U=";
-const AGE_RECIPIENT = "age1ql3z7hjy54pw3hyww5ayyfg7zqgvc7w3j2elw8zmrj2kg5sfn9aqmcac8p";
+// A hybrid age key is about 2,000 characters long, so the sample shows only how it starts.
+const AGE_RECIPIENT = "age1pq1...";
 
 interface ExampleState {
   uuids: number;

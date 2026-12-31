@@ -86,6 +86,44 @@ function checkDiagram(path, html) {
   }
 }
 
+// The section indexes list pages.
+const withoutCase = /^\/(how-to|explanation|reference|tutorials)?$/;
+const cast = /\b(Tom|Emma|Kate|Sarah|James)\b/;
+
+function checkCase(path, chapter) {
+  if (withoutCase.test(path)) return;
+  const [title, ...text] = chapter.split("\n");
+  if (!["Context", "When you need this"].includes(title.trim()) || !cast.test(text.join("\n"))) {
+    throw new Error(`${path}: the page doesn't open with a case, but with "${title}"`);
+  }
+}
+
+/** The first chapter of the server HTML: its heading, then its text. */
+function firstChapter(html) {
+  const heading = JSDOM.fragment(html).querySelector("#docs-content .docs-prose h2");
+  const text = [];
+  for (let next = heading?.nextElementSibling; next && next.tagName !== "H2"; next = next.nextElementSibling) text.push(next.textContent);
+  return [heading?.textContent ?? "", ...text].join("\n");
+}
+
+/** Section links of every page, checked once all pages are read. */
+const ids = new Map();
+const sectionLinks = [];
+
+function collectSections(path, html) {
+  const page = JSDOM.fragment(html);
+  ids.set(path, new Set([...page.querySelectorAll("[id]")].map((element) => element.id)));
+  for (const link of page.querySelectorAll("#docs-content .docs-prose a[href*='#']")) {
+    const target = new URL(link.getAttribute("href"), `http://docs.test${path}`);
+    if (target.host === "docs.test") sectionLinks.push([path, target.pathname, decodeURIComponent(target.hash.slice(1))]);
+  }
+}
+
+function checkSections() {
+  const broken = sectionLinks.filter(([, to, id]) => ids.has(to) && !ids.get(to).has(id));
+  if (broken.length > 0) throw new Error(`links to sections that don't exist:\n${broken.map(([from, to, id]) => `${from} -> ${to}#${id}`).join("\n")}`);
+}
+
 async function ready() {
   const started = Date.now();
   while (Date.now() - started < 30000) {
@@ -173,11 +211,18 @@ try {
       }
       const text = await page.text();
       checkText(path, text);
-      if (accept === "text/html") checkDiagram(path, text);
+      if (accept === "text/html") {
+        checkDiagram(path, text);
+        checkCase(path, firstChapter(text));
+        collectSections(path, text);
+      } else {
+        checkCase(path, text.split(/^## /m)[1] ?? "");
+      }
       if (path === "/reference/api" && !text.includes("/reference/api/")) throw new Error(`no operation links in ${accept}`);
     }
   }
-  console.log(`${urls.length} pages checked as HTML and Markdown`);
+  checkSections();
+  console.log(`${urls.length} pages checked as HTML and Markdown, ${sectionLinks.length} section links`);
   console.log("smoke ok");
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);

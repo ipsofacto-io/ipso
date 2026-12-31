@@ -11,7 +11,8 @@ export function cleanMarkdown(source: string): string {
     const next = stepFence(line, fence);
     fence = next.fence;
     if (!fence && !next.marker && /^<\/?[A-Z][A-Za-z0-9]*(\s|\/?>)/.test(line.trim())) continue;
-    out.push(line);
+    // The words after the language are for scripts/run-commands.mjs, not for the reader.
+    out.push(fence && next.opened ? line.replace(/^(\s*[`~]{3,}\S*).*$/, "$1") : line);
   }
   return `${out
     .join("\n")
@@ -56,8 +57,10 @@ export interface DocLinkContext {
   /** Only local images selected for this guide are published. */
   image?: (href: string) => string;
   preface?: string;
-  /** License text that follows the guide, so the chapters stay first. */
+  /** License text that follows the page, so the chapters stay first. */
   closing?: string;
+  /** What the page is for. The first paragraph tells a case, so it can't describe the page. */
+  description?: string;
 }
 
 function plainText(value: string): string {
@@ -133,7 +136,7 @@ export function wrapMarkdown(source: string, mode: "doc" | "example", links?: Do
     .split(/\n\s*\n/)
     .map((block) => block.trim())
     .find((block) => block && !block.startsWith("#") && !block.startsWith("|") && !block.startsWith("```") && !block.startsWith(">") && !block.startsWith("-") && !block.startsWith("<!--"));
-  const description = blurb(paragraph ?? title);
+  const description = links?.description ?? blurb(paragraph ?? title);
   const preface = links?.preface ? `${links.preface.trim()}\n\n` : "";
   const closing = links?.closing ? `\n\n${links.closing.trim()}\n` : "";
   return frontmatter({ title, description, body: `${escapeMdx(`${preface}${linked}${closing}`).trim()}\n` });
@@ -230,10 +233,10 @@ function closingFence(line: string, open: Fence): boolean {
   return marker[0] === open.char && marker.length >= open.length;
 }
 
-function stepFence(line: string, open: Fence | null): { fence: Fence | null; marker: boolean } {
-  if (open) return { fence: closingFence(line, open) ? null : open, marker: true };
+function stepFence(line: string, open: Fence | null): { fence: Fence | null; marker: boolean; opened: boolean } {
+  if (open) return { fence: closingFence(line, open) ? null : open, marker: true, opened: false };
   const next = openingFence(line);
-  return { fence: next, marker: next !== null };
+  return { fence: next, marker: next !== null, opened: next !== null };
 }
 
 /** Synced prose is Markdown, not MDX. Escape tags, expressions, and ESM outside real fences. */
@@ -355,7 +358,9 @@ export function resolveDocHref(href: string, links: DocLinkContext): string {
   if (path === "") return href;
   const resolved = resolvePath(links.sourcePath, path);
   if (resolved.split("/").includes("..")) return "#";
-  const page = links.pages.get(resolved);
+  // A guide links the source of a site page, so the link opens on GitHub too.
+  const written = links.repository === "ipsofacto-io/ipso" && /^docs-site\/content\/docs\/(.+\.mdx)$/.exec(resolved)?.[1];
+  const page = links.pages.get(resolved) ?? (written ? pageUrl(written) : undefined);
   if (page) return `${page}${hash}`;
   if (resolved === "api/openapi.yaml" || resolved.endsWith("/api/openapi.yaml")) return `/reference/api${hash}`;
   const kind = /\.[A-Za-z0-9]+$/.test(resolved) ? "blob" : "tree";

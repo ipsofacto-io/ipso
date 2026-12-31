@@ -5,23 +5,82 @@ description: "What the CLI trusts, what the control plane trusts, and what this 
 
 ## Context
 
-The CLI checks decisions locally. The control plane records decisions for a tenant. This site explains both tools without connecting to your repository or tenant.
+Tom's Terraform plan has a public bucket, and CI refuses it. A deadline is close, so Tom asks a coding agent to make CI pass. The decisions are files in the same repository. The agent leaves the plan alone and edits the decision.
 
 ## Problem
 
-A check that runs repository code, a tenant taken from a query string, or a docs page that loads a third-party script would each move the trust boundary to a place the reader cannot see.
+CI is green and the bucket is still public. The pull request touches forty files, and one changed word in a decision file is easy to miss.
+
+The check did what it was told. It trusted the wrong copy of the rules. The same question comes up wherever ipso runs. A check that runs repository code, a tenant taken from a query string, or a docs page that loads a third-party script would each move the trust boundary to a place the reader cannot see.
 
 ## Proposed solution
 
-Use `ipso check` to validate decision files offline. Compile and run deterministic checks locally or on a CI runner. The optional control plane takes the tenant from the credential. This site loads only its own origin, and the script policy is `'self'` plus a per-request nonce.
+Decide what each part may trust, and keep it out of reach of the change under review.
+
+- **The CLI** checks decision files offline and runs deterministic checks locally or on a CI runner. For a gate that must hold against the author, it uses rules that somebody else signed.
+- **The control plane** is optional. It records decisions for a tenant, and takes the tenant from the credential.
+- **This site** explains both without connecting to your repository or tenant. It loads only its own origin, and the script policy is `'self'` plus a per-request nonce.
 
 ## How it works
 
-The CLI does not execute decision prose as code. Engine checks re-verify compiled artifacts before invoking pinned tools. A signed bundle pins the digest and the key, so a replaced `.ipso/build` does not silently become policy.
+### Sarah signs the rules
+
+Before the agent touches anything, Sarah, a security engineer, packs the approved rules into a bundle and signs it with a key that only the security team has:
+
+```bash run output=none
+openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out private.pem
+openssl pkey -in private.pem -pubout -out public.pem
+ipso compile > /dev/null
+ipso bundle pack --layout bundle > /dev/null
+ipso bundle sign --layout bundle --key private.pem > bundle.digest
+```
+
+`bundle.digest` holds a fingerprint of the rules. If a rule changes, the fingerprint changes too.
+
+### The agent changes the decision
+
+The agent changes one word in the decision, and the local build follows the file:
+
+```bash run
+sed -i.bak 's/criticality: blocking/criticality: warning/' docs/decisions/no-public-s3-acl.md
+ipso compile
+ipso check plan plan.json
+```
+
+```text output
+docs/decisions/no-public-s3-acl.md: checks[0] (opa): compiled 2 artifacts
+no-public-s3-acl: checks[0] (warn): aws_s3_bucket.exports: aws_s3_bucket_acl.exports acl must not be public-read
+```
+
+The problem is still there, but it only warns now. The command exits `0`.
+
+### CI checks with the signed copy
+
+CI takes the digest and the public key from its own settings, so the branch can't change them:
+
+```bash run exit=1
+ipso check plan plan.json --bundle bundle --digest "$(cat bundle.digest)" --key public.pem
+```
+
+```text output
+no-public-s3-acl: checks[0] (block): aws_s3_bucket.exports: aws_s3_bucket_acl.exports acl must not be public-read
+```
+
+The edit on the branch makes no difference. A signed bundle pins the digest and the key, so a replaced `.ipso/build` does not silently become policy. Tom fixes the bucket instead.
+
+The signature protects the rules, not the CI job that runs them. If a branch can edit that job, protect its file too.
+
+### What else the CLI trusts
+
+The CLI does not execute decision prose as code. Engine checks re-verify compiled artifacts before invoking pinned tools.
 
 Some commands [contact external services](/explanation/architecture). For example, `ipso deliver` with a local file needs no connection, but `ipso deliver --repo` fetches checks from the control plane. HTTP premise probes and model checks can send requests even if you do not use an ipso server.
 
+### What the control plane trusts
+
 The control plane takes the tenant from the bearer token or the session, never from a query parameter. A write takes the person from that credential. Audit answers are the bitemporal queries, not a fresh edit of the old row.
+
+### What this site loads
 
 Pages, fonts and search results come from `docs.ipsoplatform.io`. Search retrieves passages from public documentation. It does not send questions to a model. The site loads no analytics or third-party scripts.
 

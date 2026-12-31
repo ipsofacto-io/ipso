@@ -1,0 +1,38 @@
+{
+  "forbidden": [
+    {
+      "name": "no-cross-service-internal-imports",
+      "severity": "error",
+      "comment": "A service must import another service through its public entrypoint, never its internal directory.",
+      "from": {
+        "path": "^services/([^/]+)/"
+      },
+      "to": {
+        "path": "^services/[^/]+/internal/",
+        "pathNot": "^services/$1/internal/"
+      }
+    },
+    {
+      "name": "no-circular-service-dependencies",
+      "severity": "error",
+      "comment": "Services must not form circular import graphs.",
+      "from": {
+        "path": "^services/"
+      },
+      "to": {
+        "circular": true
+      }
+    }
+  ],
+  "options": {
+    "doNotFollow": "node_modules",
+    "tsPreCompilationDeps": true,
+    "enhancedResolveOptions": {
+      "extensions": [
+        ".ts",
+        ".js",
+        ".json"
+      ]
+    }
+  }
+}

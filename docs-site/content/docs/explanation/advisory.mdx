@@ -5,31 +5,41 @@ description: "A hook can warn. A required pull request check is the authoritativ
 
 ## Context
 
-The same decision can be checked on a laptop, while an agent edits, and again on the pull request. Those three places do not have the same power to stop a change.
+Emma and Tom both add a bucket on the same afternoon, and both set its ACL to `public-read`. Emma's coding agent has the ipso hook, and the edit is stopped before the file is written. Tom edits by hand, on a laptop without the hook, and nothing happens.
 
 ## Problem
+
+The shop has a decision against public buckets, and Emma would say that it's enforced. It's enforced on Emma's laptop.
 
 A hook feels like enforcement. Some agents can only warn. Some fail open when `ipso` is missing. A shell command can hide the file it touches. A laptop check that warns is not a gate for the repository.
 
 ## Proposed solution
 
-`ipso check plan` (and the other engines CI runs) on a pull request is authoritative: a blocking violation fails the check. A hook on one laptop is a convenience. The required CI check is the gate.
+Give each place its job. The hook on one laptop is a convenience: it saves Emma a failed pull request. The required CI check is the gate: it stops Tom's bucket too.
+
+`ipso check plan` (and the other engines CI runs) on a pull request is authoritative: a blocking violation fails the check.
 
 ## How it works
 
+The same decision can be checked while an agent edits, on a laptop, and again on the pull request. Those three places do not have the same power to stop a change.
+
 <PipelineScene />
 
-The simulator checks three changes against one decision, "no public bucket ACL". Pick a change to see the verdict and the premises it rests on.
+Tom's bucket passes the first two places without a word and reaches the third. There the plan is checked again, on a machine that isn't Tom's, and the pull request fails.
+
+The simulator checks three changes against one decision, "no public bucket ACL". Pick a change to see the verdict and the premises it rests on. "Public ACL" is the one Emma and Tom made.
 
 <EdrGateSimulator />
 
-`advise` never stops an edit. `warn` asks a person where the agent can ask. `block` denies the edit when the hook can deny it.
+What happens next depends on the mode of the check. `advise` never stops an edit. `warn` asks a person where the agent can ask. `block` denies the edit when the hook can deny it.
 
 A model check can be authoritative too. [`engine: llm`](/how-to/cli/llm-checks) never runs in a hook. In a required CI job it blocks the change when the decision says `mode: block`. `engine: llm-advisory` runs only in a control plane, on pull requests, and never blocks.
 
 ## Limits
 
 The simulator does not run an agent, and it does not open a pull request. The verdicts are fixture data.
+
+A CI check stops a merge only if the repository requires it.
 
 ## Next
 

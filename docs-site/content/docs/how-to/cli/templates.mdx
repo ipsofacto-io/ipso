@@ -1,15 +1,15 @@
 ---
 title: "Terraform plan templates"
-description: "A check with engine: opa and ref: ipso:<id> compiles one of these templates instead of a Rego file you write."
+description: "Built-in rules for Terraform and OpenTofu plans on AWS and Azure. Name one in a decision instead of writing Rego."
 ---
 
 ## Context
 
-A check with `engine: opa` and <code>{"ref: ipso:<id>"}</code> compiles one of these templates instead of a Rego file you write.
+Kate, a platform engineer in an online shop, maintains the rules for five Terraform repositories. After an incident with an open SSH port the team decides that no security group allows SSH from the internet. Kate opens an editor to write the rule in Rego, for the fifth time, because each repository has its own copy.
 
 ## Problem
 
-Each decision would otherwise repeat the same deny shape for a resource the plan should not create.
+The five copies aren't the same any more. One checks only `aws_security_group` and misses a rule in its own `aws_vpc_security_group_ingress_rule`. Another has a typo and never fails. Each decision would otherwise repeat the same deny shape for a resource the plan should not create, and every copy has to be tested.
 
 ## Before you start
 
@@ -17,9 +17,50 @@ The check `target` must be `terraform-plan`. Schemas are hashicorp/aws 6.x and h
 
 ## Solution
 
-A check with `engine: opa` and <code>{"ref: ipso:<id>"}</code> compiles one of these templates. The check `target` must be `terraform-plan`. Each template reads a Terraform or OpenTofu plan and denies with an object that carries `msg` and `address`.
+A check with `engine: opa` and <code>{"ref: ipso:<id>"}</code> compiles one of these templates instead of a Rego file you write. Each template reads a Terraform or OpenTofu plan and denies with an object that carries `msg` and `address`.
 
-Schemas are hashicorp/aws 6.x and hashicorp/azurerm 5.x.
+### 1. Kate: name the template in the decision
+
+Kate finds `aws/sg-no-ssh-from-internet` in [the table](#templates). The decision needs one check and no Rego file:
+
+```bash run
+ipso compile
+sed -n '/^checks/,/ref:/p' docs/decisions/no-ssh-from-internet.md
+```
+
+```text output
+docs/decisions/no-ssh-from-internet.md: checks[0] (opa): compiled 2 artifacts
+checks:
+  - engine: opa
+    target: terraform-plan
+    ref: ipso:aws/sg-no-ssh-from-internet
+```
+
+### 2. Tom: open a port
+
+Tom, a backend developer, adds a server to log in to and opens port 22 to `0.0.0.0/0`:
+
+```bash run exit=1
+ipso check plan plan.json
+```
+
+```text output
+no-ssh-from-internet: checks[0] (block): aws_security_group.bastion: aws_security_group.bastion allows SSH from the internet
+```
+
+The command exits `1` and names the security group. Tom limits the port to the network of the office:
+
+```bash run
+ipso check plan office-plan.json
+```
+
+```text output
+no-ssh-from-internet: checks[0] (block): pass
+```
+
+The other four repositories get the same decision file, and Kate deletes five Rego files.
+
+### Templates
 
 | id | title | resources |
 | --- | --- | --- |
@@ -46,12 +87,12 @@ Schemas are hashicorp/aws 6.x and hashicorp/azurerm 5.x.
 
 ## Check the result
 
-Each template reads a Terraform or OpenTofu plan and denies with an object that carries `msg` and `address`.
+`ipso check plan` prints one line per violation, with the address of the resource and the message of the template, and follows the check mode. With no violation it prints `pass`.
 
 ## Limits
 
-A template covers the resources named in its row. It does not apply the plan, and it does not cover a resource the table does not name.
+A template covers the resources named in its row. It does not apply the plan, and it does not cover a resource the table does not name. If you need another rule, write a Rego file and point `ref` to it.
 
 ## Next
 
-How to run `ipso check plan` is the Terraform plan guide in the docs site. See a working plan check in the [`ipsofacto-io/examples` Terraform example](https://github.com/ipsofacto-io/examples/tree/main/terraform). Semgrep templates are [semgrep-templates.md](/how-to/cli/semgrep-templates).
+How to run `ipso check plan` is in [Terraform plan](/how-to/terraform-plan). See a working plan check in the [`ipsofacto-io/examples` Terraform example](https://github.com/ipsofacto-io/examples/tree/main/terraform). Semgrep templates are [semgrep-templates.md](/how-to/cli/semgrep-templates).

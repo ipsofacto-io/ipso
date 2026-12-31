@@ -5,13 +5,15 @@ description: "An org decision still applies inside a repo, and a path decision d
 
 ## Context
 
-A decision names where it applies: an organisation, a domain, a repository, or a path. Several of those can be in force for the same file.
+Tom, a backend developer in an online shop, starts a small service in the payments repository. The company has a decision that new datastores are PostgreSQL. The payments repository has one of its own: buckets are not public. Tom reads the second one and concludes that payments has its own rules now.
 
 ## Problem
 
-A repository rule is easy to read as a replacement for the organisation rule above it. A path rule is easy to read as a replacement for the repository. That reading drops the parent decision, and the parent is often the one that still has to hold.
+So Tom picks MySQL. A repository rule is easy to read as a replacement for the organisation rule above it, and a path rule as a replacement for the repository. That reading drops the parent decision, and the parent is often the one that still has to hold. Kate finds out when there's a second database engine to back up.
 
 ## Proposed solution
+
+A decision names where it applies: an organisation, a domain, a repository, or a path. Several of those can be in force for the same file.
 
 Scope is a tree. A narrower scope adds decisions. It does not delete the ones above it. A waiver changes one decision and leaves the others in force.
 
@@ -19,9 +21,13 @@ Scope is a tree. A narrower scope adds decisions. It does not delete the ones ab
 
 <ScopeScene />
 
-<ScopeWaiverExplorer />
+In the figure, the company is `acme` and Tom works in `payments`. For `payments/main.tf` two decisions apply: PostgreSQL from the company, and no public buckets from the repository. If Tom moves on to `payments/internal/ledger.go`, a third one joins them, about imports. None of them switches another one off.
+
+So the answer to Tom's question is no. The new service uses PostgreSQL. If payments really needs something else, somebody has to change the company's decision or accept an exception to it. Adding a rule further down doesn't do either.
 
 Pick a file, then turn the waiver on. A file deeper in the tree picks up more decisions. The waiver pauses the repository decision until the date on the waiver, and the organisation and path decisions still apply.
+
+<ScopeWaiverExplorer />
 
 ## Limits
 

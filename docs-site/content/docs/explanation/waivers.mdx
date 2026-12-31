@@ -5,26 +5,61 @@ description: "A waiver covers one decision for a window, and the window is part 
 
 ## Context
 
-A check can fail for a reason a team accepts for a while: a control did not run, or a finding has no file to fingerprint. The acceptance has to expire, and it has to stay visible as a fact that was known from a date.
+A partner of an online shop starts reading export files on 1 June. Its system can only open public links, and it moves to signed ones at the end of the month. The shop has a decision that no storage bucket is public, so the pull request of Emma, a payments developer, fails. Sarah, a security engineer, agrees that this bucket can stay public until 30 June.
 
 ## Problem
 
-Silencing the check with no deadline hides the finding forever. A baseline is the other tool, and it is the wrong one here: a baseline has no deadline and only covers fingerprints that already existed.
+The quick way out is to switch the check off. Nobody remembers to switch it back on, so in October the bucket is still public, and so is a new one. A baseline doesn't fit either. It has no deadline, and it only covers violations that existed when it was created.
 
 ## Proposed solution
 
-A waiver is a decision to accept a violation until `valid_to`. It is known from the moment it was recorded. It covers one decision. Parent decisions stay in force.
+Sarah accepts the violation until a date and writes that down. This is a waiver: it covers one decision, it says why and who approved it, and it ends by itself at `valid_to`. It's also a fact that was known from the moment it was recorded, so an audit can find it later.
+
+The same fits a control that didn't run, or a finding that has no file to point to. A baseline can't record either one.
 
 ## How it works
 
-Asking "what did we know in February?" does not show a waiver recorded in June. The scrubber on [Bitemporality](/explanation/bitemporality) shows that. The scope tree below shows the other half: a waiver changes one decision, and the parent decisions stay in force.
+Sarah adds the waiver to the decision's file, in the payments repository:
+
+```yaml
+waivers:
+  - reason: "The partner opens public links until it moves to signed ones"
+    approver: Sarah
+    valid_from: 2026-06-01
+    valid_to: 2026-07-01
+```
+
+`valid_to` is the first day without the waiver, so 30 June is the last day it counts. In June the check on Emma's Terraform plan passes, and the output says why:
+
+```text
+no-public-s3-acl: checks[0] (block): waived
+```
+
+On 1 July nobody has to switch anything back on. If the bucket is still public, the check fails again:
+
+```bash run exit=1
+ipso compile
+ipso check plan plan.json
+```
+
+```text output
+docs/decisions/no-public-s3-acl.md: checks[0] (opa): compiled 2 artifacts
+no-public-s3-acl: checks[0] (block): aws_s3_bucket.partner_exports: aws_s3_bucket_acl.partner_exports acl must not be public-read
+```
+
+The other decisions don't change. The figure below has the same waiver, on the decision "Buckets are not public" of the payments repository. Pick a file, switch the waiver on, and see that the decisions of the wider scopes stay in force.
 
 <ScopeWaiverExplorer />
 
+In December an auditor asks Sarah what the team knew in February. The answer doesn't show this waiver, because it was recorded in June. You can try that question on the scrubber in [Bitemporality](/explanation/bitemporality).
+
+With the control plane, Sarah records the waiver there instead of in the file: in the web app, or with [the API](/reference/api/record_waiver). There it lasts at most 90 days.
+
 ## Limits
 
-A waiver is not a baseline. It does not cover every current fingerprint, and it does not outlive `valid_to`.
+- A waiver covers the whole decision where it applies, not one bucket. A second public bucket in the payments repository passes too, until the waiver ends.
+- A waiver isn't a baseline. It doesn't list the violations of today, and it doesn't outlive `valid_to`.
 
 ## Next
 
-How to record the violations that already exist, with no deadline, is [Adopt a decision with a baseline](/how-to/baseline).
+To record the violations that already exist, with no deadline, see [Adopt a decision with a baseline](/how-to/baseline).

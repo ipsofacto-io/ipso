@@ -1,5 +1,22 @@
 # Local MCP server
 
+## When you need this
+
+**Situation:** Emma, a payments developer, asks a coding agent for a table of refunds. The agent writes the migration, the model and the tests.
+
+**Problem:** A hook stops the first file, because amounts are an `int64` in this shop. The agent now has to redo three files. It only learned about the decision after writing.
+
+**Solution:** With `ipso mcp` the agent can ask first which decisions apply, and check a patch before it saves one.
+
+**Steps:**
+
+1. [Connect the client](#connect-a-client) at the root of the repository and run `ipso compile`.
+2. Before it writes, the agent calls `decisions.applicable` with the paths it's going to touch.
+3. It sends its patch to `checks.evaluate` and corrects it until nothing is blocked.
+4. If a decision itself should change, it calls `decisions.propose`, and Emma reviews the [proposal](#proposals).
+
+## What the server does
+
 `ipso mcp` serves the decisions of one checkout to an AI coding agent over stdio. It targets MCP 2026-07-28 and also answers clients on 2025-11-25, 2025-06-18, and 2025-03-26. It needs no login and makes no network call.
 
 The server reads the directory it starts in, so the client must start it at the repository root.

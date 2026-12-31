@@ -5,26 +5,67 @@ description: "Record the violations that already exist so only new ones fail."
 
 ## Context
 
-A new decision often matches code that is already in the repository. The team can adopt the decision before every current finding is fixed, if the existing findings are recorded and new ones still fail.
+Emma, a payments developer in an online shop, spends an evening searching through log lines that all look different. The next day the team decides that the payments service logs with `slog`, so every line has the same form. Emma adds the decision, with a rule that finds the old calls.
 
 ## Problem
 
-Failing the whole repository on day one stops the adoption. Ignoring the decision until the cleanup is finished means new violations land with the old ones.
+The rule finds every log line written in the last three years. If the whole repository fails on day one, nobody can merge and the decision is gone by the evening. If Emma waits until the old lines are cleaned up, new ones keep landing next to them.
 
 ## Before you start
 
-`ipso compile` has been run, and the engine you are baselining is one the CLI can fingerprint. Not every check can be baselined. The CLI page names the ones that cannot.
+`ipso compile` has been run, and the engine you are baselining is one the CLI can fingerprint. Not every check can be baselined. The [CLI page](/how-to/cli/baseline#what-cannot-be-baselined) names the ones that cannot.
 
 ## Solution
 
+Emma records the findings that are already there in a baseline. The decision is in force from today: old findings are waived and counted, and a new one fails.
+
+### 1. Emma: see what's already there
+
+The decision's check is `engine: semgrep` with `ref: ipso:go/use-slog`, a rule that comes with ipso. The output on this page comes from a run with the pinned Semgrep.
+
 ```bash
 ipso compile
+ipso check semgrep .
+```
+
+```text
+use-slog: checks[0] (block): go.use-slog services/payments/capture.go:6
+use-slog: checks[0] (block): go.use-slog services/payments/capture.go:10
+use-slog: checks[0] (block): go.use-slog services/payments/ledger.go:6
+```
+
+Three old calls in this small sample, each with its file and line. The command exits `1`.
+
+### 2. Emma: record them
+
+```bash
 ipso baseline create semgrep .
 ipso compile
 ipso check semgrep .
 ```
 
-`create` adds fingerprints. `update` only removes fingerprints that no longer occur. Commit `.ipso/baseline.json`, then compile again so the build copies the baseline.
+`create` writes a fingerprint of each finding to `.ipso/baseline.json`. The second `ipso compile` copies the baseline into the build. Then the check passes:
+
+```text
+use-slog: checks[0] (block): waived (baseline: 3)
+```
+
+Emma commits `.ipso/baseline.json` with the decision.
+
+### 3. Tom: add a new one by mistake
+
+A week later Tom helps out with refunds and logs the old way, in `services/payments/refund.go`:
+
+```text
+use-slog: checks[0] (block): go.use-slog services/payments/refund.go:6
+use-slog: checks[0] (block): baselined: 3
+```
+
+The new line fails, and the three old ones are still counted. Tom changes one call and merges.
+
+### 4. Emma: clean up when there's time
+
+Each time some old calls are gone, Emma runs `ipso baseline update semgrep .` and compiles again. `create` adds fingerprints. `update` only removes fingerprints that no longer occur, so the list can only get shorter.
 
 ## Check the result
 

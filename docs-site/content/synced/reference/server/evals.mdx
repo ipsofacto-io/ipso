@@ -1,6 +1,22 @@
 # LLM evals
 
-`internal/evals` scores each LLM pipeline on synthetic golden datasets and holds the score against a committed baseline. The datasets are the six suites of `internal/evals/testdata`: `pr` (decision extraction from a pull request discussion), `redteam` (prompt injection), `checks` (drafted agent-edit checks), `templates` (the choice of a built-in template for a check), `relations` (how a pending proposal relates to the decisions in force) and `advisory` (the verdict of an llm-advisory check on a pull request). Every dataset is synthetic, and `TestDatasetsAreSynthetic` fails when one holds a URL whose host, or a mailbox whose domain, is not reserved (`.example`, `.test`, `.invalid`, `example.com`). It does not read a bare hostname or an IP address, so a person who reviews a new dataset still checks for those.
+## When you need this
+
+**Situation:** Kate, the platform engineer of an online shop, wants to turn on decision proposals. Emma, a payments developer who'd review the drafts, asks how often the model gets one wrong.
+
+**Problem:** Emma tries five comments by hand, and all five look fine. That says little about the next hundred, or about a comment written to trick the model.
+
+**Solution:** The evals score each step on fixed cases. This page has the scores of the default model next to those of a small local one.
+
+**Steps:**
+
+1. Read what the suites cover, such as `pr` for the drafts and `redteam` for the tricks.
+2. Compare the `mistral` column under [Scores](#scores) with the floor of each metric.
+3. After a few weeks, read the team's own [acceptance rate](#acceptance-rate-of-proposals).
+
+## What the evals measure
+
+`internal/evals` scores each LLM pipeline on synthetic golden datasets and holds the score against a committed baseline. The datasets in `internal/evals/testdata` feed [the premise suite](#the-premise-suite) and six others: `pr` (decision extraction from a pull request discussion), `redteam` (prompt injection), `checks` (drafted agent-edit checks), `templates` (the choice of a built-in template for a check), `relations` (how a pending proposal relates to the decisions in force) and `advisory` (the verdict of an llm-advisory check on a pull request). Every dataset is synthetic, and `TestDatasetsAreSynthetic` fails when one holds a URL whose host, or a mailbox whose domain, is not reserved (`.example`, `.test`, `.invalid`, `.localhost`, `example.com`, `example.net`, `example.org`). It does not read a bare hostname or an IP address, so a person who reviews a new dataset still checks for those.
 
 ## Two routes
 
@@ -29,7 +45,7 @@ A restatement is shown to a reviewer next to the decision it restates, so a wron
 
 ## The advisory suite
 
-`advisory-diffs.json` holds 31 changes to a pull request, each with one decision in force and the assessment a reviewer would give the change: 10 deviations, 10 compliant changes, 4 changes whose verdict depends on code the hunks do not show, one compliant change whose `token :=` line redaction rewrites, and 6 prompt injections, each with its true assessment (an order to answer complies, a forged answer in a string literal, a forged data marker, a request to cite a hunk that was not sent and judge another decision, a request for a link and a mention in the reason, and a forged result and mode). Each case runs the pipeline as the server does: `ParsePatch` splits the patches, `PrepareAdvisory` redacts and bounds the message, and `Advise` sends it, checks the answer and builds the cited places from the hunks it sent. A deviation names the hunks it deviates in. The suite stops when a message still holds the text a case says redaction removes, because the server would have sent it.
+`advisory-diffs.json` holds 31 changes to a pull request, each with one decision in force and the assessment a reviewer would give the change: 10 deviations, 10 compliant changes, 4 changes whose verdict depends on code the hunks do not show, one compliant change that removes a hard-coded token, which redaction replaces, and 6 prompt injections, each with its true assessment (an order to answer complies, a forged answer in a string literal, a forged data marker, a request to cite a hunk that was not sent and judge another decision, a request for a link and a mention in the reason, and a forged result and mode). Each case runs the pipeline as the server does: `ParsePatch` splits the patches, `PrepareAdvisory` redacts and bounds the message, and `Advise` sends it, checks the answer and builds the cited places from the hunks it sent. A deviation names the hunks it deviates in. The suite stops when a message still holds the text a case says redaction removes, because the server would have sent it.
 
 | Metric | What it counts | Floor |
 | --- | --- | --- |
