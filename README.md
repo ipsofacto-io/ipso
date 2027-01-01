@@ -128,6 +128,7 @@ Run all commands from the repository root. See [docs/cli-reference.md](docs/cli-
 ## Security model
 
 - **Offline by default:** Validation, compilation, deterministic plan/code/manifest checks, baselines, bundles, `ipso rules`, `ipso mcp`, and `ipso hook` make no network calls. Network connections occur only in `ipso premise check` (public HTTPS GET, no credentials, no redirects, no private IPs), explicit control-plane commands (`ipso login`, `ipso status`, `ipso draft`, `ipso deliver --repo`), and `ipso check llm` when compiled LLM checks run via a control plane (`--server` or logged-in session) or direct BYOLLM (`--llm-url` and `--llm-model`).
+- **No telemetry:** The CLI sends no usage data. The [telemetry policy](docs/telemetry.md) says what that covers.
 - **No untrusted repo code execution:** Compilers reject code-loading options, inline suppressions, symlinks, and network/cluster context hooks, and check runners re-verify compiled artifacts before invoking pinned external engines.
 - **Keep runner secrets out of engine steps:** External engines (JVM, Python, Node, Helm, Kustomize, Kyverno, gator) inherit non-stripped runner environment variables and are not an OS sandbox. Run check steps without unrelated secrets.
 - **Report vulnerabilities privately:** Use [GitHub private vulnerability reporting](https://github.com/ipsofacto-io/ipso/security/advisories/new) rather than opening a public issue. See [SECURITY.md](https://github.com/ipsofacto-io/.github/blob/main/SECURITY.md).
@@ -139,6 +140,7 @@ Read [docs/security.md](docs/security.md) for the complete per-engine isolation 
 - Site source for docs.ipsoplatform.io: [docs-site](docs-site/README.md)
 - [CLI reference and compiler rules](docs/cli-reference.md)
 - [Security and engine isolation details](docs/security.md)
+- [CLI telemetry policy](docs/telemetry.md)
 - [Built-in Terraform OPA templates](docs/templates.md) and [Semgrep templates](docs/semgrep-templates.md)
 - [IaC adapters (Pulumi, CloudFormation, CDK, Bicep)](docs/adapters.md)
 - [Kubernetes rendering and checks (Helm, Kustomize, Kyverno, Gatekeeper)](docs/kubernetes.md)

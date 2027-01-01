@@ -53,6 +53,7 @@ const copies: Copy[] = [
   { repo: "ipso", from: "docs/mcp.md", to: "content/docs/reference/cli/mcp.mdx", mode: "doc", description: "Let an AI coding agent ask which decisions apply and check a patch before it writes. Local, over stdio, with no login." },
   { repo: "ipso", from: "docs/sarif.md", to: "content/docs/reference/cli/sarif.mdx", mode: "doc", description: "What a SARIF file from ipso contains, what it leaves out and how to upload it to code scanning." },
   { repo: "ipso", from: "docs/security.md", to: "content/docs/reference/cli/security.mdx", mode: "doc", description: "What each ipso command accesses, what stays offline and how each check engine is hardened against untrusted code." },
+  { repo: "ipso", from: "docs/telemetry.md", to: "content/docs/reference/cli/telemetry.mdx", mode: "doc", description: "The CLI sends no usage data. What that covers, and the rules that hold if it ever changes." },
   { repo: "ipso-server", from: "docs/install.md", to: "content/docs/how-to/server/install.mdx", mode: "doc", description: "Install the control plane with the Helm chart or the Compose bundle, so one registry answers which decisions apply to every repository." },
   { repo: "ipso-server", from: "docs/local-stack.md", to: "content/docs/how-to/server/local-stack.mdx", mode: "doc", description: "Start the control plane on a laptop with one Compose file, get a token and call the API. For trying it and for development." },
   { repo: "ipso-server", from: "docs/github-app.md", to: "content/docs/how-to/server/github-app.mdx", mode: "doc", diagram: "github-app", description: "Let the ipso GitHub App check the decision files of a pull request before the merge, with no workflow file in the repository." },
@@ -89,7 +90,7 @@ const folderMeta: Record<string, { title: string; pages: string[] }> = {
   },
   "content/docs/reference/cli": {
     title: "CLI reference",
-    pages: ["cli-reference", "mcp", "sarif", "security"],
+    pages: ["cli-reference", "mcp", "sarif", "security", "telemetry"],
   },
   "content/docs/how-to/server": {
     title: "Control plane guides",
