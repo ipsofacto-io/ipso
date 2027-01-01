@@ -44,6 +44,15 @@ export const reference: Record<string, Diagram> = {
       { title: "Optional requests", detail: "Probes contact a public URL. Model checks can send redacted input.", icon: "network", optional: true },
     ],
   },
+  "/reference/cli/telemetry": {
+    kind: "fork", caption: "Approve the CLI knowing that a command contacts a service only to do its job, and that nobody receives usage data.",
+    single: { title: "ipso command", detail: "On a laptop, in CI or in an agent hook.", icon: "terminal" },
+    action: { title: "Does the job need a service?", detail: "Most commands read local files only.", icon: "search" },
+    pair: [
+      { title: "No", detail: "Nothing leaves the machine.", icon: "lock" },
+      { title: "Yes", detail: "Contact the address you configured or a decision names, without usage data.", icon: "network" },
+    ],
+  },
   "/reference/edr/v0.2": {
     kind: "map", root: "Draft 0.2 record",
     caption: "Keep the assumptions behind a decision with the record. Older 0.1 validators reject the new premises field.",
