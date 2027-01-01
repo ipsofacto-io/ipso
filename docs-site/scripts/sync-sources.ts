@@ -188,15 +188,16 @@ function linkContext(sources: Sources, copy: Copy, pages: ReadonlyMap<string, st
 }
 
 export function planFiles(sources = loadPins()): PlannedFile[] {
-  const pages = new Map<string, string>();
+  // Two repositories can have a file with the same path, so each has its own map.
+  const pages: Record<Copy["repo"], Map<string, string>> = { ipso: new Map(), "edr-spec": new Map(), "ipso-server": new Map() };
   for (const copy of copies) {
-    if (copy.mode !== "raw") pages.set(copy.from, siteUrl(copy.to));
+    if (copy.mode !== "raw") pages[copy.repo].set(copy.from, siteUrl(copy.to));
   }
   const planned: PlannedFile[] = [];
   const diagrams = new Set<Copy>();
   for (const copy of copies) {
     const bytes = readCopy(sources, copy);
-    const links = copy.mode === "doc" ? linkContext(sources, copy, pages) : undefined;
+    const links = copy.mode === "doc" ? linkContext(sources, copy, pages[copy.repo]) : undefined;
     if (links && copy.diagram) {
       const path = `diagrams/${copy.diagram}.svg`;
       links.image = (href) => {

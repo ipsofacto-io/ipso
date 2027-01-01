@@ -23,7 +23,7 @@ Nothing about its use. The `ipso` command does not collect or send usage data, c
 
 - There is no `ipso telemetry` command and no setting to turn on.
 - `DO_NOT_TRACK` changes nothing, because no usage data is sent with any value of it.
-- A test in the repository fails when a new part of the CLI gains network access, so that change can't go in without a review of this page.
+- A test in the repository fails when a new source file of the CLI imports a network package, so that file can't go in without a review. A new request in a file that already uses the network, or from a tool that ipso starts, is for the code review to catch.
 
 GitHub counts how often each release file is downloaded, and the project can read that total. It comes from GitHub, not from the CLI.
 
@@ -31,7 +31,7 @@ GitHub counts how often each release file is downloaded, and the project can rea
 
 Some commands contact a service because that is their job, such as `ipso login`, `ipso premise check` and `ipso check llm`. They contact the server or the model you configured, or the public address written in a decision. None of them adds usage data. [Network and offline guarantees](/reference/cli/security#network-and-offline-guarantees) lists every one and what it sends.
 
-ipso also starts other tools, such as Semgrep and Helm. `ipso check semgrep` turns off the metrics and the version check of Semgrep. When you run a tool yourself, its own policy applies.
+ipso also starts other tools, such as Semgrep and Helm. `ipso check semgrep` turns off the metrics and the version check of Semgrep. For every other tool, its own policy applies.
 
 The control plane is a separate program. It exports traces and metrics only to a collector that its operator names.
 
@@ -64,7 +64,7 @@ This is an example. **The CLI does not send it today.**
 | `ipso_version` | The version of ipso |
 | `duration_ms` | How long the command took |
 
-An event never holds a path, a file name, code, a repository or organization name, the title or text of a decision, the result of a check, an error message, a user name or an email address. ipso does not measure people.
+An event never holds a path, a file name, code, a repository or organization name, the title or text of a decision, the result of a check, an error message, a user name or an email address. `install_id` still tells one installation from another, so the data would be pseudonymous, not anonymous.
 
 ## Questions
 
