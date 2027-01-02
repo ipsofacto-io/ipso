@@ -3,7 +3,7 @@ title: "Onboard, export, restore and offboard a tenant"
 description: "The operator commands that create, export, restore and delete a tenant, and what a deletion covers."
 ---
 
-This page is a pinned copy of a public file from ipsofacto-io/ipso-server at `752532c819c5dace8df8282cab046a522c75b9e2`. It is licensed under the Functional Source License, Version 1.1, ALv2 Future License. It is not covered by the Apache-2.0 license of ipso. The terms are at the end of the page.
+This page is a pinned copy of a public file from ipsofacto-io/ipso-server at `8ab0351f28ce13e50ab977c5ffc1d1a604e30893`. It is licensed under the Functional Source License, Version 1.1, ALv2 Future License. It is not covered by the Apache-2.0 license of ipso. The terms are at the end of the page.
 
 ## When you need this
 
@@ -119,7 +119,7 @@ ipso-server tenant restore --tenant <new id> --identity key.txt --in acme.age
 
 The target must exist and hold no rows but its own tenant row and key, and the schema of the archive must be this database's. The identity file must not be readable by others. One transaction writes the rows with their ids and their transaction time, and it commits only when the archive matches its trailer and no foreign key is left without its row. Any failure writes nothing. Every row takes the target's tenant id, whatever the archive says.
 
-Restore runs as the migration role with triggers and foreign-key triggers off for its own transaction. That needs one grant from the administrator who installed the database, once ([README](https://github.com/ipsofacto-io/ipso-server/blob/752532c819c5dace8df8282cab046a522c75b9e2/README.md#database-schema)):
+Restore runs as the migration role with triggers and foreign-key triggers off for its own transaction. That needs one grant from the administrator who installed the database, once ([README](https://github.com/ipsofacto-io/ipso-server/blob/8ab0351f28ce13e50ab977c5ffc1d1a604e30893/README.md#database-schema)):
 
 ```sql
 GRANT SET ON PARAMETER session_replication_role TO ipso_migrate;
