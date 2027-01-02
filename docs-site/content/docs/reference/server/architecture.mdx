@@ -3,7 +3,7 @@ title: "Control-plane architecture"
 description: "Which process of the control plane does what: the API, the worker, the GitHub App, the run task and the model gateway."
 ---
 
-This page is a pinned copy of a public file from ipsofacto-io/ipso-server at `8ab0351f28ce13e50ab977c5ffc1d1a604e30893`. It is licensed under the Functional Source License, Version 1.1, ALv2 Future License. It is not covered by the Apache-2.0 license of ipso. The terms are at the end of the page.
+This page is a pinned copy of a public file from ipsofacto-io/ipso-server at `1c081532b2218683123c93e404454101d9f9f859`. It is licensed under the Functional Source License, Version 1.1, ALv2 Future License. It is not covered by the Apache-2.0 license of ipso. The terms are at the end of the page.
 
 ## When you need this
 
@@ -50,7 +50,7 @@ The API serves the web app and reads and writes decisions and audit data in Post
   - Human-only writes: scopes, supersessions, grandfather periods, baselines, waivers, proposal and check-proposal approvals, premise clearances, and premise allowlist updates.
 - **Guard and limits:** Every request runs through a single authn/authz guard (embedded offline Rego policy). Tenant and principal come strictly from the token (query params `tenant`/`tenant_id` return `400`). Writes and agent calls are transactionally logged to `identity.action_log` (failing closed if logging fails). Limits: 10s request deadline, 1 MiB body cap, 4 MiB response cap, 10 req/s (burst 20) per tenant per process. `GET /healthz` returns `204` outside the guard.
 - **Startup checks (`--role=api`):** Verifies `internal/rls.Check`, confirms the `IPSO_TENANT_ID` row exists, fetches HTTPS OIDC discovery metadata, and refuses to start if `IPSO_MIGRATE_DATABASE_URL` is set.
-- **Contract tests and web SPA:** Contract tests verify `api/openapi.yaml` matches mounted routes and integration traffic; `ci / pact` verifies the consumer pact in [api/pacts/ipso-web-ipso-server.json](https://github.com/ipsofacto-io/ipso-server/blob/8ab0351f28ce13e50ab977c5ffc1d1a604e30893/api/pacts/ipso-web-ipso-server.json). `web/` builds into `internal/webapp/dist/app` and is embedded by `go build` with a strict self-only CSP ([web-app.md](/reference/server/web-app)).
+- **Contract tests and web SPA:** Contract tests verify `api/openapi.yaml` matches mounted routes and integration traffic; `ci / pact` verifies the consumer pact in [api/pacts/ipso-web-ipso-server.json](https://github.com/ipsofacto-io/ipso-server/blob/1c081532b2218683123c93e404454101d9f9f859/api/pacts/ipso-web-ipso-server.json). `web/` builds into `internal/webapp/dist/app` and is embedded by `go build` with a strict self-only CSP ([web-app.md](/reference/server/web-app)).
 
 ## Remote MCP (`internal/mcpremote`)
 
