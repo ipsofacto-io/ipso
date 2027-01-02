@@ -3,7 +3,7 @@ title: "Telemetry"
 description: "Send traces and metrics of the control plane over OTLP, and what they never contain."
 ---
 
-This page is a pinned copy of a public file from ipsofacto-io/ipso-server at `8ab0351f28ce13e50ab977c5ffc1d1a604e30893`. It is licensed under the Functional Source License, Version 1.1, ALv2 Future License. It is not covered by the Apache-2.0 license of ipso. The terms are at the end of the page.
+This page is a pinned copy of a public file from ipsofacto-io/ipso-server at `1c081532b2218683123c93e404454101d9f9f859`. It is licensed under the Functional Source License, Version 1.1, ALv2 Future License. It is not covered by the Apache-2.0 license of ipso. The terms are at the end of the page.
 
 ## When you need this
 
@@ -103,8 +103,19 @@ These are the targets of ipso for its own service. To use another one on your in
 1. Copy `ipso-slo.yaml` to your Prometheus and name it under `rule_files`. Mimir and other systems that take Prometheus rule files load the same file.
 2. Import the dashboard `ipso-slo`.
 3. In Alertmanager, send the alerts with `severity: page` to whoever is on call, and those with `severity: ticket` to your issue tracker. The file configures no receiver.
+4. Set up [the probe from outside](#probe-from-outside). Without it, nobody is told when the whole api is down.
 
 Prometheus keeps 15 days of data by default. The alerts need 3 days, and the 30-day panels of the dashboard need `--storage.tsdb.retention.time=30d` or more.
+
+### Probe from outside
+
+A process that is down sends no bad event, so the objectives do not see it. `deploy/telemetry/rules/ipso-probe.yaml` holds two alerts on a probe that asks for `/healthz` of the front. The api answers it with 204 when its database answers too, and with 503 when it does not.
+
+1. Run the [blackbox exporter](https://github.com/prometheus/blackbox_exporter), or a hosted probe that records `probe_success`.
+2. Name its scrape job `ipso-probe` and point it at <code>{"https://<your host>/healthz"}</code>. `deploy/telemetry/prometheus.yaml` has an example.
+3. Add `ipso-probe.yaml` to `rule_files`.
+
+Run the probe, and the Prometheus that reads it, outside the cluster and the network of the control plane. If they share them, the outage that stops the api also stops the alert.
 
 ### When an alert fires
 
@@ -117,8 +128,10 @@ An alert on a budget needs two windows over the same limit: the long one shows t
 | `IpsoErrorBudgetBurn1d` | `ticket` | The last day spent it 3 times too fast, with 3 or more bad events |
 | `IpsoErrorBudgetBurn3d` | `ticket` | The last 3 days spent it faster than the objective allows, with 3 or more bad events |
 | `IpsoTelemetryMissing` | `ticket` | A role that sent telemetry in the last day has sent none for 15 minutes |
+| `IpsoUnreachable` | `page` | The probe from outside has failed for 3 minutes |
+| `IpsoProbeMissing` | `ticket` | The probe from outside has sent no result for 15 minutes |
 
-Only `api-availability` and `check-completion` page. Start with the objective in the label:
+Of the objectives, only `api-availability` and `check-completion` page. Start with the one in the label:
 
 - **`api-availability`:** on the dashboard `ipso-api`, find the route and the status of the errors, then search the [logs](#logs) for that time.
 - **`check-completion`:** on `ipso-webhooks`, look at the outcome of the `check` jobs. Many with `timeout` or a long duration point to GitHub or to a full queue. A 503 on `/webhooks/github` means that a delivery was refused, and GitHub can redeliver it.
@@ -127,9 +140,13 @@ Only `api-availability` and `check-completion` page. Start with the objective in
 
 For `IpsoTelemetryMissing`, check that the process runs and that it reaches the collector. A role that restarted and has had no work since sends nothing either.
 
+For `IpsoUnreachable`, ask for `/healthz` yourself. A 503 means that the api runs and its database does not answer. A 502 or a 504 comes from the front and means that the api is down. In the Compose stack, restart the front after the api: it keeps the address that the api had before, and goes on answering 504. No answer at all points to the front, its certificate, DNS or the network.
+
+For `IpsoProbeMissing`, check that the exporter runs and that its scrape job is named `ipso-probe`.
+
 ### What the objectives do not see
 
-- A process that is down sends no bad event, so an outage of the whole api spends no budget. Watch `/healthz` from outside as well.
+- A process that is down sends no bad event, so an outage of the whole api spends no budget. The [probe from outside](#probe-from-outside) sees it.
 - The objectives add up all tenants. To look at one tenant, use the dashboard of the role.
 - A notice waits for the next hourly digest, and that wait is not counted. A failed attempt counts as bad even if a later one sends the digest, and the later one is timed from the moment it was scheduled for. An install that sends no chat digests runs the job with nothing to do, and it counts as good.
 - A tool that fails over MCP answers with HTTP 200 and `isError`. Its time counts for `mcp-latency`, and no objective counts it as a failure.
@@ -142,11 +159,11 @@ cp .env.example .env
 docker compose -f compose.yaml -f deploy/telemetry/compose.yaml up --build
 ```
 
-The overlay adds one container with a Collector, Prometheus, Tempo, Loki and Grafana, and points the api and the worker at it with a metric interval of 5 seconds. Grafana is at `http://127.0.0.1:3000`, user `admin`, password `admin`, and the dashboards are in the folder `ipso`. Every port is on the loopback address and the data is in memory. The overlay is a tool for development and for the test below: it is not in the chart or in the air-gapped bundle.
+The overlay adds one container with a Collector, Prometheus, Tempo, Loki and Grafana, and a second one that probes the front. It points the api and the worker at it with a metric interval of 5 seconds. Grafana is at `http://127.0.0.1:3000`, user `admin`, password `admin`, and the dashboards are in the folder `ipso`. Every port is on the loopback address and the data is in memory. The overlay is a tool for development and for the test below: it is not in the chart or in the air-gapped bundle.
 
 ## Tests
 
-`go test ./...` checks that every dashboard query uses only metrics the code sends and labels from the list above, and that no label could name a person. It checks the same of the rules, and that they hold the targets in the table above. `promtool test rules` runs `deploy/telemetry/rules/ipso-slo.test.yaml`, which says for a healthy service and for each kind of failure which alerts fire. With the overlay running, this runs the whole path:
+`go test ./...` checks that every dashboard query uses only metrics the code sends and labels from the list above, and that no label could name a person. It checks the same of the rules, and that they hold the targets in the table above. `promtool test rules` runs the two `.test.yaml` files of `deploy/telemetry/rules`, which say for a healthy service and for each kind of failure which alerts fire. With the overlay running, this runs the whole path:
 
 ```sh
 set -a; . ./.env.example; set +a
