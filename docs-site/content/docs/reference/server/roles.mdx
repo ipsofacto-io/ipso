@@ -3,7 +3,7 @@ title: "Roles"
 description: "The seven roles of the control plane, what each one may do, and why a call answers 403."
 ---
 
-This page is a pinned copy of a public file from ipsofacto-io/ipso-server at `cafac757376fcded4a389d8ed850c0afdeaf96dc`. It is licensed under the Functional Source License, Version 1.1, ALv2 Future License. It is not covered by the Apache-2.0 license of ipso. The terms are at the end of the page.
+This page is a pinned copy of a public file from ipsofacto-io/ipso-server at `752532c819c5dace8df8282cab046a522c75b9e2`. It is licensed under the Functional Source License, Version 1.1, ALv2 Future License. It is not covered by the Apache-2.0 license of ipso. The terms are at the end of the page.
 
 ## When you need this
 
@@ -22,7 +22,7 @@ This page is a pinned copy of a public file from ipsofacto-io/ipso-server at `ca
 
 ## How a call is checked
 
-Every route of the control plane API and every call of remote MCP asks a role policy before it runs. The policy is Rego, embedded in the binary from [internal/authz/policy.rego](https://github.com/ipsofacto-io/ipso-server/blob/cafac757376fcded4a389d8ed850c0afdeaf96dc/internal/authz/policy.rego) and compiled when the process starts, with no network and no clock. A policy that does not compile stops the process. Authentication still decides who calls. The policy decides what that principal may do.
+Every route of the control plane API and every call of remote MCP asks a role policy before it runs. The policy is Rego, embedded in the binary from [internal/authz/policy.rego](https://github.com/ipsofacto-io/ipso-server/blob/752532c819c5dace8df8282cab046a522c75b9e2/internal/authz/policy.rego) and compiled when the process starts, with no network and no clock. A policy that does not compile stops the process. Authentication still decides who calls. The policy decides what that principal may do.
 
 A principal holds a role through a row of `identity.role_binding`. A principal with no binding is refused every route with 403 <code>{"{\"error\":\"forbidden\"}"}</code>, the same answer as a token that speaks for no principal, and the answer says nothing about the resource. The server logs one line with the tenant, the principal, the operation and the action.
 

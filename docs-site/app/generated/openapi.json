@@ -3235,7 +3235,7 @@
       "operationId": "get_llm_policy",
       "method": "get",
       "path": "/v1/llm-policy",
-      "summary": "Read the tenant opt-in policy for LLM authoring assist, engine llm evaluation, agent proposal relations, and llm-advisory checks on pull requests.",
+      "summary": "Read the tenant opt-in policy for LLM authoring assist, engine llm evaluation, agent proposal relations, decision extraction, and llm-advisory checks on pull requests.",
       "description": "",
       "tags": [
         "verification"
@@ -3288,7 +3288,7 @@
       "operationId": "set_llm_policy",
       "method": "put",
       "path": "/v1/llm-policy",
-      "summary": "Update the tenant opt-in policy for LLM authoring assist, engine llm evaluation, agent proposal relations, and llm-advisory checks on pull requests.",
+      "summary": "Update the tenant opt-in policy for LLM authoring assist, engine llm evaluation, agent proposal relations, decision extraction, and llm-advisory checks on pull requests.",
       "description": "",
       "tags": [
         "verification"
@@ -3345,7 +3345,7 @@
           "schema": "Error"
         }
       ],
-      "curl": "curl -sS -X PUT \"https://api.ipsoplatform.io/v1/llm-policy\" \\\n  -H \"Authorization: Bearer $IPSO_TOKEN\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"allow_authoring_assist\":true,\"allow_check_eval\":true,\"allow_agent_proposal_relations\":true,\"advisory_repositories\":[\"A/A\"],\"updated_at\":\"2026-03-01T00:00:00Z\"}'"
+      "curl": "curl -sS -X PUT \"https://api.ipsoplatform.io/v1/llm-policy\" \\\n  -H \"Authorization: Bearer $IPSO_TOKEN\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"allow_authoring_assist\":true,\"allow_check_eval\":true,\"allow_agent_proposal_relations\":true,\"allow_decision_extraction\":true,\"advisory_repositories\":[\"A/A\"],\"updated_at\":\"2026-03-01T00:00:00Z\"}'"
     },
     {
       "operationId": "evaluate_llm_check",
