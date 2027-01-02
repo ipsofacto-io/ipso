@@ -721,6 +721,9 @@ body {
 .docs-table {
   margin: 0 0 var(--space-5);
   overflow-x: auto;
+  /* The shell breaks words anywhere, which lets a column shrink to one letter. Here a column is as wide as its longest
+     word, and a table that does not fit scrolls. */
+  overflow-wrap: break-word;
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
   background: var(--surface-raised);
